@@ -21,7 +21,7 @@ SliverGridDelegate productGridDelegate(
     crossAxisCount: cols,
     crossAxisSpacing: spacing,
     mainAxisSpacing: 22,
-    mainAxisExtent: itemWidth + 118 * textScale.clamp(1.0, 2.2),
+    mainAxisExtent: itemWidth + 130 * textScale.clamp(1.0, 2.2),
   );
 }
 

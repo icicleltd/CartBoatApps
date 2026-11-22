@@ -211,7 +211,13 @@ class PasswordStrength extends StatelessWidget {
     final p = context.palette;
     final score = passwordScore(password);
     final colors = [p.danger, p.danger, p.warning, BrandColors.tide500, p.success];
-    final labels = ['Too short', 'Weak', 'Okay', 'Good', 'Strong'];
+    final labels = [
+      context.tr('g.pw.too_short'),
+      context.tr('g.pw.weak'),
+      context.tr('g.pw.okay'),
+      context.tr('g.pw.good'),
+      context.tr('g.pw.strong'),
+    ];
     return AnimatedOpacity(
       duration: Motion.medium,
       opacity: password.isEmpty ? 0 : 1,

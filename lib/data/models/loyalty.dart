@@ -1,3 +1,4 @@
+import '../../core/l10n/strings.dart';
 import '../../core/utils/json.dart';
 
 /// Platform-wide reward rules from `GET /settings/public` (also embedded in
@@ -122,7 +123,7 @@ class ReferralEntry {
 
   factory ReferralEntry.fromJson(Json j) => ReferralEntry(
     id: str(j['_id']),
-    name: str(j['name'], 'Friend'),
+    name: str(j['name'], Strings.active.t('g.fallback.friend')),
     status: str(j['status'], 'pending'),
     joinedAt: dateOf(j['joinedAt']),
     rewardedAt: dateOf(j['rewardedAt']),

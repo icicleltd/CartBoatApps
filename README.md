@@ -82,7 +82,8 @@ Every request sends `X-Client: mobile`. The backend then returns a refresh token
 | `POST /auth/signup`, `/auth/signup/verify`, `/auth/signup/resend` | Customer sign-up by phone or email with a 6-digit OTP (the password is held in memory only, to sign in right after verification) |
 | `POST /auth/login` (`identifier` + `password`), `GET /auth/me` | Sign in, session restore |
 | `POST /auth/refresh`, `POST /auth/logout` | Token refresh (see below), sign-out that also ends the server session |
-| `POST /auth/be-seller`, `/auth/be-seller-otp`, `/auth/resend-otp` | Become a seller |
+| `POST /auth/forgot-password`, `POST /auth/reset-password` | Password recovery: request a code (always the same answer, whether or not the account exists), then code + new password |
+| `POST /auth/be-seller`, `/auth/be-seller-otp`, `/auth/resend-otp` | Become a seller (the OTP answer says whether the shop is `pending` admin approval or `approved`) |
 | `GET /public/categories/menu`, `/public/product-filter-categories`, `/public/products`, `/public/search/suggest` | Browse and search |
 | `GET /products/slug/:slug`, `GET /products/cart/view` | Product page, cart price and stock refresh |
 | `POST /orders` | Checkout: one request, the backend splits it per seller. Online methods return `paymentAction` (SSLCommerz URL + `tranId`) |
@@ -95,7 +96,8 @@ Every request sends `X-Client: mobile`. The backend then returns a refresh token
 | `GET /reviews/product/:id`, `/reviews/eligible`, `POST /reviews`, `/reviews/seller`, `POST /reviews/:id/helpful` | Ratings and reviews |
 | `/inquiry*` | Chat with a shop (product or order based), unread counts, `?after=` incremental fetch |
 | `/support/tickets*` | Support tickets |
-| `GET /notifications/` | Notifications |
+| `GET /notifications/?page&limit` | Notifications, 20 per page, loaded as you scroll |
+| `GET /notifications/unread-count`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-multiple` | Bell badge, mark one / many read (max 100 ids per call; "Mark all read" first loads the remaining pages) |
 
 **Sessions.** The access token lasts 15 minutes. On a `401` the HTTP layer refreshes once (parallel requests share a single refresh call) and retries. `/auth/me` is refreshed too, so an app opened after a long idle time stays signed in. Only a definite "no" from `/auth/refresh` ends the session (the person is sent to sign-in with a "session expired" message); being offline or a `5xx` keeps the tokens.
 
@@ -107,20 +109,29 @@ Seller and admin endpoints belong to the web dashboard and are intentionally not
 
 ## Languages
 
-Every screen is available in English and বাংলা. The text lives in three tables merged into `kAllStrings`: `lib/core/l10n/strings.dart` (core), `strings_more.dart` (hand-written: accessibility labels, password recovery, notifications, validation messages, relative time) and `strings_features.dart` (one `f.*` entry per screen string). Use `context.tr('some.key', {'name': value})`; `{name}` placeholders let word order differ. English that sits in data tables (promo banners, order stages, payment options, sort names, raw API values such as `PAID`) is translated at render time with `context.trText(...)` / `context.trValue(...)`. A missing translation falls back to English.
+The app is in English and বাংলা; the picker is Account → Preferences. The text lives in four tables merged into `kAllStrings`: `lib/core/l10n/strings.dart` (core), `strings_more.dart` (accessibility labels, password recovery, notifications, validation messages, relative time), `strings_features.dart` (one `f.*` entry per screen string) and `strings_gaps.dart` (`g.*`: API error copy, checkout and product-page rows, password strength, star labels, rewards status, fallbacks used when the server sends no name). Use `context.tr('some.key', {'name': value})`; `{name}` placeholders let word order differ. English that sits in data tables (promo banners, order stages, payment options, sort names, raw API values such as `PAID`) is translated at render time with `context.trText(...)` / `context.trValue(...)`. Code without a `BuildContext` (models, repositories, `ApiException`, the session-expired toast) uses `Strings.active.t(...)`, which follows the saved language.
 
-Guards: `test/strings_test.dart` (every key unique, non-empty English and Bangla, Bangla text really Bangla, placeholders consistent, every `context.tr('key')` used in `lib/` exists, data tables have Bangla) and `test/l10n_lint_test.dart` (fails on a literal English `Text('…')` or `label:`/`hint:`/`tooltip:`/`title:` argument in `lib/features`; proper nouns go in `test/l10n_allowlist.dart`). Known gaps: dates and month names, server-supplied text (product names, order notes, API error messages) and the dynamic variant attribute names are shown as the server sends them. The language picker is in Account → Preferences. The bundled font (Plus Jakarta Sans) is Latin-only, so Bangla text and the ৳ sign use the device's own Bengali font (`kFontFallback` in `lib/core/theme/app_theme.dart`).
+**Coverage, stated precisely.** Every user-visible string *written in the app* has a Bangla version, and tests fail if a new English one is added (below). What is **not** translated, because it does not come from the app's string tables:
+
+- text the server sends: product, shop and category names, order notes, review and chat messages, and backend error messages the app does not recognise;
+- dates and month names (`shortDate` uses `d MMM yyyy`);
+- the Terms and Privacy pages, which open the website's English pages in an in-app WebView;
+- the brand sheet in Account → About (colour and typeface names are proper nouns);
+- anything the SSLCommerz payment page shows.
+
+Guards: `test/strings_test.dart` (every key unique across the four tables, non-empty English and Bangla, Bangla text really Bangla, placeholders consistent, every `context.tr('key')` used in `lib/` exists, data tables have Bangla), `test/l10n_lint_test.dart` (a literal English `Text('…')` or `label:`/`hint:`/`tooltip:`/`title:` argument in `lib/features` fails) and `test/l10n_prose_lint_test.dart` (every English-looking string literal anywhere in `lib/`, including ternaries inside `Text()`, validator `return '…'`, `ApiException('…')`, `??` fallbacks and const tables, must have a Bangla entry or be in `test/l10n_allowlist.dart`; interpolated English must go through a keyed string). Known limit: the lint reads source text, so it cannot see English that arrives at runtime (server text above). The bundled font (Plus Jakarta Sans) is Latin-only, so Bangla text and the ৳ sign use the device's own Bengali font (`kFontFallback` in `lib/core/theme/app_theme.dart`).
 
 ## Accessibility and tests
 
-- Custom tap targets (cards, chips, tiles) use `Pressable`, which exposes button semantics, a label and the selected state and grows the touch area to 48 dp. Material controls (`IconButton`, `ChoiceChip`, `Switch`, form fields) bring their own semantics; every icon-only button has a tooltip. Not everything goes through `Pressable`, and nothing audits this automatically.
+- Custom tap targets (cards, chips, tiles) use `Pressable`, which exposes button semantics, a label and the selected state. It only grows the touch area when the caller passes `minTapTarget: kMinTapTarget` (48 dp); the chips, steppers, order rows and quick-add button do, but a plain `Pressable` keeps its child's size, so new controls must opt in. Material controls (`IconButton`, `ChoiceChip`, `Switch`, form fields) bring their own semantics; every icon-only button has a tooltip. Nothing audits all of this automatically: `test/otp_semantics_test.dart` and the contrast and text-scale tests cover specific pieces.
 - Toasts are live regions and are announced to screen readers. The OTP field is a real text field with a spoken label (`test/otp_semantics_test.dart`).
 - Colour tokens and every gradient that carries text (promo banners, coral/teal banners, category heroes, chat timestamps) are checked by `test/contrast_test.dart`: text 4.5:1 on **both** gradient stops, input borders 3:1, light and dark.
-- `test/text_scale_test.dart` renders Home, Explore and the other main screens at 1.3x, 1.5x and 2x text on a 360x640 phone and fails on any overflow. The test font is wider than the shipped one, so a pass is conservative.
+- `test/text_scale_test.dart` renders the main screens at 1.3x, 1.5x and 2x text on a 360x640 phone and fails on any overflow; it uses the wide Ahem test font, so a pass there is conservative but it also misses overflows that only show with the real font. `test/home_scale_test.dart` therefore loads the real Plus Jakarta Sans and renders Home, Explore and a product rail at 1.0x, 1.3x and 2.0x in light **and** dark (it is what catches the 6 px rail overflow at 1.0x). Other screens are only covered by the Ahem test.
+- `test/contrast_test.dart` also asserts that selected and unselected `ChoiceChip` labels are readable in both themes.
 - The app content is capped at 720 dp wide on tablets/web (`AppFrame`, `ContentWidth`).
 - `flutter analyze` and `flutter test` must both be clean.
 
-**Tested:** token refresh (single flight, session-expired once, outage keeps the session), payment verification polling and its dialog states, sign-up/forgot-password/seller OTP flows with a fake repository, strings and l10n lint, contrast, text scale, order/review/tracking models, router redirects, error log.
+**Tested:** token refresh (single flight, session-expired once, outage keeps the session), payment verification polling and its dialog states, sign-up/forgot-password/seller OTP flows with a fake repository, notifications paging (first page, load more, retry after a failed page, load all), strings and l10n lint, contrast, text scale (Ahem font on the main screens, the real font on Home/Explore/product rail), order/review/tracking models, router redirects, error log.
 **Not tested automatically:** the SSLCommerz WebView itself, Socket.IO realtime, push/background behaviour, image loading, real screen-reader behaviour on devices (TalkBack/VoiceOver), and the Bangla glyph rendering on real devices. Check these by hand before a release.
 
 **Diagnostics.** `FlutterError.onError` and `PlatformDispatcher.onError` write to a local ring buffer (`lib/core/diagnostics/error_log.dart`, last 30 entries, kept in `shared_preferences`). Nothing is sent over the network; add a crash-reporting SDK later if you want remote reports.

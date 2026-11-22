@@ -1,3 +1,4 @@
+import '../../core/l10n/strings.dart';
 import '../../core/utils/json.dart';
 
 class AppUser {
@@ -39,7 +40,7 @@ class AppUser {
     final profile = asJson(j['profileId'] is Map ? j['profileId'] : j['profile']);
     return AppUser(
       id: str(pick(j, ['_id', 'id'])),
-      name: str(pick(j, ['name', 'fullName']) ?? pick(profile, ['name']), 'CartBoat shopper'),
+      name: str(pick(j, ['name', 'fullName']) ?? pick(profile, ['name']), Strings.active.t('g.fallback.shopper')),
       email: strOrNull(j['email']),
       phone: strOrNull(pick(j, ['phone', 'phoneNumber']) ?? pick(profile, ['phone'])),
       role: strOrNull(pick(j, ['role', 'userType', 'profileType'])),

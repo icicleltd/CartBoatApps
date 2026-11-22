@@ -299,8 +299,10 @@ class PreOwnedBanner extends StatelessWidget {
 /// The tappable search pill on Home/Explore. Shares a hero with the search
 /// screen's field so it appears to expand into it.
 class SearchPill extends StatelessWidget {
-  const SearchPill({super.key, this.hint = 'Search products, brands, categories'});
-  final String hint;
+  const SearchPill({super.key, this.hint});
+
+  /// Overrides the default "Search products, brands, categories" hint.
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -326,7 +328,7 @@ class SearchPill extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    hint,
+                    hint ?? context.tr('f.search_products_brands_categories'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.bodyMedium?.copyWith(color: p.muted),

@@ -1,7 +1,8 @@
 import 'package:cartboat/core/theme/app_colors.dart';
 import 'package:cartboat/features/home/widgets/promo_carousel.dart';
 import 'package:cartboat/shared/widgets/category_visuals.dart';
-import 'package:flutter/painting.dart';
+import 'package:cartboat/core/theme/app_theme.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// WCAG 2.x contrast of the theme tokens: text needs 4.5:1, UI component edges
@@ -16,6 +17,38 @@ double ratio(Color a, Color b) {
 
 void main() {
   final themes = {'light': AppPalette.light, 'dark': AppPalette.dark};
+
+  // Selected ChoiceChips (review sort, ticket category, proof kind) sit on `primary`.
+  // The default label colour was `ink` on `primary` (2.4:1 light, 1.9:1 dark).
+  for (final entry in {'light': AppTheme.light, 'dark': AppTheme.dark}.entries) {
+    testWidgets('ChoiceChip labels are readable when selected and not (${entry.key})', (tester) async {
+      final theme = entry.value();
+      final p = entry.key == 'light' ? AppPalette.light : AppPalette.dark;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: Row(
+              children: [
+                ChoiceChip(label: const Text('on'), selected: true, onSelected: (_) {}),
+                ChoiceChip(label: const Text('off'), selected: false, onSelected: (_) {}),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      // the colour Flutter actually paints the label with
+      Color labelColor(String t) => DefaultTextStyle.of(tester.element(find.text(t))).style.color!;
+
+      expect(ratio(labelColor('on'), p.primary), greaterThanOrEqualTo(4.5), reason: 'selected chip: label on primary');
+      expect(
+        ratio(labelColor('off'), p.surface),
+        greaterThanOrEqualTo(4.5),
+        reason: 'unselected chip: label on surface',
+      );
+    });
+  }
 
   for (final entry in themes.entries) {
     final name = entry.key;

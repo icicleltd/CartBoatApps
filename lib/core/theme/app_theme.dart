@@ -165,7 +165,11 @@ abstract final class AppTheme {
         backgroundColor: p.surface,
         selectedColor: p.primary,
         side: BorderSide(color: p.fieldLine),
-        labelStyle: text.labelMedium,
+        // Selected chips sit on `primary`, so their label flips to `onPrimary`
+        // (>= 4.5:1 in both themes); unselected chips keep `ink` on the surface.
+        labelStyle: text.labelMedium?.copyWith(
+          color: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? p.onPrimary : p.ink),
+        ),
         shape: const StadiumBorder(),
         showCheckmark: false,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),

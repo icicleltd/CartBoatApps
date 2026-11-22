@@ -18,9 +18,10 @@ import '../../state/auth_controller.dart';
 import '../../state/order_providers.dart';
 import '../orders/order_widgets.dart';
 
-/// Notifications list. Unread ones are marked read on the server a moment after
-/// the screen opens (so the unread styling is visible briefly), a single row is
-/// marked read when tapped, and "Mark all read" does the rest.
+/// Notifications list, loaded page by page as the user scrolls. Unread ones are
+/// marked read on the server a moment after they appear (so the unread styling
+/// is visible briefly), a single row is marked read when tapped, and "Mark all
+/// read" loads the remaining pages first so it really covers everything.
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -79,14 +80,135 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final signedIn = ref.watch(isSignedInProvider);
-    final list = ref.watch(notificationsProvider);
-    final items = list.value ?? const <AppNotification>[];
+    final st = ref.watch(notificationsProvider);
+    final ctrl = ref.read(notificationsProvider.notifier);
+    final items = st.items;
     final anyUnread = items.any((n) => !n.isRead && !_read.contains(n.id));
 
     ref.listen(notificationsProvider, (_, next) {
-      final v = next.value;
-      if (v != null) _scheduleAutoMark(v);
+      // each freshly loaded page: whatever is on screen and unread gets marked a moment later
+      if (next.items.isNotEmpty) _scheduleAutoMark(next.items);
     });
+
+    Widget body() {
+      if (st.loading && items.isEmpty) {
+        return Shimmer(
+          child: ListView.separated(
+            padding: const EdgeInsets.all(Gap.page),
+            itemCount: 6,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (_, _) => const Skeleton(height: 76, radius: 20),
+          ),
+        );
+      }
+      if (st.error != null && items.isEmpty) {
+        return ListView(
+          children: [
+            const SizedBox(height: 60),
+            ErrorState(error: st.error!, onRetry: ctrl.refresh),
+          ],
+        );
+      }
+      if (items.isEmpty) {
+        return ListView(
+          children: [
+            const SizedBox(height: 60),
+            EmptyState(
+              icon: PhosphorIconsDuotone.bellSimple,
+              title: context.tr('notif.emptyTitle'),
+              message: context.tr('notif.emptyBody'),
+            ),
+          ],
+        );
+      }
+      final footer = st.hasNext || st.loadMoreError != null;
+      return ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, 32),
+        itemCount: items.length + (footer ? 1 : 0),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (context, i) {
+          if (i >= items.length) {
+            if (st.loadMoreError != null) {
+              return Center(
+                child: TextButton.icon(
+                  onPressed: ctrl.loadMore,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(context.tr('f.could_not_load_more_tap_to')),
+                ),
+              );
+            }
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))),
+            );
+          }
+          final n = items[i];
+          final isRead = n.isRead || _read.contains(n.id);
+          return Pressable(
+                scale: 0.99,
+                onTap: isRead ? null : () => _markRead([n.id]),
+                semanticLabel: isRead
+                    ? '${n.title}. ${n.message}'
+                    : '${context.tr('notif.unread')}. ${n.title}. ${n.message}',
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: isRead ? p.surface : p.primarySoft,
+                    borderRadius: Radii.card,
+                    border: Border.all(color: isRead ? p.line : p.primary.withValues(alpha: 0.2)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: isRead ? p.surfaceAlt : p.surface,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: AppIcon(_icon(n), color: p.primary, size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: Text(n.title, style: context.text.titleSmall)),
+                                if (n.createdAt != null)
+                                  Text(
+                                    context.ago(n.createdAt!),
+                                    style: context.text.bodySmall?.copyWith(fontSize: 11),
+                                  ),
+                              ],
+                            ),
+                            if (n.message.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(n.message, style: context.text.bodyMedium),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (!isRead)
+                        Container(
+                          margin: const EdgeInsets.only(left: 8, top: 6),
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
+                        ),
+                    ],
+                  ),
+                ),
+              )
+              .animate()
+              .fadeIn(delay: (40 * i.clamp(0, 8)).ms, duration: 300.ms)
+              .slideX(begin: 0.06, delay: (40 * i.clamp(0, 8)).ms, curve: Motion.emphasized);
+        },
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -106,7 +228,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             Pressable(
               minTapTarget: kMinTapTarget,
               semanticLabel: context.tr('notif.markAll'),
-              onTap: () => _markRead([for (final n in items) n.id]),
+              onTap: () async {
+                // include the pages the user has not scrolled to yet
+                await ctrl.loadAll();
+                if (!mounted) return;
+                _markRead([for (final n in ref.read(notificationsProvider).items) n.id]);
+              },
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Gap.page),
                 child: Center(
@@ -126,105 +253,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               color: p.primary,
               onRefresh: () async {
                 ref.invalidate(unreadNotificationsProvider);
-                await ref.refresh(notificationsProvider.future).then((_) {});
+                await ctrl.refresh();
               },
-              child: list.when(
-                skipLoadingOnRefresh: true,
-                data: (items) => items.isEmpty
-                    ? ListView(
-                        children: [
-                          const SizedBox(height: 60),
-                          EmptyState(
-                            icon: PhosphorIconsDuotone.bellSimple,
-                            title: context.tr('notif.emptyTitle'),
-                            message: context.tr('notif.emptyBody'),
-                          ),
-                        ],
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, 32),
-                        itemCount: items.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, i) {
-                          final n = items[i];
-                          final isRead = n.isRead || _read.contains(n.id);
-                          return Pressable(
-                                scale: 0.99,
-                                onTap: isRead ? null : () => _markRead([n.id]),
-                                semanticLabel: isRead
-                                    ? '${n.title}. ${n.message}'
-                                    : '${context.tr('notif.unread')}. ${n.title}. ${n.message}',
-                                child: Container(
-                                  padding: const EdgeInsets.all(14),
-                                  decoration: BoxDecoration(
-                                    color: isRead ? p.surface : p.primarySoft,
-                                    borderRadius: Radii.card,
-                                    border: Border.all(color: isRead ? p.line : p.primary.withValues(alpha: 0.2)),
-                                  ),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Container(
-                                        width: 42,
-                                        height: 42,
-                                        decoration: BoxDecoration(
-                                          color: isRead ? p.surfaceAlt : p.surface,
-                                          borderRadius: BorderRadius.circular(13),
-                                        ),
-                                        child: AppIcon(_icon(n), color: p.primary, size: 22),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Expanded(child: Text(n.title, style: context.text.titleSmall)),
-                                                if (n.createdAt != null)
-                                                  Text(
-                                                    context.ago(n.createdAt!),
-                                                    style: context.text.bodySmall?.copyWith(fontSize: 11),
-                                                  ),
-                                              ],
-                                            ),
-                                            if (n.message.isNotEmpty) ...[
-                                              const SizedBox(height: 3),
-                                              Text(n.message, style: context.text.bodyMedium),
-                                            ],
-                                          ],
-                                        ),
-                                      ),
-                                      if (!isRead)
-                                        Container(
-                                          margin: const EdgeInsets.only(left: 8, top: 6),
-                                          width: 8,
-                                          height: 8,
-                                          decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              )
-                              .animate()
-                              .fadeIn(delay: (40 * i.clamp(0, 8)).ms, duration: 300.ms)
-                              .slideX(begin: 0.06, delay: (40 * i.clamp(0, 8)).ms, curve: Motion.emphasized);
-                        },
-                      ),
-                loading: () => Shimmer(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(Gap.page),
-                    itemCount: 6,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (_, _) => const Skeleton(height: 76, radius: 20),
-                  ),
-                ),
-                error: (e, _) => ListView(
-                  children: [
-                    const SizedBox(height: 60),
-                    ErrorState(error: e, onRetry: () => ref.invalidate(notificationsProvider)),
-                  ],
-                ),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (n) {
+                  if (n.metrics.pixels >= n.metrics.maxScrollExtent - 320) ctrl.loadMore();
+                  return false;
+                },
+                child: body(),
               ),
             ),
     );

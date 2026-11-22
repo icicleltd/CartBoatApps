@@ -308,9 +308,9 @@ class QuantityStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    // Both sizes are 44dp tall so the +/- buttons are real touch targets;
+    // Both sizes are 48dp tall so the +/- buttons meet Android's 48dp touch target;
     // `compact` only shrinks the glyphs and the counter.
-    const h = 44.0;
+    const h = 48.0;
     Widget btn(IconData icon, String label, bool enabled, VoidCallback onTap) => Pressable(
       semanticLabel: label,
       minTapTarget: kMinTapTarget,
@@ -333,7 +333,7 @@ class QuantityStepper extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          btn(PhosphorIconsBold.minus, 'Decrease quantity', value > min, () => onChanged(value - 1)),
+          btn(PhosphorIconsBold.minus, context.tr('g.a11y.decrease_qty'), value > min, () => onChanged(value - 1)),
           Semantics(
             label: context.tr('f.quantity'),
             value: '$value',
@@ -358,7 +358,7 @@ class QuantityStepper extends StatelessWidget {
               ),
             ),
           ),
-          btn(PhosphorIconsBold.plus, 'Increase quantity', value < max, () => onChanged(value + 1)),
+          btn(PhosphorIconsBold.plus, context.tr('g.a11y.increase_qty'), value < max, () => onChanged(value + 1)),
         ],
       ),
     );
@@ -462,7 +462,9 @@ class ErrorState extends StatelessWidget {
       icon: e.isNetwork ? PhosphorIconsDuotone.wifiSlash : PhosphorIconsDuotone.warningCircle,
       title: e.isNetwork
           ? context.tr('f.no_connection')
-          : (const {502, 503, 504}.contains(e.statusCode) ? 'Servers are busy' : 'Something went off course'),
+          : (const {502, 503, 504}.contains(e.statusCode)
+                ? context.tr('g.err.title_busy')
+                : context.tr('g.err.title_off_course')),
       message: e.message,
       actionLabel: onRetry == null ? null : context.tr('f.try_again'),
       onAction: onRetry,
@@ -472,7 +474,7 @@ class ErrorState extends StatelessWidget {
 
 /// Inline retry row for compact areas such as home rails.
 class InlineError extends StatelessWidget {
-  const InlineError({super.key, required this.onRetry, this.message = 'Couldn\'t load this section'});
+  const InlineError({super.key, required this.onRetry, this.message = ''});
   final VoidCallback onRetry;
   final String message;
 
@@ -492,7 +494,9 @@ class InlineError extends StatelessWidget {
           children: [
             AppIcon(PhosphorIconsDuotone.cloudWarning, color: p.muted),
             const SizedBox(width: 10),
-            Expanded(child: Text(message, style: context.text.bodyMedium)),
+            Expanded(
+              child: Text(message.isEmpty ? context.tr('g.err.section') : message, style: context.text.bodyMedium),
+            ),
             TextButton(onPressed: onRetry, child: Text(context.tr('f.retry'))),
           ],
         ),

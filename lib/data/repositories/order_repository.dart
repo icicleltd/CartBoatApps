@@ -1,3 +1,4 @@
+import '../../core/l10n/strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client.dart';
@@ -55,7 +56,7 @@ class OrderRepository {
       id: str(data['orderId'], ''),
       number: str(data['orderNumber'], ''),
       total: numOf(data['grandTotal']),
-      message: str(res['message'], 'Order placed'),
+      message: str(res['message'], Strings.active.t('g.fallback.order_placed')),
       paymentUrl: action['type'] == 'redirect' ? str(action['url'], '') : null,
       tranId: action['type'] == 'redirect' ? str(action['tranId'], '') : null,
       shippingTotal: numOf(data['shippingTotal']),
@@ -95,12 +96,23 @@ class OrderRepository {
     return Order.fromJson(data['order'] is Map ? asJson(data['order']) : data);
   }
 
-  Future<List<AppNotification>> notifications() async {
-    final res = await _api.get('/notifications/');
+  /// One page of notifications (`GET /notifications?page&limit`, server max 50 per page).
+  Future<Paged<AppNotification>> notificationsPage({int page = 1, int limit = 20}) async {
+    final res = await _api.get('/notifications/', query: {'page': page, 'limit': limit});
     final raw = res['data'];
     final list = raw is List ? asJsonList(raw) : asJsonList(pick(asJson(raw), ['notifications', 'items', 'docs']));
-    return list.map(AppNotification.fromJson).toList();
+    final pagination = asJson(res['pagination']);
+    final total = intOf(pagination['total'], list.length);
+    return Paged(
+      items: list.map(AppNotification.fromJson).toList(),
+      page: intOf(pagination['page'], page),
+      total: total,
+      hasNext: pagination.containsKey('hasNext') ? boolOf(pagination['hasNext']) : page * limit < total,
+    );
   }
+
+  /// First page only (kept for callers that just need the latest items).
+  Future<List<AppNotification>> notifications() async => (await notificationsPage()).items;
 
   /// How many notifications are unread (drives the bell badge).
   Future<int> unreadNotificationCount() async {

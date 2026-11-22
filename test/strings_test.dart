@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cartboat/core/l10n/strings.dart';
 import 'package:cartboat/core/l10n/strings_features.dart';
+import 'package:cartboat/core/l10n/strings_gaps.dart';
 import 'package:cartboat/core/l10n/strings_more.dart';
 import 'package:cartboat/core/storage/prefs.dart';
 import 'package:cartboat/core/theme/app_theme.dart';
@@ -23,7 +24,7 @@ Set<String> placeholders(String s) => RegExp(r'\{(\w+)\}').allMatches(s).map((m)
 
 void main() {
   test('every key lives in exactly one table', () {
-    final total = kStrings.length + kStringsMore.length + kStringsFeatures.length;
+    final total = kStrings.length + kStringsMore.length + kStringsFeatures.length + kStringsGaps.length;
     expect(kAllStrings.length, total, reason: 'a key is defined in two l10n tables');
   });
 

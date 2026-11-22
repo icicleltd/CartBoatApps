@@ -1,3 +1,4 @@
+import '../../core/l10n/strings.dart';
 import '../../core/utils/json.dart';
 
 /// One bubble in a merchant chat or a support ticket.
@@ -63,9 +64,9 @@ class InquirySummary {
     final snap = asJson(j['productSnapshot']);
     return InquirySummary(
       id: str(j['_id']),
-      subject: str(j['subject'], 'Conversation'),
+      subject: str(j['subject'], Strings.active.t('g.fallback.conversation')),
       status: str(j['status'], 'open'),
-      counterpart: str(j['counterpart'], 'Shop'),
+      counterpart: str(j['counterpart'], Strings.active.t('g.fallback.shop')),
       preview: str(j['lastMessagePreview']),
       unread: intOf(j['unread']),
       type: str(j['type'], 'general'),
@@ -105,7 +106,7 @@ class SupportTicket {
   factory SupportTicket.fromJson(Json j) => SupportTicket(
     id: str(j['_id']),
     ticketNumber: str(j['ticketNumber']),
-    subject: str(j['subject'], 'Support request'),
+    subject: str(j['subject'], Strings.active.t('g.fallback.support_request')),
     category: str(j['category'], 'other'),
     status: str(j['status'], 'open'),
     preview: str(j['lastMessagePreview']),

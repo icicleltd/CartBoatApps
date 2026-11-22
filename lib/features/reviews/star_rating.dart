@@ -40,7 +40,17 @@ class StarPicker extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final double size;
 
-  static const labels = ['Tap a star', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+  static const _labelKeys = [
+    'g.star.tap',
+    'g.star.poor',
+    'g.star.fair',
+    'g.star.good',
+    'g.star.very_good',
+    'g.star.excellent',
+  ];
+
+  /// Caption for a 0-5 rating in the user's language.
+  static String label(BuildContext context, int rating) => context.tr(_labelKeys[rating.clamp(0, 5)]);
 
   @override
   Widget build(BuildContext context) {

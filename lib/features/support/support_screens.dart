@@ -227,7 +227,7 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
     super.initState();
     if (widget.orderId != null || widget.orderNumber != null) {
       _category = 'order';
-      if (widget.orderNumber != null) _subject.text = 'Help with order ${widget.orderNumber}';
+      if (widget.orderNumber != null) _subject.text = context.tr('g.support.help_order', {'n': widget.orderNumber});
     }
   }
 

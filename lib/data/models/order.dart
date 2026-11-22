@@ -1,3 +1,4 @@
+import '../../core/l10n/strings.dart';
 import '../../core/utils/json.dart';
 
 /// Order lifecycle used for timelines and filters. Unknown statuses from the
@@ -81,7 +82,10 @@ class OrderLine {
     final variant = asJson(pick(j, ['variantId', 'variant', 'variant_id']));
     final attrs = asJsonList(pick(j, ['attributes']) ?? variant['attributes']);
     return OrderLine(
-      name: str(pick(j, ['productName', 'name', 'title']) ?? pick(product, ['name']), 'Item'),
+      name: str(
+        pick(j, ['productName', 'name', 'title']) ?? pick(product, ['name']),
+        Strings.active.t('g.fallback.item'),
+      ),
       quantity: intOf(j['quantity'], 1),
       price: numOf(pick(j, ['unitPrice', 'sellingPrice', 'price']) ?? pick(variant, ['sellingPrice'])),
       image: usableImageUrl(
@@ -109,7 +113,10 @@ class OrderPackage {
     return OrderPackage(
       id: str(pick(j, ['_id', 'subOrderId', 'id'])),
       number: str(j['subOrderNumber']),
-      sellerName: str(pick(seller, ['name']) ?? pick(j, ['sellerName', 'shopName']), 'the shop'),
+      sellerName: str(
+        pick(seller, ['name']) ?? pick(j, ['sellerName', 'shopName']),
+        Strings.active.t('g.fallback.the_shop'),
+      ),
       status: str(j['status'], 'pending'),
     );
   }
@@ -264,7 +271,7 @@ class AppNotification {
 
   factory AppNotification.fromJson(Json j) => AppNotification(
     id: str(pick(j, ['_id', 'id'])),
-    title: str(pick(j, ['title', 'subject', 'type']), 'Notification'),
+    title: str(pick(j, ['title', 'subject', 'type']), Strings.active.t('g.fallback.notification')),
     message: str(pick(j, ['message', 'body', 'content', 'description'])),
     isRead: boolOf(pick(j, ['isRead', 'read', 'seen'])),
     type: strOrNull(j['type']),

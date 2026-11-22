@@ -1,3 +1,4 @@
+import '../../core/l10n/strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client.dart';
@@ -120,7 +121,7 @@ class _InquiryBackend implements ChatBackend {
     final shop = asJson(d['shop']);
     final snap = asJson(d['productSnapshot']);
     return ThreadSnapshot(
-      title: str(shop['name'], 'Shop'),
+      title: str(shop['name'], Strings.active.t('g.fallback.shop')),
       subtitle: strOrNull(d['subject']),
       status: str(d['status'], 'open'),
       image: usableImageUrl(snap['image']),
@@ -156,8 +157,8 @@ class _TicketBackend implements ChatBackend {
     final d = asJson(res['data']);
     final t = asJson(d['ticket']);
     return ThreadSnapshot(
-      title: str(t['subject'], 'Support'),
-      subtitle: str(t['ticketNumber']).isEmpty ? null : 'Ticket ${t['ticketNumber']}',
+      title: str(t['subject'], Strings.active.t('g.fallback.support')),
+      subtitle: str(t['ticketNumber']).isEmpty ? null : Strings.active.t('g.ticket', {'n': t['ticketNumber']}),
       status: str(t['status'], 'open'),
       messages: asJsonList(d['messages']).map((m) => ChatMessage.fromJson(m)).toList(),
     );

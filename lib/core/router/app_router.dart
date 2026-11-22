@@ -1,3 +1,4 @@
+import '../l10n/strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -94,7 +95,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           final q = state.uri.queryParameters;
           return ProductListScreen(
             args: ProductListArgs(
-              title: q['title'] ?? (q['q'] != null ? '"${q['q']}"' : 'All products'),
+              title: q['title'] ?? (q['q'] != null ? '"${q['q']}"' : Strings.active.t('g.fallback.all_products')),
               query: ProductQuery(
                 search: q['q'],
                 categorySlug: q['category'],

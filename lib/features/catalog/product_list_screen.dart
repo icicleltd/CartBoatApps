@@ -229,10 +229,10 @@ class _ToolbarDelegate extends SliverPersistentHeaderDelegate {
   final Color background;
 
   @override
-  // 48dp chips + 2 x 10dp padding
-  double get minExtent => 68;
+  // 48dp chips + 2 x 10dp padding + the 1dp bottom border (which eats into the child)
+  double get minExtent => 69;
   @override
-  double get maxExtent => 68;
+  double get maxExtent => 69;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {

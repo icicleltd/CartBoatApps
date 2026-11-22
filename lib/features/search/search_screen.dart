@@ -158,17 +158,22 @@ class _Discover extends ConsumerWidget {
     final cats = ref.watch(filterCategoriesProvider);
 
     final quick = [
-      (PhosphorIconsDuotone.lightning, 'Flash Sale', const ProductQuery(tag: 'FLASH_SALE'), p.accent),
-      (PhosphorIconsDuotone.sealPercent, 'On sale', const ProductQuery(onlyDiscounted: true), const Color(0xFF5B4BDB)),
+      (PhosphorIconsDuotone.lightning, context.trText('Flash Sale'), const ProductQuery(tag: 'FLASH_SALE'), p.accent),
+      (
+        PhosphorIconsDuotone.sealPercent,
+        context.trText('On sale'),
+        const ProductQuery(onlyDiscounted: true),
+        const Color(0xFF5B4BDB),
+      ),
       (
         PhosphorIconsDuotone.sparkle,
-        'New arrivals',
+        context.trText('New arrivals'),
         const ProductQuery(tag: 'NEW_ARRIVAL', sort: ProductSort.newest),
         p.primary,
       ),
       (
         PhosphorIconsDuotone.recycle,
-        'Pre-owned',
+        context.trText('Pre-owned'),
         const ProductQuery(condition: ProductCondition.preOwned),
         BrandColors.tide800,
       ),

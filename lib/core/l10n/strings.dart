@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../utils/formatters.dart';
 import 'strings_features.dart';
+import 'strings_gaps.dart';
 import 'strings_more.dart';
 
 /// Languages the app can show. English is the default and the fallback.
@@ -106,7 +107,7 @@ const Map<String, List<String>> kStrings = {
 /// Every table merged: the core table above, the hand-written additions and the
 /// per-feature table. Later maps win, but keys are unique across files
 /// (`test/strings_test.dart` checks).
-final Map<String, List<String>> kAllStrings = {...kStrings, ...kStringsMore, ...kStringsFeatures};
+final Map<String, List<String>> kAllStrings = {...kStrings, ...kStringsMore, ...kStringsFeatures, ...kStringsGaps};
 
 /// Looks keys up for one language. Missing key/translation → English → the key.
 class Strings {
@@ -125,6 +126,10 @@ class Strings {
   }
 
   static const english = Strings(AppLang.en);
+
+  /// The language the person picked, for code that has no BuildContext (API error copy, models,
+  /// repositories). Kept in sync by `LanguageController`; English until it runs.
+  static Strings active = Strings.english;
 
   static Map<String, List<String>>? _byEnglish;
 

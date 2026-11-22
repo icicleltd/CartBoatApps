@@ -28,7 +28,7 @@ class CartBoatApp extends ConsumerWidget {
       router.go(Paths.login);
       final ctx = rootNavigatorKey.currentContext;
       if (ctx != null && ctx.mounted) {
-        AppToast.show(ctx, message: 'Your session expired. Please sign in again.', tone: ToastTone.error);
+        AppToast.show(ctx, message: Strings.active.t('g.err.session_expired'), tone: ToastTone.error);
       }
     });
     return MaterialApp.router(

@@ -337,7 +337,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           child: AppIcon(icon, size: 17, color: p.primary),
                         ),
                         const SizedBox(width: 10),
-                        Expanded(child: Text(title, style: context.text.titleMedium)),
+                        Expanded(child: Text(context.trText(title), style: context.text.titleMedium)),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -370,7 +370,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 children: [
                   section(
                     0,
-                    'Contact',
+                    context.tr('g.checkout.contact'),
                     PhosphorIconsBold.user,
                     Column(
                       children: [
@@ -378,7 +378,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           controller: _name,
                           label: context.tr('f.full_name'),
                           icon: PhosphorIconsRegular.user,
-                          validator: (v) => _required(v, 'Name'),
+                          validator: (v) => _required(v, context.tr('g.field.name')),
                           textCapitalization: TextCapitalization.words,
                           autofill: const [AutofillHints.name],
                         ),
@@ -406,7 +406,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   ),
                   section(
                     1,
-                    'Delivery address',
+                    context.tr('g.checkout.delivery'),
                     PhosphorIconsBold.mapPin,
                     Column(
                       children: [
@@ -430,7 +430,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                         controller: _recipient,
                                         label: context.tr('f.recipient_name'),
                                         icon: PhosphorIconsRegular.userCircle,
-                                        validator: (v) => _required(v, 'Recipient name'),
+                                        validator: (v) => _required(v, context.tr('f.recipient_name')),
                                         textCapitalization: TextCapitalization.words,
                                       ),
                                       _Field(
@@ -448,7 +448,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           controller: _address,
                           label: context.tr('f.street_address'),
                           icon: PhosphorIconsRegular.house,
-                          validator: (v) => _required(v, 'Address'),
+                          validator: (v) => _required(v, context.tr('g.field.address')),
                           maxLines: 2,
                           autofill: const [AutofillHints.fullStreetAddress],
                           hint: context.tr('f.house_road_area'),
@@ -462,7 +462,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 controller: _city,
                                 label: context.tr('f.city'),
                                 icon: PhosphorIconsRegular.buildings,
-                                validator: (v) => _required(v, 'City'),
+                                validator: (v) => _required(v, context.tr('f.city')),
                                 textCapitalization: TextCapitalization.words,
                                 autofill: const [AutofillHints.addressCity],
                               ),
@@ -485,7 +485,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   ),
                   section(
                     2,
-                    'Payment',
+                    context.tr('g.checkout.payment'),
                     PhosphorIconsBold.wallet,
                     Column(
                       children: [
@@ -503,13 +503,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   ),
                   section(
                     3,
-                    'Coupon & points',
+                    context.tr('g.checkout.coupon_points'),
                     PhosphorIconsBold.percent,
                     CheckoutDiscounts(summary: summary, onChanged: (d) => setState(() => _discounts = d)),
                   ),
                   section(
                     4,
-                    'Order note',
+                    context.tr('g.checkout.note'),
                     PhosphorIconsBold.notePencil,
                     _Field(
                       controller: _note,
@@ -518,7 +518,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       last: true,
                     ),
                   ),
-                  section(5, 'Review', PhosphorIconsBold.receipt, _Review(summary: summary, discounts: _discounts)),
+                  section(
+                    5,
+                    context.tr('g.checkout.review'),
+                    PhosphorIconsBold.receipt,
+                    _Review(summary: summary, discounts: _discounts),
+                  ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

@@ -277,7 +277,10 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
             ),
             const SizedBox(height: 6),
             Center(
-              child: Text(StarPicker.labels[_rating], style: context.text.labelMedium?.copyWith(color: p.muted)),
+              child: Text(
+                StarPicker.label(context, _rating),
+                style: context.text.labelMedium?.copyWith(color: p.muted),
+              ),
             ),
             const SizedBox(height: 18),
             if (_isProduct) ...[

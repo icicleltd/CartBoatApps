@@ -163,6 +163,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         if (summary.category != null) ...[
                           const SizedBox(height: 8),
                           Pressable(
+                            minTapTarget: kMinTapTarget,
+                            semanticLabel: summary.category!.name,
                             onTap: () => ProductListRoute.open(
                               context,
                               title: summary.category!.name,
@@ -611,10 +613,10 @@ class _StockLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final (color, text) = stock <= 0
-        ? (p.danger, 'Out of stock')
+        ? (p.danger, context.tr('f.out_of_stock'))
         : stock <= 5
-        ? (p.warning, 'Only $stock left. Order soon')
-        : (p.success, 'In stock, ready to ship');
+        ? (p.warning, context.tr('g.pdp.only_left', {'n': stock}))
+        : (p.success, context.tr('g.pdp.in_stock'));
     return AnimatedSwitcher(
       duration: Motion.medium,
       child: Row(
@@ -680,11 +682,11 @@ class _Assurances extends StatelessWidget {
           Divider(color: p.line, height: 1),
           row(
             PhosphorIconsDuotone.truck,
-            'Delivery ${money(Env.shippingPerSeller)} per shop',
-            'Combined for items from the same seller',
+            context.tr('g.pdp.delivery', {'price': money(Env.shippingPerSeller)}),
+            context.tr('g.pdp.combined'),
           ),
           Divider(color: p.line, height: 1),
-          row(PhosphorIconsDuotone.handCoins, 'Cash on delivery available', 'Or pay with mobile banking or card'),
+          row(PhosphorIconsDuotone.handCoins, context.tr('g.pdp.cod'), context.tr('g.pdp.or_pay')),
         ],
       ),
     );

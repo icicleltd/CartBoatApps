@@ -1,3 +1,4 @@
+import '../../core/l10n/strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client.dart';
@@ -44,7 +45,7 @@ class AuthRepository {
     final res = await _api.post('/auth/login', body: {'identifier': identifier, 'password': password});
     final data = asJson(res['data']);
     final token = str(pick(data, ['accessToken', 'token', 'access_token']));
-    if (token.isEmpty) throw ApiException('Sign in failed. Please try again.');
+    if (token.isEmpty) throw ApiException(Strings.active.t('g.err.signin_failed'));
     final userJson = asJson(data['user']);
     return LoginResult(
       userJson.isEmpty ? null : AppUser.fromJson(userJson),
@@ -125,7 +126,7 @@ class AuthRepository {
       '/auth/be-seller',
       body: {'name': name, 'email': email, 'shopName': shopName, 'password': password},
     );
-    return str(res['message'], 'We sent a verification code to your email');
+    return str(res['message'], Strings.active.t('g.otp.sent_email'));
   }
 
   /// Returns the shop's status after verification: `pending` (an admin still has
@@ -139,7 +140,7 @@ class AuthRepository {
 
   Future<String> resendOtp(String email) async {
     final res = await _api.post('/auth/resend-otp', body: {'email': email});
-    return str(res['message'], 'A new code is on its way');
+    return str(res['message'], Strings.active.t('g.otp.new_code'));
   }
 }
 

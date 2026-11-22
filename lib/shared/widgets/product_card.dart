@@ -236,7 +236,7 @@ class ProductCard extends ConsumerWidget {
                   child: PriceLine(
                     price: product.displayPrice,
                     original: product.hasDiscount ? product.originalPrice : null,
-                    prefix: product.hasPriceRange ? 'from ' : null,
+                    prefix: product.hasPriceRange ? context.tr('g.price.from') : null,
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -298,7 +298,8 @@ class _QuickAddButtonState extends ConsumerState<_QuickAddButton> {
 /// grows with the user's font size.
 double productRailHeight(BuildContext context, [double cardWidth = 164]) {
   final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-  return cardWidth + 112 * textScale.clamp(1.0, 2.2);
+  // 124: the 48dp quick-add row makes the text block ~118dp tall even at 1.0x.
+  return cardWidth + 124 * textScale.clamp(1.0, 2.2);
 }
 
 class ProductRail extends StatelessWidget {

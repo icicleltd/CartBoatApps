@@ -1,3 +1,4 @@
+import '../l10n/strings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -42,36 +43,36 @@ class ApiException implements Exception {
         case DioExceptionType.connectionTimeout:
         case DioExceptionType.receiveTimeout:
         case DioExceptionType.sendTimeout:
-          return ApiException('The connection timed out. Please try again.');
+          return ApiException(Strings.active.t('g.err.timeout'));
         case DioExceptionType.connectionError:
-          return ApiException('You appear to be offline. Check your connection and try again.');
+          return ApiException(Strings.active.t('g.err.offline'));
         default:
           return ApiException(_fallback(status), statusCode: status);
       }
     }
-    return ApiException('Something went wrong. Please try again.');
+    return ApiException(Strings.active.t('g.err.generic'));
   }
 
-  static String _fallback(int? status) => switch (status) {
-    401 => 'Please sign in to continue.',
-    403 => 'You don\'t have access to this.',
-    404 => 'We couldn\'t find what you were looking for.',
-    429 => 'Too many attempts. Please wait a moment and try again.',
-    502 || 503 || 504 => 'Our servers are busy right now. Please try again in a moment.',
-    _ => 'Something went wrong. Please try again.',
-  };
+  static String _fallback(int? status) => Strings.active.t(switch (status) {
+    401 => 'g.err.signin_continue',
+    403 => 'g.err.forbidden',
+    404 => 'g.err.notfound',
+    429 => 'g.err.toomany',
+    502 || 503 || 504 => 'g.err.busy',
+    _ => 'g.err.generic',
+  });
 
   /// Known raw backend strings (typos, developer wording) → copy a shopper can act on.
   static String _friendly(String raw) {
     final m = raw.trim();
     final lower = m.toLowerCase();
     if (lower.contains('assess token') || lower.contains('access token is expired')) {
-      return 'Your session expired. Please sign in again.';
+      return Strings.active.t('g.err.session_expired');
     }
-    if (lower.contains('invalid access token')) return 'Please sign in again to continue.';
-    if (lower == 'invalid credentials') return 'That phone/email or password is not right.';
+    if (lower.contains('invalid access token')) return Strings.active.t('g.err.signin_again');
+    if (lower == 'invalid credentials') return Strings.active.t('g.err.bad_credentials');
     if (lower.startsWith('route ') && lower.endsWith('not found')) {
-      return 'We couldn\'t find what you were looking for.';
+      return Strings.active.t('g.err.notfound');
     }
     return m;
   }
@@ -100,7 +101,10 @@ class ApiClient {
       final data = res.data;
       if (data is Map<String, dynamic>) {
         if (data['success'] == false) {
-          throw ApiException((data['message'] ?? 'Request failed').toString(), statusCode: res.statusCode);
+          throw ApiException(
+            (data['message'] ?? Strings.active.t('g.err.request_failed')).toString(),
+            statusCode: res.statusCode,
+          );
         }
         return data;
       }

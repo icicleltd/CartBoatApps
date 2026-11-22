@@ -10,6 +10,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/order.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/net_image.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../state/order_providers.dart';
@@ -117,7 +118,7 @@ class OrderDetailScreen extends ConsumerWidget {
                                   Text(
                                     [
                                       if (line.variant != null && line.variant!.isNotEmpty) line.variant!,
-                                      'Qty ${line.quantity}',
+                                      context.tr('g.qty', {'n': line.quantity}),
                                     ].join(' · '),
                                     style: context.text.bodySmall,
                                   ),
@@ -162,7 +163,10 @@ class OrderDetailScreen extends ConsumerWidget {
               SurfaceCard(
                 child: Column(
                   children: [
-                    SummaryRow(context.tr('f.payment'), PaymentMethodOption.labelOf(order.paymentMethod)),
+                    SummaryRow(
+                      context.tr('f.payment'),
+                      context.trText(PaymentMethodOption.labelOf(order.paymentMethod)),
+                    ),
                     if (order.paymentStatus != null)
                       SummaryRow(context.tr('f.payment_status'), context.trValue(order.paymentStatus!)),
                     Divider(color: p.line, height: 20),
@@ -404,15 +408,19 @@ class _Action extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        child: Row(
-          children: [
-            AppIcon(icon, color: p.primary, size: 22),
-            const SizedBox(width: 12),
-            Expanded(child: Text(label, style: context.text.titleSmall)),
-            AppIcon(PhosphorIconsBold.caretRight, size: 14, color: p.muted),
-          ],
+      child: ConstrainedBox(
+        // a real 48dp touch target (was ~44 from 11dp padding)
+        constraints: const BoxConstraints(minHeight: kMinTapTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          child: Row(
+            children: [
+              AppIcon(icon, color: p.primary, size: 22),
+              const SizedBox(width: 12),
+              Expanded(child: Text(label, style: context.text.titleSmall)),
+              AppIcon(PhosphorIconsBold.caretRight, size: 14, color: p.muted),
+            ],
+          ),
         ),
       ),
     );

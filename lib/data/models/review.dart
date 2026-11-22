@@ -1,3 +1,4 @@
+import '../../core/l10n/strings.dart';
 import '../../core/utils/json.dart';
 
 class SellerReply {
@@ -111,8 +112,11 @@ class EligibleItem {
   final String name;
   final String? image;
 
-  factory EligibleItem.fromJson(Json j) =>
-      EligibleItem(productId: str(j['productId']), name: str(j['name'], 'Item'), image: usableImageUrl(j['image']));
+  factory EligibleItem.fromJson(Json j) => EligibleItem(
+    productId: str(j['productId']),
+    name: str(j['name'], Strings.active.t('g.fallback.item')),
+    image: usableImageUrl(j['image']),
+  );
 }
 
 /// A delivered package from `GET /reviews/eligible`.

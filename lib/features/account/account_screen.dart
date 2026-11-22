@@ -93,7 +93,7 @@ class AccountScreen extends ConsumerWidget {
             child: _StatTile(
               icon: PhosphorIconsDuotone.package,
               label: context.tr('f.orders'),
-              value: 'Track',
+              value: context.tr('g.acct.track'),
               onTap: () => context.push(Paths.orders),
             ),
           ),

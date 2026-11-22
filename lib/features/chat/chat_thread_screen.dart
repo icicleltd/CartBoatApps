@@ -258,7 +258,9 @@ class _DayLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final d = date.toLocal();
-    final label = (d.year == now.year && d.month == now.month && d.day == now.day) ? 'Today' : shortDate(date);
+    final label = (d.year == now.year && d.month == now.month && d.day == now.day)
+        ? context.tr('g.chat.today')
+        : shortDate(date);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Center(

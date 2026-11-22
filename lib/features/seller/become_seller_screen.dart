@@ -112,21 +112,9 @@ class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
           ),
           child: Column(
             children: [
-              perk(
-                PhosphorIconsBold.usersThree,
-                'Reach more customers',
-                'Your products appear alongside every shop on CartBoat.',
-              ),
-              perk(
-                PhosphorIconsBold.package,
-                'Inventory & POS built in',
-                'Track stock, variants and in-store sales in one place.',
-              ),
-              perk(
-                PhosphorIconsBold.receipt,
-                'Orders routed to you',
-                'Every order for your items lands straight in your dashboard.',
-              ),
+              perk(PhosphorIconsBold.usersThree, context.tr('g.seller.reach'), context.tr('g.seller.reach_body')),
+              perk(PhosphorIconsBold.package, context.tr('g.seller.inventory'), context.tr('g.seller.inventory_body')),
+              perk(PhosphorIconsBold.receipt, context.tr('g.seller.orders'), context.tr('g.seller.orders_body')),
             ],
           ),
         ),

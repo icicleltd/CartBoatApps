@@ -23,9 +23,14 @@ final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(Theme
 /// The language the person picked in Account → Preferences (English by default).
 class LanguageController extends Notifier<AppLang> {
   @override
-  AppLang build() => AppLang.fromName(ref.read(prefsProvider).getString(PrefKeys.language));
+  AppLang build() {
+    final lang = AppLang.fromName(ref.read(prefsProvider).getString(PrefKeys.language));
+    Strings.active = Strings(lang);
+    return lang;
+  }
 
   void set(AppLang lang) {
+    Strings.active = Strings(lang);
     state = lang;
     ref.read(prefsProvider).setString(PrefKeys.language, lang.name);
   }

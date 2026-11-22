@@ -167,8 +167,7 @@ class _ReferralCard extends ConsumerWidget {
   const _ReferralCard({required this.account});
   final LoyaltyAccount account;
 
-  String get _invite =>
-      'Join me on CartBoat! Sign up with my code ${account.referralCode} and we both get bonus reward points.';
+  String _invite(BuildContext context) => context.tr('g.rewards.invite', {'code': account.referralCode});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -227,7 +226,7 @@ class _ReferralCard extends ConsumerWidget {
             height: 46,
             icon: PhosphorIconsBold.paperPlaneTilt,
             onPressed: () {
-              Clipboard.setData(ClipboardData(text: _invite));
+              Clipboard.setData(ClipboardData(text: _invite(context)));
               AppToast.success(context, context.tr('f.invite_copied_paste_it_in_any'));
             },
           ),
@@ -372,9 +371,9 @@ class _ProofRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final (label, fg, bg) = switch (proof.status) {
-      'approved' => ('+${proof.pointsAwarded} pts', p.success, p.successSoft),
-      'rejected' => ('Rejected', p.danger, p.dangerSoft),
-      _ => ('In review', p.warning, p.warningSoft),
+      'approved' => (context.tr('g.rewards.pts', {'n': proof.pointsAwarded}), p.success, p.successSoft),
+      'rejected' => (context.tr('g.rewards.rejected'), p.danger, p.dangerSoft),
+      _ => (context.tr('g.rewards.in_review'), p.warning, p.warningSoft),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),

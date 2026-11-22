@@ -1,3 +1,4 @@
+import '../../core/l10n/strings.dart';
 import '../../core/utils/json.dart';
 
 class TrackEvent {
@@ -16,8 +17,11 @@ class TrackItem {
   final int quantity;
   final String? image;
 
-  factory TrackItem.fromJson(Json j) =>
-      TrackItem(name: str(j['name'], 'Item'), quantity: intOf(j['quantity'], 1), image: usableImageUrl(j['image']));
+  factory TrackItem.fromJson(Json j) => TrackItem(
+    name: str(j['name'], Strings.active.t('g.fallback.item')),
+    quantity: intOf(j['quantity'], 1),
+    image: usableImageUrl(j['image']),
+  );
 }
 
 /// One seller's package inside a tracked order.

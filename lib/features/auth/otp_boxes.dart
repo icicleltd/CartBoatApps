@@ -71,41 +71,40 @@ class OtpCodeBoxes extends StatelessWidget {
         ],
       ),
     );
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => focus.requestFocus(),
-      child: Stack(
-        children: [
-          boxes.animate(key: ValueKey(shake), target: shake > 0 ? 1 : 0).shakeX(hz: 5, amount: 6, duration: 420.ms),
-          Positioned.fill(
-            child: Semantics(
-              label: context.tr('otp.semantic', {'n': length}),
-              hint: context.tr('otp.semantic.hint'),
-              child: TextField(
-                controller: controller,
-                focusNode: focus,
-                keyboardType: TextInputType.number,
-                autofillHints: const [AutofillHints.oneTimeCode],
-                maxLength: length,
-                showCursor: false,
-                enableInteractiveSelection: false,
-                style: const TextStyle(color: Colors.transparent),
-                cursorColor: Colors.transparent,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                onChanged: onChanged,
-                decoration: const InputDecoration(
-                  counterText: '',
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  filled: false,
-                  contentPadding: EdgeInsets.zero,
-                ),
+    // No outer GestureDetector: the transparent TextField fills the whole stack,
+    // so tapping anywhere already focuses it, and a GestureDetector here would
+    // only add an unlabeled tappable node to the semantics tree.
+    return Stack(
+      children: [
+        boxes.animate(key: ValueKey(shake), target: shake > 0 ? 1 : 0).shakeX(hz: 5, amount: 6, duration: 420.ms),
+        Positioned.fill(
+          child: Semantics(
+            label: context.tr('otp.semantic', {'n': length}),
+            hint: context.tr('otp.semantic.hint'),
+            child: TextField(
+              controller: controller,
+              focusNode: focus,
+              keyboardType: TextInputType.number,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              maxLength: length,
+              showCursor: false,
+              enableInteractiveSelection: false,
+              style: const TextStyle(color: Colors.transparent),
+              cursorColor: Colors.transparent,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              onChanged: onChanged,
+              decoration: const InputDecoration(
+                counterText: '',
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                contentPadding: EdgeInsets.zero,
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
