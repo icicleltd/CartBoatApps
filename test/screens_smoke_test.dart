@@ -5,9 +5,13 @@ import 'package:cartboat/features/account/account_screen.dart';
 import 'package:cartboat/features/auth/login_screen.dart';
 import 'package:cartboat/features/auth/register_screen.dart';
 import 'package:cartboat/features/cart/cart_screen.dart';
+import 'package:cartboat/features/chat/messages_screen.dart';
 import 'package:cartboat/features/checkout/checkout_screen.dart';
 import 'package:cartboat/features/onboarding/onboarding_screen.dart';
+import 'package:cartboat/features/reviews/review_purchases_screen.dart';
+import 'package:cartboat/features/rewards/rewards_screen.dart';
 import 'package:cartboat/features/seller/become_seller_screen.dart';
+import 'package:cartboat/features/support/support_screens.dart';
 import 'package:cartboat/features/wishlist/wishlist_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +30,12 @@ void main() {
     'become seller': () => const BecomeSellerScreen(),
     'checkout': () => const CheckoutScreen(),
     'onboarding': () => const OnboardingScreen(),
+    // guest states of the engagement screens (no network needed)
+    'rewards': () => const RewardsScreen(),
+    'messages': () => const MessagesScreen(),
+    'support': () => const SupportScreen(),
+    'review purchases': () => const ReviewPurchasesScreen(),
+    'new support request': () => const NewTicketScreen(orderNumber: '#ORD-1'),
   };
 
   // One line in the cart so cart/checkout render their full layouts.

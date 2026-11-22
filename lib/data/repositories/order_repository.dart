@@ -15,6 +15,8 @@ class PlacedOrder {
     this.tranId,
     this.trackingToken,
     this.trackingUrl,
+    this.couponDiscount = 0,
+    this.pointsDiscount = 0,
   });
   final String id;
   final String number;
@@ -28,6 +30,10 @@ class PlacedOrder {
   /// Public tracking link token (SMS/email/QR use the same one).
   final String? trackingToken;
   final String? trackingUrl;
+
+  /// What the server actually took off (already inside [total]).
+  final double couponDiscount;
+  final double pointsDiscount;
 
   bool get needsOnlinePayment => paymentUrl != null && paymentUrl!.isNotEmpty;
 }
@@ -50,6 +56,8 @@ class OrderRepository {
       tranId: action['type'] == 'redirect' ? str(action['tranId'], '') : null,
       trackingToken: strOrNull(data['trackingToken']),
       trackingUrl: strOrNull(data['trackingUrl']),
+      couponDiscount: numOf(data['couponDiscount']),
+      pointsDiscount: numOf(data['pointsDiscount']),
     );
   }
 

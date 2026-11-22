@@ -9,6 +9,7 @@ import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/formatters.dart';
+import '../../data/models/chat.dart';
 import '../../data/models/user.dart';
 import '../../shared/widgets/cartboat_logo.dart';
 import '../../shared/widgets/common.dart';
@@ -17,6 +18,7 @@ import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/toast.dart';
 import '../../state/auth_controller.dart';
 import '../../state/cart_controller.dart';
+import '../../state/engagement_providers.dart';
 import '../../state/preferences.dart';
 
 class AccountScreen extends ConsumerWidget {
@@ -53,6 +55,7 @@ class AccountScreen extends ConsumerWidget {
     final user = auth.value;
     final saved = ref.watch(wishlistProvider).length;
     final inCart = ref.watch(cartCountProvider);
+    final unread = ref.watch(unreadCountsProvider).value ?? const UnreadCounts();
 
     final tiles = <Widget>[
       AnimatedSwitcher(
@@ -120,6 +123,38 @@ class AccountScreen extends ConsumerWidget {
             title: 'Notifications',
             subtitle: 'Order and shop updates',
             onTap: () => context.push(Paths.notifications),
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      _Group(
+        title: 'Rewards & help',
+        children: [
+          _MenuTile(
+            icon: PhosphorIconsDuotone.handCoins,
+            title: 'Rewards & referrals',
+            subtitle: 'Points, referral code, Facebook bonus',
+            onTap: () => context.push(Paths.rewards),
+          ),
+          _MenuTile(
+            icon: PhosphorIconsDuotone.sparkle,
+            title: 'Rate your purchases',
+            subtitle: 'Review delivered items and shops',
+            onTap: () => context.push(Paths.reviewPurchases),
+          ),
+          _MenuTile(
+            icon: PhosphorIconsDuotone.envelopeOpen,
+            title: 'Messages',
+            subtitle: 'Chats with shops',
+            badge: unread.chats,
+            onTap: () => context.push(Paths.messages),
+          ),
+          _MenuTile(
+            icon: PhosphorIconsDuotone.headphones,
+            title: 'Help & support',
+            subtitle: 'Talk to CartBoat support',
+            badge: unread.tickets,
+            onTap: () => context.push(Paths.support),
           ),
         ],
       ),
@@ -392,13 +427,23 @@ class _Group extends StatelessWidget {
 }
 
 class _MenuTile extends StatelessWidget {
-  const _MenuTile({required this.icon, required this.title, this.subtitle, this.onTap, this.danger = false});
+  const _MenuTile({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.onTap,
+    this.danger = false,
+    this.badge = 0,
+  });
 
   final IconData icon;
   final String title;
   final String? subtitle;
   final VoidCallback? onTap;
   final bool danger;
+
+  /// Unread count shown as a small pill (hidden when 0).
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
@@ -436,6 +481,14 @@ class _MenuTile extends StatelessWidget {
                   ],
                 ),
               ),
+              if (badge > 0) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(Radii.pill)),
+                  child: Text(badge > 99 ? '99+' : '$badge', style: context.text.labelSmall?.copyWith(color: p.onPrimary)),
+                ),
+                const SizedBox(width: 8),
+              ],
               AppIcon(PhosphorIconsBold.caretRight, size: 14, color: p.muted),
             ],
           ),

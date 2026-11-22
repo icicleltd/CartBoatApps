@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:cartboat/core/router/routes.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
@@ -12,6 +13,7 @@ import '../../shared/widgets/common.dart';
 import '../../shared/widgets/net_image.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../state/order_providers.dart';
+import '../chat/chat_launcher.dart';
 import 'order_widgets.dart';
 
 class OrderDetailScreen extends ConsumerWidget {
@@ -115,6 +117,8 @@ class OrderDetailScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 14),
+            _HelpCard(order: order),
             const SizedBox(height: 14),
             if (order.address != null)
               SurfaceCard(
@@ -250,6 +254,86 @@ class _Timeline extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+
+/// Shortcuts tied to this order: message a shop, rate delivered items, get help.
+class _HelpCard extends ConsumerWidget {
+  const _HelpCard({required this.order});
+  final Order order;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final chatable = order.packages.where((pkg) => pkg.id.isNotEmpty).toList();
+    final delivered = order.stage == OrderStage.delivered || order.packages.any((pkg) => pkg.status == 'delivered');
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Need something?', style: context.text.titleMedium),
+          const SizedBox(height: 10),
+          for (final pkg in chatable)
+            _Action(
+              icon: PhosphorIconsDuotone.envelopeOpen,
+              label: 'Message ${pkg.sellerName}',
+              onTap: () => ChatLauncher.orderChat(
+                context,
+                ref,
+                subOrderId: pkg.id,
+                shopName: pkg.sellerName,
+                orderNumber: pkg.number.isEmpty ? order.displayNumber : pkg.number,
+              ),
+            ),
+          if (delivered)
+            _Action(
+              icon: PhosphorIconsDuotone.sparkle,
+              label: 'Rate this order',
+              onTap: () => context.push(Paths.reviewPurchases),
+            ),
+          _Action(
+            icon: PhosphorIconsDuotone.headphones,
+            label: 'Get help with this order',
+            onTap: () => context.push(Paths.supportNew, extra: {'orderNumber': order.displayNumber}),
+            last: true,
+          ),
+          if (chatable.isEmpty && order.packages.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Shop chat becomes available once the order is confirmed.', style: context.text.bodySmall?.copyWith(color: p.muted)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Action extends StatelessWidget {
+  const _Action({required this.icon, required this.label, required this.onTap, this.last = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        child: Row(
+          children: [
+            AppIcon(icon, color: p.primary, size: 22),
+            const SizedBox(width: 12),
+            Expanded(child: Text(label, style: context.text.titleSmall)),
+            AppIcon(PhosphorIconsBold.caretRight, size: 14, color: p.muted),
+          ],
+        ),
+      ),
     );
   }
 }

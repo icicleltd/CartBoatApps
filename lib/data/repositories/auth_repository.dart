@@ -58,10 +58,16 @@ class AuthRepository {
     required String name,
     required String identifier,
     required String password,
+    String? referralCode,
   }) async {
     final res = await _api.post(
       '/auth/signup',
-      body: {'name': name, 'identifier': identifier, 'password': password},
+      body: {
+        'name': name,
+        'identifier': identifier,
+        'password': password,
+        if (referralCode != null && referralCode.trim().isNotEmpty) 'referralCode': referralCode.trim().toUpperCase(),
+      },
     );
     return _challenge(res, identifier);
   }

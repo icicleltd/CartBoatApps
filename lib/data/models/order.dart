@@ -76,6 +76,27 @@ class OrderLine {
   }
 }
 
+/// One seller's package inside an order (`subOrders[]`). [id] is empty when
+/// the API doesn't expose it; chat needs it.
+class OrderPackage {
+  const OrderPackage({required this.id, required this.number, required this.sellerName, required this.status});
+
+  final String id;
+  final String number;
+  final String sellerName;
+  final String status;
+
+  factory OrderPackage.fromJson(Json j) {
+    final seller = asJson(j['seller']);
+    return OrderPackage(
+      id: str(pick(j, ['_id', 'subOrderId', 'id'])),
+      number: str(j['subOrderNumber']),
+      sellerName: str(pick(seller, ['name']) ?? pick(j, ['sellerName', 'shopName']), 'the shop'),
+      status: str(j['status'], 'pending'),
+    );
+  }
+}
+
 class Order {
   const Order({
     required this.id,
@@ -93,6 +114,7 @@ class Order {
     this.customerName,
     this.customerPhone,
     this.note,
+    this.packages = const [],
   });
 
   final String id;
@@ -110,12 +132,20 @@ class Order {
   final String? customerName;
   final String? customerPhone;
   final String? note;
+  final List<OrderPackage> packages;
 
   OrderStage? get stage => OrderStage.fromApi(status);
   int get itemCount => lines.fold(0, (sum, l) => sum + l.quantity);
 
   factory Order.fromJson(Json j) {
-    final lines = asJsonList(pick(j, ['items', 'orderItems', 'products'])).map(OrderLine.fromJson).toList();
+    final packages = asJsonList(j['subOrders']).map(OrderPackage.fromJson).toList();
+    var lines = asJsonList(pick(j, ['items', 'orderItems', 'products'])).map(OrderLine.fromJson).toList();
+    if (lines.isEmpty) {
+      // `/orders/:id` nests the items inside each package.
+      lines = [
+        for (final sub in asJsonList(j['subOrders'])) ...asJsonList(sub['items']).map(OrderLine.fromJson),
+      ];
+    }
     final shipping = numOf(pick(j, ['shippingCharge', 'shipping_charge', 'deliveryCharge']));
     final computedSubtotal = lines.fold<double>(0, (s, l) => s + l.price * l.quantity);
     final subtotal = numOf(pick(j, ['subTotal', 'subtotal', 'itemsTotal']), computedSubtotal);
@@ -146,6 +176,7 @@ class Order {
       customerName: strOrNull(pick(addr, ['name']) ?? j['name']),
       customerPhone: strOrNull(pick(addr, ['phone']) ?? j['phone']),
       note: strOrNull(j['note']),
+      packages: packages,
     );
   }
 

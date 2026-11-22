@@ -21,7 +21,9 @@ import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/toast.dart';
 import '../../state/auth_controller.dart';
 import '../../state/cart_controller.dart';
+import '../../state/engagement_providers.dart';
 import '../../state/preferences.dart';
+import 'checkout_discounts.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
@@ -46,6 +48,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   bool _sameAsContact = true;
   String _payment = PaymentMethodOption.all.first.value;
   bool _placing = false;
+  DiscountSelection _discounts = DiscountSelection.none;
   AutovalidateMode _autovalidate = AutovalidateMode.disabled;
 
   @override
@@ -148,6 +151,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         'paymentMethod': _payment,
         'note': _note.text.trim().isEmpty ? null : _note.text.trim(),
         'platform': 'mobile',
+        // The server re-validates both and re-prices the order.
+        if (_discounts.couponCode != null) 'couponCode': _discounts.couponCode,
+        if (_discounts.points > 0) 'redeemPoints': _discounts.points,
       });
     } catch (e) {
       if (!mounted) return;
@@ -169,6 +175,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       },
     ]);
     ref.invalidate(lastCheckoutProvider);
+    ref.invalidate(loyaltyProvider); // points were spent / will be earned
 
     // Online methods: pay through SSLCommerz before touching the cart. The
     // server only marks the order paid after verifying with the gateway.
@@ -411,11 +418,17 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               ),
               section(
                 3,
+                'Coupon & points',
+                PhosphorIconsBold.percent,
+                CheckoutDiscounts(summary: summary, onChanged: (d) => setState(() => _discounts = d)),
+              ),
+              section(
+                4,
                 'Order note',
                 PhosphorIconsBold.notePencil,
                 _Field(controller: _note, label: 'Anything the shop should know? (optional)', maxLines: 3, last: true),
               ),
-              section(4, 'Review', PhosphorIconsBold.receipt, _Review(summary: summary)),
+              section(5, 'Review', PhosphorIconsBold.receipt, _Review(summary: summary, discounts: _discounts)),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -447,7 +460,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('To pay', style: context.text.bodySmall),
-                  AnimatedMoney(summary.total, style: context.text.titleLarge),
+                  AnimatedMoney(summary.total - _discounts.total(summary.subtotal), style: context.text.titleLarge),
                 ],
               ),
             ),
@@ -624,8 +637,9 @@ class _PaymentTile extends StatelessWidget {
 }
 
 class _Review extends StatelessWidget {
-  const _Review({required this.summary});
+  const _Review({required this.summary, required this.discounts});
   final CartSummary summary;
+  final DiscountSelection discounts;
 
   @override
   Widget build(BuildContext context) {
@@ -684,8 +698,12 @@ class _Review extends StatelessWidget {
         SummaryRow('Subtotal', _m(summary.subtotal)),
         SummaryRow('Delivery (${summary.groups.length} × ${_m(Env.shippingPerSeller)})', _m(summary.shipping)),
         if (summary.savings > 0) SummaryRow('You save', '−${_m(summary.savings)}', valueColor: BrandColors.success),
+        if (discounts.couponDiscount > 0)
+          SummaryRow('Coupon ${discounts.couponCode ?? ''}'.trim(), '−${_m(discounts.couponDiscount)}', valueColor: BrandColors.success),
+        if (discounts.pointsDiscount > 0)
+          SummaryRow('Points (${discounts.points})', '−${_m(discounts.pointsDiscount)}', valueColor: BrandColors.success),
         const SizedBox(height: 4),
-        SummaryRow('Total', _m(summary.total), emphasize: true),
+        SummaryRow('Total', _m(summary.total - discounts.total(summary.subtotal)), emphasize: true),
       ],
     );
   }

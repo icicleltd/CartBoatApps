@@ -11,6 +11,7 @@ import '../../shared/widgets/common.dart';
 import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/toast.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../state/engagement_providers.dart';
 import 'auth_widgets.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -25,6 +26,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _name = TextEditingController();
   final _identifier = TextEditingController();
   final _password = TextEditingController();
+  final _referral = TextEditingController();
   bool _agreed = false;
   bool _loading = false;
   bool _agreeError = false;
@@ -34,6 +36,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _name.dispose();
     _identifier.dispose();
     _password.dispose();
+    _referral.dispose();
     super.dispose();
   }
 
@@ -49,7 +52,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     try {
       final challenge = await ref
           .read(authRepositoryProvider)
-          .signup(name: _name.text.trim(), identifier: _identifier.text.trim(), password: _password.text);
+          .signup(
+            name: _name.text.trim(),
+            identifier: _identifier.text.trim(),
+            password: _password.text,
+            referralCode: _referral.text,
+          );
       if (!mounted) return;
       setState(() => _loading = false);
       context.push(Paths.verifySignup, extra: challenge);
@@ -101,6 +109,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   validator: strongPasswordValidator,
                 ),
                 PasswordStrength(password: _password.text),
+                if (ref.watch(programSettingsProvider).value?.referralEnabled ?? true) ...[
+                  const SizedBox(height: 14),
+                  AuthField(
+                    controller: _referral,
+                    label: 'Referral code (optional)',
+                    icon: PhosphorIconsRegular.tag,
+                    capitalization: TextCapitalization.characters,
+                    action: TextInputAction.done,
+                    validator: (v) => (v == null || v.trim().isEmpty || RegExp(r'^[A-Za-z0-9]{4,16}$').hasMatch(v.trim()))
+                        ? null
+                        : 'Codes are letters and numbers only',
+                  ),
+                ],
               ],
             ),
           ),

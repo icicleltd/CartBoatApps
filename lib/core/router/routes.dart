@@ -26,9 +26,16 @@ abstract final class Paths {
   static const notifications = '/notifications';
   static const wishlist = '/wishlist';
   static const about = '/about';
+  static const rewards = '/rewards';
+  static const reviewPurchases = '/review-purchases';
+  static const messages = '/messages';
+  static const support = '/support';
+  static const supportNew = '/support/new';
 
   static String product(String slug) => '/product/${Uri.encodeComponent(slug)}';
   static String order(String id) => '/orders/$id';
+  static String chat(String id) => '/messages/${Uri.encodeComponent(id)}';
+  static String ticket(String id) => '/support/${Uri.encodeComponent(id)}';
   static String trackToken(String token) => '/track/${Uri.encodeComponent(token)}';
 }
 

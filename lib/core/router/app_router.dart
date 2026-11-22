@@ -15,6 +15,11 @@ import '../../features/checkout/checkout_screen.dart';
 import '../../features/checkout/order_success_screen.dart';
 import '../../features/checkout/payment_webview_screen.dart';
 import '../../features/auth/verify_signup_screen.dart';
+import '../../features/chat/chat_thread_screen.dart';
+import '../../features/chat/messages_screen.dart';
+import '../../features/rewards/rewards_screen.dart';
+import '../../features/reviews/review_purchases_screen.dart';
+import '../../features/support/support_screens.dart';
 import '../../features/tracking/track_order_screen.dart';
 import '../../features/tracking/tracking_result_screen.dart';
 import '../../data/models/tracking.dart';
@@ -157,6 +162,36 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Paths.notifications, builder: (context, state) => const NotificationsScreen()),
       GoRoute(path: Paths.wishlist, builder: (context, state) => const WishlistScreen()),
       GoRoute(path: Paths.about, builder: (context, state) => const AboutScreen()),
+      GoRoute(path: Paths.rewards, builder: (context, state) => const RewardsScreen()),
+      GoRoute(path: Paths.reviewPurchases, builder: (context, state) => const ReviewPurchasesScreen()),
+      GoRoute(
+        path: Paths.messages,
+        builder: (context, state) => const MessagesScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => ChatThreadScreen(kind: ChatKind.inquiry, id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Paths.support,
+        builder: (context, state) => const SupportScreen(),
+        routes: [
+          // must stay above ':id'
+          GoRoute(
+            path: 'new',
+            builder: (context, state) {
+              final args = state.extra is Map ? state.extra as Map : const {};
+              return NewTicketScreen(orderId: args['orderId'] as String?, orderNumber: args['orderNumber'] as String?);
+            },
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => ChatThreadScreen(kind: ChatKind.support, id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
     ],
   );
 });

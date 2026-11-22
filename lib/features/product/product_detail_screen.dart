@@ -20,6 +20,8 @@ import '../../shared/widgets/product_card.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../state/cart_controller.dart';
 import '../../state/catalog_providers.dart';
+import '../chat/chat_launcher.dart';
+import '../reviews/reviews_section.dart';
 import 'add_to_cart_flow.dart';
 import 'fly_to_cart.dart';
 import 'variant_selector.dart';
@@ -259,6 +261,26 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         ],
                       ],
                     ),
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(Gap.page, 28, Gap.page, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (variant != null)
+                        SecondaryButton(
+                          label: 'Chat with seller',
+                          icon: PhosphorIconsDuotone.envelopeOpen,
+                          height: 50,
+                          onPressed: () =>
+                              ChatLauncher.productChat(context, ref, variantId: variant.id, productName: summary.name),
+                        ),
+                      if (variant != null) const SizedBox(height: 28),
+                      ReviewsSection(productId: summary.id),
+                    ],
                   ),
                 ),
               ),
