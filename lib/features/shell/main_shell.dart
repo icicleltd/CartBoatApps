@@ -31,15 +31,22 @@ class MainShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnnotatedRegion(
       value: context.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        extendBody: true,
-        body: shell,
-        bottomNavigationBar: _FloatingNavBar(
-          index: shell.currentIndex,
-          onSelect: (i) {
-            if (i != shell.currentIndex) HapticFeedback.selectionClick();
-            shell.goBranch(i, initialLocation: i == shell.currentIndex);
-          },
+      // Android back on Explore / Cart / Account goes to Home first; only Home exits the app.
+      child: PopScope(
+        canPop: shell.currentIndex == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) shell.goBranch(0);
+        },
+        child: Scaffold(
+          extendBody: true,
+          body: shell,
+          bottomNavigationBar: _FloatingNavBar(
+            index: shell.currentIndex,
+            onSelect: (i) {
+              if (i != shell.currentIndex) HapticFeedback.selectionClick();
+              shell.goBranch(i, initialLocation: i == shell.currentIndex);
+            },
+          ),
         ),
       ),
     );

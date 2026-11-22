@@ -14,7 +14,6 @@ import '../../shared/widgets/pressable.dart';
   final p = context.palette;
   return switch (OrderStage.fromApi(status)) {
     OrderStage.pending => (fg: p.warning, bg: p.warningSoft, icon: PhosphorIconsFill.hourglassMedium),
-    OrderStage.confirmed => (fg: p.primary, bg: p.primarySoft, icon: PhosphorIconsFill.checkCircle),
     OrderStage.processing => (
       fg: BrandColors.info,
       bg: BrandColors.info.withValues(alpha: 0.12),
@@ -27,6 +26,13 @@ import '../../shared/widgets/pressable.dart';
     ),
     OrderStage.delivered => (fg: p.success, bg: p.successSoft, icon: PhosphorIconsFill.package),
     OrderStage.cancelled => (fg: p.danger, bg: p.dangerSoft, icon: PhosphorIconsFill.xCircle),
+    OrderStage.returned => (fg: p.warning, bg: p.warningSoft, icon: PhosphorIconsFill.warningCircle),
+    OrderStage.partiallyShipped => (
+      fg: const Color(0xFF7B61FF),
+      bg: const Color(0xFF7B61FF).withValues(alpha: 0.12),
+      icon: PhosphorIconsFill.truck,
+    ),
+    OrderStage.partiallyDelivered => (fg: p.success, bg: p.successSoft, icon: PhosphorIconsFill.package),
     null => (fg: p.inkSoft, bg: p.surfaceAlt, icon: PhosphorIconsFill.circle),
   };
 }
@@ -64,6 +70,7 @@ class OrderCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Order ${order.displayNumber}', style: context.text.titleSmall),
+                      if (order.sellerName != null) Text(order.sellerName!, style: context.text.bodySmall),
                       if (order.createdAt != null) Text(dateTime(order.createdAt!), style: context.text.bodySmall),
                     ],
                   ),

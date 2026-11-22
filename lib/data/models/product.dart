@@ -1,5 +1,8 @@
 import '../../core/utils/json.dart';
 
+/// `/public/products` returns `sellerId` as `{_id, name}`; other routes as a bare id.
+String _refId(Object? v) => v is Map ? str(v['_id'] ?? v['id']) : str(v);
+
 enum ProductCondition {
   brandNew('NEW', 'New'),
   preOwned('PRE_OWNED', 'Pre-owned');
@@ -131,7 +134,7 @@ class ProductSummary {
       variantCount: intOf(j['variantCount'], 1),
       condition: ProductCondition.fromApi(j['productType']),
       tags: strList(j['tags']),
-      sellerId: str(j['sellerId']),
+      sellerId: _refId(j['sellerId']),
       category: cat is Map ? CategoryRef.fromJson(asJson(cat)) : null,
       description: strOrNull(j['description']),
     );
@@ -220,7 +223,7 @@ class ProductVariant {
     return ProductVariant(
       id: str(j['_id']),
       productId: pid is Map ? str(pid['_id']) : str(pid),
-      sellerId: str(j['sellerId']),
+      sellerId: _refId(j['sellerId']),
       attributes: asJsonList(j['attributes']).map(VariantAttribute.fromJson).toList(),
       sku: str(j['sku']),
       image: usableImageUrl(j['image']),

@@ -67,24 +67,25 @@ class OrderRepository {
     return str(asJson(res['data'])['status'], 'pending');
   }
 
-  Future<Paged<Order>> list({int page = 1, String? status}) async {
-    final res = await _api.get(
-      '/orders',
-      query: {'page': page, 'limit': 15, 'orderStatus': status, 'sortBy': 'createdAt', 'sortOrder': 'desc'},
-    );
+  /// The signed-in customer's orders: one row per shop package
+  /// (`GET /orders/my`). Each [Order.id] is the PARENT order id.
+  Future<Paged<Order>> list({int page = 1, String? status, int limit = 15}) async {
+    final res = await _api.get('/orders/my', query: {'page': page, 'limit': limit, 'status': status});
     final raw = res['data'];
     final list = raw is List ? asJsonList(raw) : asJsonList(pick(asJson(raw), ['orders', 'items', 'docs', 'data']));
-    final pagination = asJson(res['pagination'] ?? asJson(raw)['pagination']);
+    final pagination = asJson(res['pagination']);
+    final total = intOf(pagination['total'], list.length);
     return Paged(
       items: list.map(Order.fromJson).toList(),
       page: intOf(pagination['page'], page),
-      total: intOf(pagination['total'], list.length),
-      hasNext: boolOf(pagination['hasNext']),
+      total: total,
+      hasNext: pagination.containsKey('hasNext') ? boolOf(pagination['hasNext']) : page * limit < total,
     );
   }
 
-  Future<Order> byId(String id) async {
-    final res = await _api.get('/orders/$id');
+  /// [orderId] is the PARENT order id (not a sub-order id).
+  Future<Order> byId(String orderId) async {
+    final res = await _api.get('/orders/$orderId');
     final data = asJson(res['data']);
     return Order.fromJson(data['order'] is Map ? asJson(data['order']) : data);
   }

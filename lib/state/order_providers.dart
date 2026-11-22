@@ -1,15 +1,99 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/network/api_client.dart';
 import '../data/models/order.dart';
-import '../data/models/product.dart';
 import '../data/repositories/order_repository.dart';
 import 'auth_controller.dart';
 
-/// Orders for a status filter (`null` = all). Re-fetches when the user changes.
-final ordersProvider = FutureProvider.autoDispose.family<Paged<Order>, String?>((ref, status) {
-  ref.watch(currentUserProvider);
-  return ref.watch(orderRepositoryProvider).list(status: status);
-});
+class OrdersState {
+  const OrdersState({
+    this.items = const [],
+    this.page = 0,
+    this.hasNext = false,
+    this.loading = true,
+    this.loadingMore = false,
+    this.error,
+    this.loadMoreError,
+  });
+
+  final List<Order> items;
+  final int page;
+  final bool hasNext;
+  final bool loading;
+  final bool loadingMore;
+  final ApiException? error;
+  final ApiException? loadMoreError;
+
+  OrdersState copyWith({
+    List<Order>? items,
+    int? page,
+    bool? hasNext,
+    bool? loading,
+    bool? loadingMore,
+    ApiException? error,
+    ApiException? loadMoreError,
+    bool clearError = false,
+    bool clearLoadMoreError = false,
+  }) => OrdersState(
+    items: items ?? this.items,
+    page: page ?? this.page,
+    hasNext: hasNext ?? this.hasNext,
+    loading: loading ?? this.loading,
+    loadingMore: loadingMore ?? this.loadingMore,
+    error: clearError ? null : (error ?? this.error),
+    loadMoreError: clearLoadMoreError ? null : (loadMoreError ?? this.loadMoreError),
+  );
+}
+
+/// Paginated orders for a status filter (`null` = all). Re-fetches when the user changes.
+class OrdersController extends Notifier<OrdersState> {
+  OrdersController(this.status);
+  final String? status;
+
+  @override
+  OrdersState build() {
+    ref.watch(currentUserProvider);
+    Future.microtask(refresh);
+    return const OrdersState();
+  }
+
+  Future<void> refresh() async {
+    if (!ref.mounted) return;
+    state = state.copyWith(loading: state.items.isEmpty, clearError: true, clearLoadMoreError: true);
+    try {
+      final page = await ref.read(orderRepositoryProvider).list(status: status);
+      if (!ref.mounted) return;
+      state = OrdersState(items: page.items, page: 1, hasNext: page.hasNext, loading: false);
+    } catch (e) {
+      if (!ref.mounted) return;
+      state = state.copyWith(loading: false, error: ApiException.from(e));
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (state.loading || state.loadingMore || !state.hasNext) return;
+    state = state.copyWith(loadingMore: true, clearLoadMoreError: true);
+    try {
+      final next = state.page + 1;
+      final page = await ref.read(orderRepositoryProvider).list(status: status, page: next);
+      if (!ref.mounted) return;
+      final seen = state.items.map((o) => '${o.id}|${o.subOrderId}').toSet();
+      state = state.copyWith(
+        items: [...state.items, ...page.items.where((o) => !seen.contains('${o.id}|${o.subOrderId}'))],
+        page: next,
+        hasNext: page.hasNext,
+        loadingMore: false,
+      );
+    } catch (e) {
+      if (!ref.mounted) return;
+      state = state.copyWith(loadingMore: false, loadMoreError: ApiException.from(e));
+    }
+  }
+}
+
+final ordersProvider = NotifierProvider.autoDispose.family<OrdersController, OrdersState, String?>(
+  OrdersController.new,
+);
 
 final orderDetailProvider = FutureProvider.autoDispose.family<Order, String>(
   (ref, id) => ref.watch(orderRepositoryProvider).byId(id),

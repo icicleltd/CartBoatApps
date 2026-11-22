@@ -118,6 +118,10 @@ class OrderDetailScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 14),
+            if (order.awaitingPayment) ...[
+              _AwaitingPaymentCard(order: order),
+              const SizedBox(height: 14),
+            ],
             _HelpCard(order: order),
             const SizedBox(height: 14),
             if (order.address != null)
@@ -152,6 +156,10 @@ class OrderDetailScreen extends ConsumerWidget {
                   SummaryRow('Delivery', money(order.shipping)),
                   if (order.discount > 0)
                     SummaryRow('Discount', '−${money(order.discount)}', valueColor: BrandColors.success),
+                  if (order.couponDiscount > 0)
+                    SummaryRow('Coupon', '−${money(order.couponDiscount)}', valueColor: BrandColors.success),
+                  if (order.pointsDiscount > 0)
+                    SummaryRow('Points used', '−${money(order.pointsDiscount)}', valueColor: BrandColors.success),
                   const SizedBox(height: 4),
                   SummaryRow('Total', money(order.total), emphasize: true),
                 ],
@@ -185,22 +193,30 @@ class _Timeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final stage = order.stage;
-    if (stage == OrderStage.cancelled) {
+    if (stage == OrderStage.cancelled || stage == OrderStage.returned) {
+      final returned = stage == OrderStage.returned;
       return Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: p.dangerSoft, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(
+          color: returned ? p.warningSoft : p.dangerSoft,
+          borderRadius: BorderRadius.circular(14),
+        ),
         child: Row(
           children: [
-            AppIcon(PhosphorIconsFill.xCircle, color: p.danger),
+            AppIcon(returned ? PhosphorIconsFill.warningCircle : PhosphorIconsFill.xCircle,
+                color: returned ? p.warning : p.danger),
             const SizedBox(width: 10),
             Expanded(
-              child: Text('This order was cancelled.', style: context.text.titleSmall?.copyWith(color: p.danger)),
+              child: Text(
+                returned ? 'This order was returned.' : 'This order was cancelled.',
+                style: context.text.titleSmall?.copyWith(color: returned ? p.warning : p.danger),
+              ),
             ),
           ],
         ),
       );
     }
-    final current = stage == null ? 0 : OrderStage.timeline.indexOf(stage);
+    final current = stage?.timelineIndex ?? 0;
     return Row(
       children: [
         for (var i = 0; i < OrderStage.timeline.length; i++) ...[
@@ -259,6 +275,43 @@ class _Timeline extends StatelessWidget {
 }
 
 
+/// Online order whose payment has not been confirmed. There is no "pay again"
+/// endpoint yet, so explain the state instead of offering a dead button.
+class _AwaitingPaymentCard extends StatelessWidget {
+  const _AwaitingPaymentCard({required this.order});
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: p.warningSoft, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppIcon(PhosphorIconsFill.hourglassMedium, color: p.warning),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Awaiting payment', style: context.text.titleSmall?.copyWith(color: p.warning)),
+                const SizedBox(height: 2),
+                Text(
+                  'We have not received your online payment for this order yet. If you already paid, '
+                  'it can take a few minutes to show up. Unpaid online orders are released automatically.',
+                  style: context.text.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Shortcuts tied to this order: message a shop, rate delivered items, get help.
 class _HelpCard extends ConsumerWidget {
   const _HelpCard({required this.order});
@@ -296,7 +349,7 @@ class _HelpCard extends ConsumerWidget {
           _Action(
             icon: PhosphorIconsDuotone.headphones,
             label: 'Get help with this order',
-            onTap: () => context.push(Paths.supportNew, extra: {'orderNumber': order.displayNumber}),
+            onTap: () => context.push(Paths.supportNew, extra: {'orderNumber': order.displayNumber, 'orderId': order.id}),
             last: true,
           ),
           if (chatable.isEmpty && order.packages.isNotEmpty)

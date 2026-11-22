@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/network/session_events.dart';
 import 'core/realtime/socket_service.dart';
 import 'core/router/app_router.dart';
+import 'core/router/routes.dart';
 import 'core/theme/app_theme.dart';
+import 'shared/widgets/toast.dart';
+import 'state/auth_controller.dart';
 import 'state/preferences.dart';
 
 class CartBoatApp extends ConsumerWidget {
@@ -15,6 +19,15 @@ class CartBoatApp extends ConsumerWidget {
     final mode = ref.watch(themeModeProvider);
     // Opens the realtime connection once the user is signed in (chat & support).
     ref.watch(socketServiceProvider);
+    // The HTTP layer could not refresh the session: sign out once, explain why.
+    ref.listen<int>(sessionExpiredProvider, (prev, next) async {
+      await ref.read(authControllerProvider.notifier).expireSession();
+      router.go(Paths.login);
+      final ctx = rootNavigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        AppToast.show(ctx, message: 'Your session expired. Please sign in again.', tone: ToastTone.error);
+      }
+    });
     return MaterialApp.router(
       title: 'CartBoat',
       debugShowCheckedModeBanner: false,

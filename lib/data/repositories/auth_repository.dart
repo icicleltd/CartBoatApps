@@ -5,9 +5,12 @@ import '../../core/utils/json.dart';
 import '../models/user.dart';
 
 class LoginResult {
-  const LoginResult(this.user, this.token);
+  const LoginResult(this.user, this.token, {this.refreshToken});
   final AppUser? user;
   final String token;
+
+  /// Returned in the body for mobile clients (`X-Client: mobile`).
+  final String? refreshToken;
 }
 
 /// Returned by signup/resend: tells the OTP screen where the code went.
@@ -36,7 +39,18 @@ class AuthRepository {
     final token = str(pick(data, ['accessToken', 'token', 'access_token']));
     if (token.isEmpty) throw ApiException('Sign in failed. Please try again.');
     final userJson = asJson(data['user']);
-    return LoginResult(userJson.isEmpty ? null : AppUser.fromJson(userJson), token);
+    return LoginResult(
+      userJson.isEmpty ? null : AppUser.fromJson(userJson),
+      token,
+      refreshToken: strOrNull(data['refreshToken']),
+    );
+  }
+
+  /// Best effort: invalidates the server-side session. Never throws.
+  Future<void> logout(String? refreshToken) async {
+    try {
+      await _api.post('/auth/logout', body: {'refreshToken': ?refreshToken});
+    } catch (_) {}
   }
 
   Future<AppUser> me() async {

@@ -54,6 +54,9 @@ class ChatThreadController extends ChangeNotifier {
     socket.connected.addListener(_onConnectionChanged);
     socket.join(backend.scope, backend.id);
     await _initialLoad();
+    // Left the screen while loading: dispose() already ran, so don't start a timer nobody will cancel.
+    if (_disposed) return;
+    _poll?.cancel();
     _poll = Timer.periodic(pollInterval, (_) {
       if (!socket.connected.value) _refresh();
     });

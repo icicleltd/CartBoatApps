@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
@@ -83,6 +83,15 @@ class SocketService {
     socket.connect();
   }
 
+  /// After the app returns to the foreground (or the network changes) the
+  /// socket may have given up. Rebuild it with the freshest token.
+  void reconnectIfNeeded(String token) {
+    if (_token == null || connected.value) return;
+    _teardown();
+    _token = null;
+    connect(token);
+  }
+
   void disconnect() {
     _teardown();
     _token = null;
@@ -146,8 +155,39 @@ final socketServiceProvider = Provider<SocketService>((ref) {
   }
 
   ref.listen(currentUserProvider, (_, next) => sync(next), fireImmediately: true);
+
+  // The client gives up after a few failed attempts: retry when the app resumes.
+  final observer = _ResumeObserver(() {
+    final token = ref.read(tokenStoreProvider).cached;
+    if (token != null && token.isNotEmpty) service.reconnectIfNeeded(token);
+  });
+  WidgetsBinding.instance.addObserver(observer);
+  ref.onDispose(() => WidgetsBinding.instance.removeObserver(observer));
   return service;
 });
+
+class _ResumeObserver with WidgetsBindingObserver {
+  _ResumeObserver(this.onResume);
+  final VoidCallback onResume;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) onResume();
+  }
+}
+
+/// While the socket is down (serverless API, bad network) lists refresh slowly
+/// by themselves. Paused while the app is in the background. Autodisposed
+/// providers only keep this timer alive while something is listening.
+void pollWhileSocketDown(Ref ref, {Duration every = const Duration(seconds: 45)}) {
+  final socket = ref.watch(socketServiceProvider);
+  final timer = Timer.periodic(every, (_) {
+    final life = WidgetsBinding.instance.lifecycleState;
+    if (life != null && life != AppLifecycleState.resumed) return;
+    if (!socket.connected.value) ref.invalidateSelf();
+  });
+  ref.onDispose(timer.cancel);
+}
 
 /// Pushed events that change what lists show (new message, status change, read
 /// receipt). Typing and presence are deliberately excluded so an open thread

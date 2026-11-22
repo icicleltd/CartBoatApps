@@ -57,7 +57,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: Gap.page, vertical: 6),
                     children: [
                       _FilterChip(label: 'All', selected: _status == null, onTap: () => setState(() => _status = null)),
-                      for (final s in OrderStage.values)
+                      for (final s in OrderStage.filters)
                         _FilterChip(
                           label: s.label,
                           selected: _status == s.api,
@@ -84,54 +84,79 @@ class _OrdersList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final orders = ref.watch(ordersProvider(status));
+    final st = ref.watch(ordersProvider(status));
+    final ctrl = ref.read(ordersProvider(status).notifier);
     final p = context.palette;
-    return RefreshIndicator(
-      color: p.primary,
-      onRefresh: () => ref.refresh(ordersProvider(status).future),
-      child: orders.when(
-        skipLoadingOnRefresh: true,
-        data: (page) {
-          if (page.items.isEmpty) {
-            return ListView(
-              children: [
-                const SizedBox(height: 60),
-                EmptyState(
-                  icon: PhosphorIconsDuotone.package,
-                  title: status == null
-                      ? 'No orders yet'
-                      : 'No ${OrderStage.fromApi(status)?.label.toLowerCase() ?? ''} orders',
-                  message: 'When you place an order it will appear here so you can follow it to your door.',
-                  actionLabel: status == null ? 'Start shopping' : null,
-                  onAction: () => context.go(Paths.home),
+
+    Widget body;
+    if (st.loading && st.items.isEmpty) {
+      body = Shimmer(
+        child: ListView.separated(
+          padding: const EdgeInsets.all(Gap.page),
+          itemCount: 4,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (_, _) => const Skeleton(height: 128, radius: 20),
+        ),
+      );
+    } else if (st.error != null && st.items.isEmpty) {
+      body = ListView(
+        children: [const SizedBox(height: 60), ErrorState(error: st.error!, onRetry: ctrl.refresh)],
+      );
+    } else if (st.items.isEmpty) {
+      body = ListView(
+        children: [
+          const SizedBox(height: 60),
+          EmptyState(
+            icon: PhosphorIconsDuotone.package,
+            title: status == null
+                ? 'No orders yet'
+                : 'No ${OrderStage.fromApi(status)?.label.toLowerCase() ?? ''} orders',
+            message: 'When you place an order it will appear here so you can follow it to your door.',
+            actionLabel: status == null ? 'Start shopping' : null,
+            onAction: () => context.go(Paths.home),
+          ),
+        ],
+      );
+    } else {
+      final footer = st.hasNext || st.loadMoreError != null;
+      body = ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, MediaQuery.paddingOf(context).bottom + 24),
+        itemCount: st.items.length + (footer ? 1 : 0),
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, i) {
+          if (i >= st.items.length) {
+            if (st.loadMoreError != null) {
+              return Center(
+                child: TextButton.icon(
+                  onPressed: ctrl.loadMore,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Could not load more. Tap to retry'),
                 ),
-              ],
+              );
+            }
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))),
             );
           }
-          return ListView.separated(
-            padding: EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, MediaQuery.paddingOf(context).bottom + 24),
-            itemCount: page.items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, i) => OrderCard(order: page.items[i])
-                .animate()
-                .fadeIn(delay: (40 * i.clamp(0, 8)).ms, duration: 320.ms)
-                .slideY(begin: 0.08, delay: (40 * i.clamp(0, 8)).ms, duration: 440.ms, curve: Motion.emphasized),
-          );
+          return OrderCard(order: st.items[i])
+              .animate()
+              .fadeIn(delay: (40 * i.clamp(0, 8)).ms, duration: 320.ms)
+              .slideY(begin: 0.08, delay: (40 * i.clamp(0, 8)).ms, duration: 440.ms, curve: Motion.emphasized);
         },
-        loading: () => Shimmer(
-          child: ListView.separated(
-            padding: const EdgeInsets.all(Gap.page),
-            itemCount: 4,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (_, _) => const Skeleton(height: 128, radius: 20),
-          ),
-        ),
-        error: (e, _) => ListView(
-          children: [
-            const SizedBox(height: 60),
-            ErrorState(error: e, onRetry: () => ref.invalidate(ordersProvider(status))),
-          ],
-        ),
+      );
+    }
+
+    return RefreshIndicator(
+      color: p.primary,
+      onRefresh: ctrl.refresh,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.metrics.pixels >= n.metrics.maxScrollExtent - 320) ctrl.loadMore();
+          return false;
+        },
+        child: body,
       ),
     );
   }

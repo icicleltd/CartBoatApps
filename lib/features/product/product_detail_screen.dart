@@ -12,6 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/spec_parser.dart';
+import '../../data/models/cart_item.dart';
 import '../../data/models/product.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/net_image.dart';
@@ -67,8 +68,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
   void _addToCart(ProductDetail detail, ProductVariant variant, {bool buyNow = false}) {
     if (buyNow) {
-      addVariantToCart(context, ref, detail, variant, _qty, showToast: false);
-      context.push(Paths.checkout);
+      // Single-item checkout: the cart (and any quantity already in it) stays untouched.
+      final container = ProviderScope.containerOf(context);
+      container.read(buyNowProvider.notifier).start(CartItem.fromVariant(detail, variant, _qty));
+      HapticFeedback.mediumImpact();
+      context.push(Paths.checkout).whenComplete(() => container.read(buyNowProvider.notifier).clear());
       return;
     }
     final box = _galleryKey.currentContext?.findRenderObject() as RenderBox?;

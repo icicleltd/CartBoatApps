@@ -30,8 +30,20 @@ class AppUser {
 
   String get firstName => name.trim().split(RegExp(r'\s+')).first;
 
+  /// Shape read back by [AppUser.fromJson] (used for the offline session cache).
+  Map<String, dynamic> toCacheJson() => {
+    '_id': id,
+    'name': name,
+    'email': email,
+    'phone': phone,
+    'role': role,
+    'avatar': avatar,
+    'shopName': shopName,
+  };
+
   factory AppUser.fromJson(Json j) {
-    final profile = asJson(j['profile']);
+    // /auth/me populates the profile under `profileId`; login/older shapes use `profile`.
+    final profile = asJson(j['profileId'] is Map ? j['profileId'] : j['profile']);
     return AppUser(
       id: str(pick(j, ['_id', 'id'])),
       name: str(pick(j, ['name', 'fullName']) ?? pick(profile, ['name']), 'CartBoat shopper'),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/env.dart';
 import '../storage/token_store.dart';
+import 'session_events.dart';
 
 /// A user-presentable API failure.
 class ApiException implements Exception {
@@ -101,16 +102,60 @@ class ApiClient {
   }
 }
 
+const _mobileHeaders = {'Accept': 'application/json', 'X-Client': 'mobile'};
+
+/// Auth endpoints never trigger a refresh (a 401 there is a real answer).
+bool _isAuthCall(String path) => path.startsWith('/auth/');
+
 final dioProvider = Provider<Dio>((ref) {
   final dio = Dio(
     BaseOptions(
       baseUrl: Env.apiBaseUrl,
       connectTimeout: const Duration(seconds: 20),
       receiveTimeout: const Duration(seconds: 30),
-      headers: {'Accept': 'application/json'},
+      headers: _mobileHeaders,
       contentType: Headers.jsonContentType,
     ),
   );
+  // A bare client for /auth/refresh: no interceptors, so it can never loop.
+  final refreshDio = Dio(
+    BaseOptions(
+      baseUrl: Env.apiBaseUrl,
+      connectTimeout: const Duration(seconds: 20),
+      receiveTimeout: const Duration(seconds: 30),
+      headers: _mobileHeaders,
+      contentType: Headers.jsonContentType,
+    ),
+  );
+
+  // Single-flight: parallel 401s share one refresh call.
+  Future<_RefreshOutcome>? inflight;
+
+  Future<_RefreshOutcome> refreshTokens() {
+    return inflight ??= () async {
+      final tokens = ref.read(tokenStoreProvider);
+      final refresh = tokens.cachedRefresh;
+      if (refresh == null || refresh.isEmpty) return _RefreshOutcome.rejected;
+      try {
+        final res = await refreshDio.post('/auth/refresh', data: {'refreshToken': refresh});
+        final body = res.data;
+        final data = body is Map ? body['data'] : null;
+        final access = data is Map ? data['accessToken']?.toString() : null;
+        if (access == null || access.isEmpty) return _RefreshOutcome.rejected;
+        final newRefresh = data is Map ? data['refreshToken']?.toString() : null;
+        await tokens.save(access, refreshToken: newRefresh);
+        return _RefreshOutcome.ok;
+      } on DioException catch (e) {
+        final code = e.response?.statusCode;
+        // Only a definite "no" from the server ends the session. Offline / 5xx
+        // keeps the tokens so the user stays signed in.
+        return (code == 400 || code == 401 || code == 403) ? _RefreshOutcome.rejected : _RefreshOutcome.unreachable;
+      } catch (_) {
+        return _RefreshOutcome.unreachable;
+      }
+    }().whenComplete(() => inflight = null);
+  }
+
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) {
@@ -120,9 +165,39 @@ final dioProvider = Provider<Dio>((ref) {
         }
         handler.next(options);
       },
+      onError: (err, handler) async {
+        final req = err.requestOptions;
+        final sentToken = (req.headers['Authorization']?.toString() ?? '').startsWith('Bearer ');
+        if (err.response?.statusCode != 401 || !sentToken || _isAuthCall(req.path) || req.extra['retried'] == true) {
+          return handler.next(err);
+        }
+        final outcome = await refreshTokens();
+        switch (outcome) {
+          case _RefreshOutcome.ok:
+            try {
+              final retry = req.copyWith(
+                headers: {...req.headers, 'Authorization': 'Bearer ${ref.read(tokenStoreProvider).cached}'},
+                extra: {...req.extra, 'retried': true},
+              );
+              return handler.resolve(await dio.fetch<dynamic>(retry));
+            } on DioException catch (e) {
+              return handler.next(e);
+            }
+          case _RefreshOutcome.rejected:
+            // Parallel 401s: only the first one that still sees a token announces it.
+            final hadSession = ref.read(tokenStoreProvider).cached != null;
+            await ref.read(tokenStoreProvider).clear();
+            if (hadSession) ref.read(sessionExpiredProvider.notifier).fire();
+            return handler.next(err);
+          case _RefreshOutcome.unreachable:
+            return handler.next(err);
+        }
+      },
     ),
   );
   return dio;
 });
+
+enum _RefreshOutcome { ok, rejected, unreachable }
 
 final apiClientProvider = Provider<ApiClient>((ref) => ApiClient(ref.watch(dioProvider)));

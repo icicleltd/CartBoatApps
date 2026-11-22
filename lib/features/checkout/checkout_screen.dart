@@ -25,6 +25,10 @@ import '../../state/engagement_providers.dart';
 import '../../state/preferences.dart';
 import 'checkout_discounts.dart';
 
+enum _PayOutcome { paid, failed, unknown }
+
+enum _ConfirmChoice { retry, orders }
+
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
 
@@ -62,6 +66,25 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     _address.text = (last['address'] as String?) ?? '';
     _city.text = (last['city'] as String?) ?? '';
     _zip.text = (last['zip'] as String?) ?? '';
+    // Prices and stock may have changed since the item was added.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshPrices());
+  }
+
+  Future<void> _refreshPrices() async {
+    try {
+      final buyNow = ref.read(buyNowProvider) != null;
+      final changed = buyNow
+          ? await ref.read(buyNowProvider.notifier).refreshPrice()
+          : await ref.read(cartProvider.notifier).refreshPrices();
+      if (changed && mounted) {
+        AppToast.show(
+          context,
+          message: 'Some prices or stock levels were updated',
+          icon: PhosphorIconsFill.warningCircle,
+          bottomOffset: 110,
+        );
+      }
+    } catch (_) {}
   }
 
   @override
@@ -103,6 +126,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   Future<void> _placeOrder() async {
+    // A second tap while an order is in flight must never create a second order.
+    if (_placing) return;
     FocusScope.of(context).unfocus();
     if (!_form.currentState!.validate()) {
       setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
@@ -123,8 +148,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
       return;
     }
-    final summary = ref.read(cartSummaryProvider);
+    final summary = ref.read(checkoutSummaryProvider);
     if (summary.groups.isEmpty) return;
+    final soldOut = [for (final g in summary.groups) ...g.items.where((i) => i.stock <= 0)];
+    if (soldOut.isNotEmpty) {
+      HapticFeedback.heavyImpact();
+      AppToast.show(
+        context,
+        message: '${soldOut.first.name} is out of stock. Remove it to continue.',
+        icon: PhosphorIconsFill.warningCircle,
+        tone: ToastTone.error,
+        bottomOffset: 110,
+      );
+      return;
+    }
 
     setState(() => _placing = true);
     final shipping = {
@@ -180,52 +217,100 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     // Online methods: pay through SSLCommerz before touching the cart. The
     // server only marks the order paid after verifying with the gateway.
     if (placed.needsOnlinePayment) {
-      final paid = await _payOnline(repo, placed);
+      var outcome = await _payOnline(repo, placed);
+      // Not confirmed yet: never claim "not charged" and never place a second order.
+      while (mounted && outcome == _PayOutcome.unknown) {
+        final choice = await _askConfirmingPayment();
+        if (!mounted) return;
+        if (choice == _ConfirmChoice.orders) {
+          setState(() => _placing = false);
+          context.go(Paths.orders); // the cart stays until the payment is confirmed
+          return;
+        }
+        outcome = await _verifyPayment(repo, placed.tranId!);
+      }
       if (!mounted) return;
-      if (!paid) {
+      if (outcome != _PayOutcome.paid) {
         setState(() => _placing = false);
+        AppToast.show(
+          context,
+          message: 'The payment did not go through, so this order was cancelled. You were not charged.',
+          icon: PhosphorIconsFill.warningCircle,
+          tone: ToastTone.error,
+          bottomOffset: 110,
+        );
         return;
       }
     }
 
-    final cart = ref.read(cartProvider.notifier);
-    for (final g in summary.groups) {
-      for (final i in g.items) {
-        cart.remove(i.variantId);
+    if (ref.read(buyNowProvider) != null) {
+      ref.read(buyNowProvider.notifier).clear(); // "Buy now": the cart was never touched
+    } else {
+      final cart = ref.read(cartProvider.notifier);
+      for (final g in summary.groups) {
+        for (final i in g.items) {
+          cart.remove(i.variantId);
+        }
       }
     }
     HapticFeedback.heavyImpact();
     context.go(Paths.orderSuccess, extra: [placed]);
   }
 
-  /// Returns true only when the server confirms the payment as `paid`.
-  Future<bool> _payOnline(OrderRepository repo, PlacedOrder placed) async {
+  /// Opens the gateway, then asks the server what really happened. The WebView's
+  /// own result is only a hint (it can be wrong, skipped or killed).
+  Future<_PayOutcome> _payOnline(OrderRepository repo, PlacedOrder placed) async {
     try {
       await context.push<bool>(Paths.payment, extra: placed.paymentUrl);
-      if (!mounted) return false;
-      // Don't trust the WebView: ask the backend for the verified status.
-      final status = await repo.paymentStatus(placed.tranId!);
-      if (status == 'paid') return true;
-      if (!mounted) return false;
-      AppToast.show(
-        context,
-        message: 'Payment was not completed, so the order was not placed. You were not charged.',
-        icon: PhosphorIconsFill.warningCircle,
-        tone: ToastTone.error,
-        bottomOffset: 110,
-      );
-      return false;
-    } catch (e) {
-      if (!mounted) return false;
-      AppToast.error(context, ApiException.from(e));
-      return false;
+    } catch (_) {}
+    if (!mounted) return _PayOutcome.unknown;
+    return _verifyPayment(repo, placed.tranId!);
+  }
+
+  /// Polls `/payments/status/:tranId` with a growing delay (1s, 2s, 3s, …).
+  /// `pending` or a network error both mean "don't know yet".
+  Future<_PayOutcome> _verifyPayment(OrderRepository repo, String tranId) async {
+    const attempts = 6;
+    for (var i = 0; i < attempts; i++) {
+      try {
+        final status = await repo.paymentStatus(tranId);
+        if (status == 'paid') return _PayOutcome.paid;
+        if (status == 'failed' || status == 'refunded') return _PayOutcome.failed;
+      } catch (_) {
+        // offline / 5xx: treat as unknown and keep trying
+      }
+      if (i < attempts - 1) await Future<void>.delayed(Duration(seconds: i + 1));
+      if (!mounted) return _PayOutcome.unknown;
     }
+    return _PayOutcome.unknown;
+  }
+
+  Future<_ConfirmChoice> _askConfirmingPayment() async {
+    final choice = await showDialog<_ConfirmChoice>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: const Text('Confirming your payment'),
+          content: const Text(
+            'We have not heard back from the payment provider yet. If you already paid, it can take a '
+            'minute to show up, and your order is safe. Please do not place the order again.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, _ConfirmChoice.orders), child: const Text('Go to my orders')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, _ConfirmChoice.retry), child: const Text('Check again')),
+          ],
+        ),
+      ),
+    );
+    return choice ?? _ConfirmChoice.orders;
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final summary = ref.watch(cartSummaryProvider);
+    final summary = ref.watch(checkoutSummaryProvider);
 
     if (summary.groups.isEmpty && !_placing) {
       return Scaffold(
@@ -269,7 +354,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             .fadeIn(delay: (60 * i).ms, duration: 360.ms)
             .slideY(begin: 0.05, delay: (60 * i).ms, duration: 480.ms, curve: Motion.emphasized);
 
-    return Scaffold(
+    return PopScope(
+      // While the order request / payment check is running, leaving would lose the result.
+      canPop: !_placing,
+      child: Scaffold(
       appBar: _appBar(context),
       body: Form(
         key: _form,
@@ -467,7 +555,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             Expanded(
               flex: 2,
               child: PrimaryButton(
-                label: summary.groups.length > 1 ? 'Place ${summary.groups.length} orders' : 'Place order',
+                label: 'Place order',
                 loading: _placing,
                 onPressed: _placeOrder,
               ),
@@ -475,6 +563,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -487,7 +576,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           icon: PhosphorIconsBold.arrowLeft,
           size: 40,
           iconSize: 18,
-          onTap: () => context.popOrHome(),
+          onTap: () {
+            if (_placing) return;
+            context.popOrHome();
+          },
         ),
       ),
       title: const Text('Checkout'),

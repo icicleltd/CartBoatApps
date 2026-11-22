@@ -31,4 +31,5 @@ abstract final class PrefKeys {
   static const wishlist = 'cb_wishlist';
   static const recentSearches = 'cb_recent_searches';
   static const lastCheckout = 'cb_last_checkout';
+  static const cachedUser = 'cb_cached_user';
 }

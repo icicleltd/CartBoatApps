@@ -4,11 +4,13 @@ import '../../core/utils/json.dart';
 /// API are still displayed using their raw (title-cased) value.
 enum OrderStage {
   pending('pending', 'Pending'),
-  confirmed('confirmed', 'Confirmed'),
   processing('processing', 'Processing'),
   shipped('shipped', 'Shipped'),
   delivered('delivered', 'Delivered'),
-  cancelled('cancelled', 'Cancelled');
+  cancelled('cancelled', 'Cancelled'),
+  returned('returned', 'Returned'),
+  partiallyShipped('partially_shipped', 'Partially shipped'),
+  partiallyDelivered('partially_delivered', 'Partially delivered');
 
   const OrderStage(this.api, this.label);
   final String api;
@@ -19,13 +21,29 @@ enum OrderStage {
     for (final st in values) {
       if (st.api == v) return st;
     }
-    if (v == 'canceled' || v == 'rejected' || v == 'returned' || v == 'failed') return cancelled;
+    if (v == 'canceled' || v == 'rejected' || v == 'failed') return cancelled;
+    if (v == 'confirmed') return processing; // legacy label
     if (v == 'completed') return delivered;
     if (v == 'on_the_way' || v == 'in_transit' || v == 'out_for_delivery') return shipped;
     return null;
   }
 
-  static const timeline = [pending, confirmed, processing, shipped, delivered];
+  /// The four steps shown on the order progress bar.
+  static const timeline = [pending, processing, shipped, delivered];
+
+  /// Filter chips on My orders (what `/orders/my?status=` accepts).
+  static const filters = [pending, processing, shipped, delivered, cancelled, returned];
+
+  /// Where this stage sits on [timeline]; null for cancelled / returned.
+  int? get timelineIndex => switch (this) {
+    pending => 0,
+    processing => 1,
+    partiallyShipped => 1,
+    shipped => 2,
+    partiallyDelivered => 2,
+    delivered => 3,
+    cancelled || returned => null,
+  };
 }
 
 class PaymentMethodOption {
@@ -115,6 +133,12 @@ class Order {
     this.customerPhone,
     this.note,
     this.packages = const [],
+    this.subOrderId,
+    this.sellerName,
+    this.trackingToken,
+    this.couponDiscount = 0,
+    this.pointsDiscount = 0,
+    this.dueAmount = 0,
   });
 
   final String id;
@@ -134,9 +158,27 @@ class Order {
   final String? note;
   final List<OrderPackage> packages;
 
+  /// Set for rows of the My orders list (one row per shop package).
+  final String? subOrderId;
+  final String? sellerName;
+  final String? trackingToken;
+  final double couponDiscount;
+  final double pointsDiscount;
+  final double dueAmount;
+
+  /// Online (gateway) order whose money has not arrived yet.
+  bool get awaitingPayment =>
+      const {'card', 'mobile_banking', 'online'}.contains(paymentMethod) &&
+      paymentStatus != 'paid' &&
+      status != 'cancelled';
+
   OrderStage? get stage => OrderStage.fromApi(status);
   int get itemCount => lines.fold(0, (sum, l) => sum + l.quantity);
 
+  /// Accepts both shapes the API sends:
+  ///  * `/orders/my` rows: one package (`_id` = sub-order id, `orderId` = parent)
+  ///  * `/orders/:orderId`: the whole order with `totals`, `payment`, `subOrders[]`
+  /// [id] is always the PARENT order id.
   factory Order.fromJson(Json j) {
     final packages = asJsonList(j['subOrders']).map(OrderPackage.fromJson).toList();
     var lines = asJsonList(pick(j, ['items', 'orderItems', 'products'])).map(OrderLine.fromJson).toList();
@@ -146,13 +188,20 @@ class Order {
         for (final sub in asJsonList(j['subOrders'])) ...asJsonList(sub['items']).map(OrderLine.fromJson),
       ];
     }
-    final shipping = numOf(pick(j, ['shippingCharge', 'shipping_charge', 'deliveryCharge']));
+    final totals = asJson(j['totals']);
+    final payment = asJson(j['payment']);
+    final shipping = numOf(pick(totals, ['shippingTotal']) ?? pick(j, ['shippingCharge', 'shipping_charge', 'deliveryCharge']));
     final computedSubtotal = lines.fold<double>(0, (s, l) => s + l.price * l.quantity);
-    final subtotal = numOf(pick(j, ['subTotal', 'subtotal', 'itemsTotal']), computedSubtotal);
-    final discount = numOf(pick(j, ['discountAmount', 'discount_amount', 'discount']));
+    final subtotal = numOf(
+      pick(totals, ['subtotal']) ?? pick(j, ['subTotal', 'subtotal', 'itemsTotal']),
+      computedSubtotal,
+    );
+    final discount = numOf(pick(totals, ['discountTotal']) ?? pick(j, ['discountAmount', 'discount_amount', 'discount']));
+    final couponDiscount = numOf(pick(totals, ['couponDiscount']) ?? j['couponDiscount']);
+    final pointsDiscount = numOf(pick(totals, ['pointsDiscount']) ?? j['pointsDiscount']);
     final total = numOf(
-      pick(j, ['totalAmount', 'grandTotal', 'total', 'payableAmount', 'netAmount']),
-      subtotal + shipping - discount,
+      pick(totals, ['grandTotal']) ?? pick(j, ['totalAmount', 'grandTotal', 'total', 'payableAmount', 'netAmount']),
+      subtotal + shipping - discount - couponDiscount - pointsDiscount,
     );
     final addr = asJson(pick(j, ['shippingAddress', 'shipping_address']));
     final addressText = [
@@ -160,23 +209,31 @@ class Order {
       addr['city'],
       addr['zip'],
     ].where((e) => e != null && e.toString().isNotEmpty).join(', ');
+    final seller = asJson(j['seller']);
+    final isRow = j['orderId'] != null && j['subOrders'] == null; // /orders/my row
     return Order(
-      id: str(pick(j, ['_id', 'id'])),
-      number: str(pick(j, ['orderNumber', 'orderNo', 'invoiceNumber', 'orderId']), ''),
-      status: str(pick(j, ['orderStatus', 'status']), 'pending'),
+      id: str(pick(j, ['orderId', '_id', 'id'])),
+      number: str(pick(j, ['orderNumber', 'orderNo', 'invoiceNumber']), ''),
+      status: str(pick(j, ['status', 'orderStatus']), 'pending'),
       lines: lines,
       total: total,
       subtotal: subtotal,
       shipping: shipping,
       discount: discount,
-      paymentMethod: strOrNull(pick(j, ['paymentMethod', 'payment_method'])),
-      paymentStatus: strOrNull(pick(j, ['paymentStatus', 'payment_status'])),
+      paymentMethod: strOrNull(pick(j, ['paymentMethod', 'payment_method']) ?? payment['method']),
+      paymentStatus: strOrNull(pick(j, ['paymentStatus', 'payment_status']) ?? payment['status']),
       createdAt: dateOf(pick(j, ['createdAt', 'orderDate'])),
       address: addressText.isEmpty ? null : addressText,
       customerName: strOrNull(pick(addr, ['name']) ?? j['name']),
       customerPhone: strOrNull(pick(addr, ['phone']) ?? j['phone']),
       note: strOrNull(j['note']),
       packages: packages,
+      subOrderId: isRow ? strOrNull(j['_id']) : null,
+      sellerName: strOrNull(seller['name']),
+      trackingToken: strOrNull(j['trackingToken']),
+      couponDiscount: couponDiscount,
+      pointsDiscount: pointsDiscount,
+      dueAmount: numOf(payment['dueAmount']),
     );
   }
 

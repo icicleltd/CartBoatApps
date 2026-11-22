@@ -44,12 +44,14 @@ final eligibleReviewsProvider = FutureProvider.autoDispose<List<EligiblePackage>
 final inboxProvider = FutureProvider.autoDispose<({List<InquirySummary> items, int unreadThreads})>((ref) {
   ref.watch(currentUserProvider);
   ref.watch(socketEventsProvider);
+  pollWhileSocketDown(ref);
   return ref.watch(chatRepositoryProvider).inbox();
 });
 
 final ticketsProvider = FutureProvider.autoDispose<({List<SupportTicket> items, int unreadTickets})>((ref) {
   ref.watch(currentUserProvider);
   ref.watch(socketEventsProvider);
+  pollWhileSocketDown(ref);
   return ref.watch(chatRepositoryProvider).tickets();
 });
 
@@ -58,6 +60,7 @@ final unreadCountsProvider = FutureProvider.autoDispose<UnreadCounts>((ref) asyn
   final user = ref.watch(currentUserProvider);
   if (user == null) return const UnreadCounts();
   ref.watch(socketEventsProvider);
+  pollWhileSocketDown(ref);
   final repo = ref.watch(chatRepositoryProvider);
   try {
     final chats = await repo.unreadChats();
