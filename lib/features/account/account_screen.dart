@@ -104,6 +104,12 @@ class AccountScreen extends ConsumerWidget {
             onTap: () => context.push(Paths.orders),
           ),
           _MenuTile(
+            icon: PhosphorIconsDuotone.truck,
+            title: 'Track an order',
+            subtitle: 'With your order number and phone',
+            onTap: () => context.push(Paths.track),
+          ),
+          _MenuTile(
             icon: PhosphorIconsDuotone.heart,
             title: 'Saved items',
             subtitle: '$saved saved',
@@ -305,7 +311,7 @@ class _ProfileCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(user.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleLarge),
-                Text(user.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
+                Text(user.contact, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
                 if (user.role != null) ...[
                   const SizedBox(height: 6),
                   Pill(titleCase(user.role!), color: p.primary, dense: true, icon: PhosphorIconsFill.sealCheck),

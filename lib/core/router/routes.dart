@@ -19,6 +19,9 @@ abstract final class Paths {
   static const register = '/register';
   static const becomeSeller = '/become-seller';
   static const verifyOtp = '/verify-otp';
+  static const verifySignup = '/verify-signup';
+  static const track = '/track';
+  static const trackResult = '/track/result';
   static const orders = '/orders';
   static const notifications = '/notifications';
   static const wishlist = '/wishlist';
@@ -26,6 +29,7 @@ abstract final class Paths {
 
   static String product(String slug) => '/product/${Uri.encodeComponent(slug)}';
   static String order(String id) => '/orders/$id';
+  static String trackToken(String token) => '/track/${Uri.encodeComponent(token)}';
 }
 
 class ProductRouteArgs {

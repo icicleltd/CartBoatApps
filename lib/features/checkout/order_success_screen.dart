@@ -153,6 +153,13 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> with Ti
                       label: 'Create an account to track orders',
                       onPressed: () => context.push(Paths.register),
                     ),
+                  if (widget.orders.any((o) => o.trackingToken != null)) ...[
+                    const SizedBox(height: 12),
+                    SecondaryButton(
+                      label: 'Track this order',
+                      onPressed: () => context.push(Paths.trackToken(widget.orders.firstWhere((o) => o.trackingToken != null).trackingToken!)),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   SecondaryButton(label: 'Continue shopping', onPressed: () => context.go(Paths.home)),
                 ],

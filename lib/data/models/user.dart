@@ -4,7 +4,7 @@ class AppUser {
   const AppUser({
     required this.id,
     required this.name,
-    required this.email,
+    this.email,
     this.phone,
     this.role,
     this.avatar,
@@ -13,7 +13,8 @@ class AppUser {
 
   final String id;
   final String name;
-  final String email;
+  /// Null for phone-only accounts. Never show a placeholder address.
+  final String? email;
   final String? phone;
   final String? role;
   final String? avatar;
@@ -24,6 +25,9 @@ class AppUser {
     return r.contains('seller') || r.contains('admin') || r.contains('owner');
   }
 
+  /// What to show under the name: email when there is one, else the phone.
+  String get contact => email ?? phone ?? '';
+
   String get firstName => name.trim().split(RegExp(r'\s+')).first;
 
   factory AppUser.fromJson(Json j) {
@@ -31,7 +35,7 @@ class AppUser {
     return AppUser(
       id: str(pick(j, ['_id', 'id'])),
       name: str(pick(j, ['name', 'fullName']) ?? pick(profile, ['name']), 'CartBoat shopper'),
-      email: str(j['email']),
+      email: strOrNull(j['email']),
       phone: strOrNull(pick(j, ['phone', 'phoneNumber']) ?? pick(profile, ['phone'])),
       role: strOrNull(pick(j, ['role', 'userType', 'profileType'])),
       avatar: usableImageUrl(pick(j, ['avatar', 'image', 'photo']) ?? pick(profile, ['avatar', 'image'])),

@@ -14,6 +14,11 @@ import '../../features/categories/explore_screen.dart';
 import '../../features/checkout/checkout_screen.dart';
 import '../../features/checkout/order_success_screen.dart';
 import '../../features/checkout/payment_webview_screen.dart';
+import '../../features/auth/verify_signup_screen.dart';
+import '../../features/tracking/track_order_screen.dart';
+import '../../features/tracking/tracking_result_screen.dart';
+import '../../data/models/tracking.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
@@ -118,6 +123,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: Paths.register, builder: (context, state) => const RegisterScreen()),
       GoRoute(path: Paths.becomeSeller, builder: (context, state) => const BecomeSellerScreen()),
+      GoRoute(
+        path: Paths.verifySignup,
+        builder: (context, state) => state.extra is SignupChallenge
+            ? VerifySignupScreen(challenge: state.extra as SignupChallenge)
+            : const LoginScreen(),
+      ),
+      GoRoute(path: Paths.track, builder: (context, state) => const TrackOrderScreen()),
+      // /track/result must come before /track/:token
+      GoRoute(
+        path: Paths.trackResult,
+        builder: (context, state) =>
+            state.extra is TrackedOrder ? TrackingResultScreen(order: state.extra as TrackedOrder) : const TrackOrderScreen(),
+      ),
+      GoRoute(
+        path: '${Paths.track}/:token',
+        builder: (context, state) => TrackingResultScreen(token: state.pathParameters['token']!),
+      ),
       GoRoute(
         path: Paths.verifyOtp,
         builder: (context, state) => VerifyOtpScreen(email: state.extra is String ? state.extra as String : ''),

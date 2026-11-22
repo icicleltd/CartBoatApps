@@ -158,6 +158,17 @@ String? emailValidator(String? v) {
   return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v.trim()) ? null : 'Enter a valid email';
 }
 
+/// Accepts an email or a Bangladeshi mobile number (01XXXXXXXXX, +8801XXXXXXXXX).
+String? identifierValidator(String? v) {
+  final s = (v ?? '').trim();
+  if (s.isEmpty) return 'Phone number or email is required';
+  if (s.contains('@')) {
+    return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(s) ? null : 'Enter a valid email';
+  }
+  final digits = s.replaceAll(RegExp(r'[\s-]'), '');
+  return RegExp(r'^(?:\+?88)?01[3-9]\d{8}$').hasMatch(digits) ? null : 'Enter a valid phone number or email';
+}
+
 /// Matches the web store's rule: 8+ characters with a special character.
 String? strongPasswordValidator(String? v) {
   if (v == null || v.isEmpty) return 'Password is required';

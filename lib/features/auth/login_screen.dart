@@ -20,13 +20,13 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _form = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  final _identifier = TextEditingController();
   final _password = TextEditingController();
   bool _loading = false;
 
   @override
   void dispose() {
-    _email.dispose();
+    _identifier.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -38,7 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
-      final user = await ref.read(authControllerProvider.notifier).login(_email.text, _password.text);
+      final user = await ref.read(authControllerProvider.notifier).login(_identifier.text, _password.text);
       if (!mounted) return;
       AppToast.success(context, user == null ? 'Signed in' : 'Welcome back, ${user.firstName}!');
       _close();
@@ -63,12 +63,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               children: [
                 AuthField(
-                  controller: _email,
-                  label: 'Email',
-                  icon: PhosphorIconsRegular.envelopeSimple,
+                  controller: _identifier,
+                  label: 'Phone number or email',
+                  icon: PhosphorIconsRegular.user,
                   keyboard: TextInputType.emailAddress,
-                  autofill: const [AutofillHints.email, AutofillHints.username],
-                  validator: emailValidator,
+                  autofill: const [AutofillHints.username, AutofillHints.email, AutofillHints.telephoneNumber],
+                  validator: identifierValidator,
                 ),
                 AuthField(
                   controller: _password,

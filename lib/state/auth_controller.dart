@@ -26,8 +26,9 @@ class AuthController extends AsyncNotifier<AppUser?> {
     }
   }
 
-  Future<AppUser?> login(String email, String password) async {
-    final result = await _repo.login(email: email.trim(), password: password);
+  /// [identifier] is an email or a Bangladeshi mobile number.
+  Future<AppUser?> login(String identifier, String password) async {
+    final result = await _repo.login(identifier: identifier.trim(), password: password);
     await _tokens.save(result.token);
     AppUser? user = result.user;
     try {
@@ -35,11 +36,6 @@ class AuthController extends AsyncNotifier<AppUser?> {
     } catch (_) {}
     state = AsyncData(user);
     return user;
-  }
-
-  Future<void> register({required String name, required String email, required String password}) async {
-    await _repo.register(name: name.trim(), email: email.trim(), password: password);
-    await login(email, password);
   }
 
   Future<void> refresh() async {

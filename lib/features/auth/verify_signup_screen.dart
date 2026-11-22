@@ -1,0 +1,137 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:cartboat/core/theme/app_icons.dart';
+
+import '../../core/router/routes.dart';
+import '../../core/theme/app_colors.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../../shared/widgets/common.dart';
+import '../../shared/widgets/pressable.dart';
+import '../../shared/widgets/toast.dart';
+import 'auth_widgets.dart';
+import 'otp_boxes.dart';
+
+/// Step 2 of customer signup: enter the code sent by SMS or email.
+class VerifySignupScreen extends ConsumerStatefulWidget {
+  const VerifySignupScreen({super.key, required this.challenge});
+  final SignupChallenge challenge;
+
+  @override
+  ConsumerState<VerifySignupScreen> createState() => _VerifySignupScreenState();
+}
+
+class _VerifySignupScreenState extends ConsumerState<VerifySignupScreen> {
+  static const _length = 6;
+  final _code = TextEditingController();
+  final _focus = FocusNode();
+  Timer? _timer;
+  late int _cooldown;
+  bool _verifying = false;
+  int _shake = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _startCooldown(widget.challenge.resendAfterSeconds);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
+  }
+
+  void _startCooldown(int seconds) {
+    _timer?.cancel();
+    setState(() => _cooldown = seconds);
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return;
+      if (_cooldown <= 1) t.cancel();
+      setState(() => _cooldown = (_cooldown - 1).clamp(0, 3600));
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _code.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _verify() async {
+    if (_code.text.length != _length || _verifying) return;
+    setState(() => _verifying = true);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .verifySignup(identifier: widget.challenge.identifier, code: _code.text);
+      if (!mounted) return;
+      HapticFeedback.heavyImpact();
+      AppToast.success(context, 'Account verified. Sign in to continue.');
+      context.go(Paths.login);
+    } catch (e) {
+      if (!mounted) return;
+      HapticFeedback.heavyImpact();
+      setState(() {
+        _verifying = false;
+        _shake++;
+        _code.clear();
+      });
+      AppToast.error(context, e);
+    }
+  }
+
+  Future<void> _resend() async {
+    try {
+      final next = await ref.read(authRepositoryProvider).resendSignup(widget.challenge.identifier);
+      if (!mounted) return;
+      _startCooldown(next.resendAfterSeconds);
+      AppToast.success(context, 'A new code is on its way');
+    } catch (e) {
+      if (mounted) AppToast.error(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final c = widget.challenge;
+    final mins = (_cooldown ~/ 60).toString();
+    final secs = (_cooldown % 60).toString().padLeft(2, '0');
+
+    return AuthScaffold(
+      title: c.viaSms ? 'Check your messages' : 'Check your inbox',
+      subtitle: 'Enter the 6-digit code we sent to ${c.identifier}.',
+      headerIcon: c.viaSms ? PhosphorIconsDuotone.deviceMobile : PhosphorIconsDuotone.envelopeOpen,
+      closeIcon: PhosphorIconsBold.arrowLeft,
+      onClose: () => context.popOrHome(),
+      children: [
+        OtpCodeBoxes(
+          controller: _code,
+          focus: _focus,
+          length: _length,
+          shake: _shake,
+          onChanged: (_) {
+            setState(() {});
+            if (_code.text.length == _length) _verify();
+          },
+        ),
+        const SizedBox(height: 26),
+        PrimaryButton(
+          label: 'Verify account',
+          loading: _verifying,
+          onPressed: _code.text.length == _length ? _verify : null,
+        ),
+        const SizedBox(height: 20),
+        Center(
+          child: _cooldown > 0
+              ? Text('Resend code in $mins:$secs', style: context.text.bodyMedium?.copyWith(color: p.muted))
+              : Pressable(
+                  onTap: _resend,
+                  child: Text('Resend code', style: context.text.labelLarge?.copyWith(color: p.primary)),
+                ),
+        ),
+      ],
+    );
+  }
+}

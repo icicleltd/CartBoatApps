@@ -10,7 +10,7 @@ import '../../core/theme/tokens.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/toast.dart';
-import '../../state/auth_controller.dart';
+import '../../data/repositories/auth_repository.dart';
 import 'auth_widgets.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -23,7 +23,7 @@ class RegisterScreen extends ConsumerStatefulWidget {
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _email = TextEditingController();
+  final _identifier = TextEditingController();
   final _password = TextEditingController();
   bool _agreed = false;
   bool _loading = false;
@@ -32,7 +32,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   void dispose() {
     _name.dispose();
-    _email.dispose();
+    _identifier.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -47,12 +47,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
     setState(() => _loading = true);
     try {
-      await ref
-          .read(authControllerProvider.notifier)
-          .register(name: _name.text, email: _email.text, password: _password.text);
+      final challenge = await ref
+          .read(authRepositoryProvider)
+          .signup(name: _name.text.trim(), identifier: _identifier.text.trim(), password: _password.text);
       if (!mounted) return;
-      AppToast.success(context, 'Welcome aboard, ${_name.text.trim().split(' ').first}!');
-      context.go(Paths.account);
+      setState(() => _loading = false);
+      context.push(Paths.verifySignup, extra: challenge);
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
@@ -65,7 +65,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final p = context.palette;
     return AuthScaffold(
       title: 'Create your account',
-      subtitle: 'Join CartBoat to save your details, follow every order and get the best deals first.',
+      subtitle: "Use your phone number or email. We'll send a code to confirm it's you.",
       closeIcon: PhosphorIconsBold.arrowLeft,
       onClose: () => context.canPop() ? context.pop() : context.go(Paths.home),
       children: [
@@ -83,12 +83,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   validator: (v) => (v == null || v.trim().length < 2) ? 'Tell us your name' : null,
                 ),
                 AuthField(
-                  controller: _email,
-                  label: 'Email',
-                  icon: PhosphorIconsRegular.envelopeSimple,
+                  controller: _identifier,
+                  label: 'Phone number or email',
+                  icon: PhosphorIconsRegular.phone,
                   keyboard: TextInputType.emailAddress,
-                  autofill: const [AutofillHints.email],
-                  validator: emailValidator,
+                  autofill: const [AutofillHints.telephoneNumber, AutofillHints.email],
+                  validator: identifierValidator,
                 ),
                 AuthField(
                   controller: _password,
@@ -142,7 +142,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
         ),
         const SizedBox(height: 22),
-        PrimaryButton(label: 'Create account', loading: _loading, onPressed: _submit),
+        PrimaryButton(label: 'Send verification code', loading: _loading, onPressed: _submit),
         const SizedBox(height: 22),
         Wrap(
           alignment: WrapAlignment.center,

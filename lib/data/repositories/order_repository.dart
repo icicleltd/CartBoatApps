@@ -13,6 +13,8 @@ class PlacedOrder {
     required this.message,
     this.paymentUrl,
     this.tranId,
+    this.trackingToken,
+    this.trackingUrl,
   });
   final String id;
   final String number;
@@ -22,6 +24,10 @@ class PlacedOrder {
   /// Set for online payments: the SSLCommerz page to open in a WebView.
   final String? paymentUrl;
   final String? tranId;
+
+  /// Public tracking link token (SMS/email/QR use the same one).
+  final String? trackingToken;
+  final String? trackingUrl;
 
   bool get needsOnlinePayment => paymentUrl != null && paymentUrl!.isNotEmpty;
 }
@@ -42,6 +48,8 @@ class OrderRepository {
       message: str(res['message'], 'Order placed'),
       paymentUrl: action['type'] == 'redirect' ? str(action['url'], '') : null,
       tranId: action['type'] == 'redirect' ? str(action['tranId'], '') : null,
+      trackingToken: strOrNull(data['trackingToken']),
+      trackingUrl: strOrNull(data['trackingUrl']),
     );
   }
 

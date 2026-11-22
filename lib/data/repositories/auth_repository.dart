@@ -10,12 +10,28 @@ class LoginResult {
   final String token;
 }
 
+/// Returned by signup/resend: tells the OTP screen where the code went.
+class SignupChallenge {
+  const SignupChallenge({
+    required this.identifier,
+    required this.channel,
+    this.resendAfterSeconds = 60,
+  });
+  final String identifier;
+
+  /// `sms` or `email`.
+  final String channel;
+  final int resendAfterSeconds;
+
+  bool get viaSms => channel == 'sms';
+}
+
 class AuthRepository {
   AuthRepository(this._api);
   final ApiClient _api;
 
-  Future<LoginResult> login({required String email, required String password}) async {
-    final res = await _api.post('/auth/login', body: {'email': email, 'password': password});
+  Future<LoginResult> login({required String identifier, required String password}) async {
+    final res = await _api.post('/auth/login', body: {'identifier': identifier, 'password': password});
     final data = asJson(res['data']);
     final token = str(pick(data, ['accessToken', 'token', 'access_token']));
     if (token.isEmpty) throw ApiException('Sign in failed. Please try again.');
@@ -28,9 +44,36 @@ class AuthRepository {
     return AppUser.fromJson(asJson(res['data']));
   }
 
-  Future<String> register({required String name, required String email, required String password}) async {
-    final res = await _api.post('/users', body: {'name': name, 'email': email, 'password': password});
-    return str(res['message'], 'Account created');
+  SignupChallenge _challenge(Json res, String fallbackIdentifier) {
+    final data = asJson(res['data']);
+    return SignupChallenge(
+      identifier: str(data['identifier'], fallbackIdentifier),
+      channel: str(data['channel'], 'sms'),
+      resendAfterSeconds: intOf(data['resendAfterSeconds'], 60),
+    );
+  }
+
+  /// Step 1 of customer signup: creates the pending account and sends an OTP.
+  Future<SignupChallenge> signup({
+    required String name,
+    required String identifier,
+    required String password,
+  }) async {
+    final res = await _api.post(
+      '/auth/signup',
+      body: {'name': name, 'identifier': identifier, 'password': password},
+    );
+    return _challenge(res, identifier);
+  }
+
+  /// Step 2: confirms the OTP. The account can log in afterwards.
+  Future<void> verifySignup({required String identifier, required String code}) async {
+    await _api.post('/auth/signup/verify', body: {'identifier': identifier, 'code': code});
+  }
+
+  Future<SignupChallenge> resendSignup(String identifier) async {
+    final res = await _api.post('/auth/signup/resend', body: {'identifier': identifier});
+    return _challenge(res, identifier);
   }
 
   Future<String> becomeSeller({

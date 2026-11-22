@@ -139,7 +139,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       placed = await repo.create({
         'phone': _phone.text.trim(),
         'name': _name.text.trim(),
-        'email': _email.text.trim(),
+        'email': _email.text.trim().isEmpty ? null : _email.text.trim(),
         'items': [
           for (final g in summary.groups)
             for (final i in g.items) {'variantId': i.variantId, 'quantity': i.quantity},
@@ -302,6 +302,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     _Field(
                       controller: _email,
                       label: 'Email (optional)',
+                      hint: "Skip it and we'll SMS your tracking link",
                       icon: PhosphorIconsRegular.envelopeSimple,
                       validator: _emailRule,
                       keyboard: TextInputType.emailAddress,
