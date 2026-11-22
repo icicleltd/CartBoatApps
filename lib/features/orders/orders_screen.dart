@@ -35,7 +35,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
-            tooltip: 'Back',
+            tooltip: context.tr('f.back'),
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
@@ -48,12 +48,12 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           ? SignInPrompt(
               icon: PhosphorIconsDuotone.package,
               title: context.tr('orders.signin.title'),
-              message: 'Orders you place while signed in show up here, with live status from each shop.',
+              message: context.tr('f.orders_you_place_while_signed_in'),
             )
           : Column(
               children: [
                 SizedBox(
-                  height: 50,
+                  height: 60, // 48dp chips + 2 x 6dp padding
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: Gap.page, vertical: 6),
@@ -118,10 +118,10 @@ class _OrdersList extends ConsumerWidget {
           EmptyState(
             icon: PhosphorIconsDuotone.package,
             title: status == null
-                ? 'No orders yet'
-                : 'No ${OrderStage.fromApi(status)?.label.toLowerCase() ?? ''} orders',
-            message: 'When you place an order it will appear here so you can follow it to your door.',
-            actionLabel: status == null ? 'Start shopping' : null,
+                ? context.tr('f.no_orders_yet')
+                : context.tr('f.no_orders', {'status': OrderStage.fromApi(status)?.label.toLowerCase() ?? ''}),
+            message: context.tr('f.when_you_place_an_order_it'),
+            actionLabel: status == null ? context.tr('f.start_shopping') : null,
             onAction: () => context.go(Paths.home),
           ),
         ],
@@ -140,7 +140,7 @@ class _OrdersList extends ConsumerWidget {
                 child: TextButton.icon(
                   onPressed: ctrl.loadMore,
                   icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Could not load more. Tap to retry'),
+                  label: Text(context.tr('f.could_not_load_more_tap_to')),
                 ),
               );
             }
@@ -184,7 +184,7 @@ class _FilterChip extends StatelessWidget {
       padding: const EdgeInsets.only(right: 8),
       child: Pressable(
         scale: 0.94,
-        semanticLabel: label,
+        semanticLabel: context.trText(label),
         selected: selected,
         minTapTarget: kMinTapTarget,
         onTap: () {
@@ -202,7 +202,7 @@ class _FilterChip extends StatelessWidget {
             border: Border.all(color: selected ? p.ink : p.line),
           ),
           child: Text(
-            label,
+            context.trText(label),
             style: context.text.labelMedium?.copyWith(
               color: selected ? p.background : p.ink,
               fontWeight: FontWeight.w700,

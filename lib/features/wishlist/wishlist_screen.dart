@@ -9,6 +9,7 @@ import '../../core/theme/tokens.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/product_grid.dart';
 import '../../state/preferences.dart';
+import '../../core/l10n/strings.dart';
 
 class WishlistScreen extends ConsumerWidget {
   const WishlistScreen({super.key});
@@ -24,7 +25,7 @@ class WishlistScreen extends ConsumerWidget {
             leadingWidth: 64,
             leading: Center(
               child: CircleIconButton(
-                tooltip: 'Back',
+                tooltip: context.tr('f.back'),
                 icon: PhosphorIconsBold.arrowLeft,
                 size: 40,
                 iconSize: 18,
@@ -34,8 +35,11 @@ class WishlistScreen extends ConsumerWidget {
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Saved items'),
-                Text('${items.length} ${items.length == 1 ? 'item' : 'items'}', style: context.text.bodySmall),
+                Text(context.tr('f.saved_items')),
+                Text(
+                  context.tr('wish.count', {'n': items.length, 'noun': items.length == 1 ? 'item' : 'items'}),
+                  style: context.text.bodySmall,
+                ),
               ],
             ),
           ),
@@ -44,9 +48,9 @@ class WishlistScreen extends ConsumerWidget {
               hasScrollBody: false,
               child: EmptyState(
                 icon: PhosphorIconsDuotone.heart,
-                title: 'No saved items yet',
-                message: 'Tap the heart on any product to keep it here for later.',
-                actionLabel: 'Discover products',
+                title: context.tr('f.no_saved_items_yet'),
+                message: context.tr('f.tap_the_heart_on_any_product'),
+                actionLabel: context.tr('f.discover_products'),
                 onAction: () => context.go(Paths.home),
               ),
             )

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import '../../core/l10n/strings.dart';
 
 /// Hosts the SSLCommerz payment page. The backend redirects the buyer to
 /// `<api>/payments/sslcommerz/result/{success|fail|cancel}` when finished; we
@@ -63,11 +64,11 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
           },
           onWebResourceError: (e) {
             // Sub-resources (images, trackers) failing is normal: only the page itself matters.
-            if (e.isForMainFrame ?? true) _showError('The payment page could not be loaded. Check your connection.');
+            if (e.isForMainFrame ?? true) _showError(context.tr('f.the_payment_page_could_not_be'));
           },
           onHttpError: (e) {
             final code = e.response?.statusCode ?? 0;
-            if (code >= 500) _showError('The payment page is temporarily unavailable.');
+            if (code >= 500) _showError(context.tr('f.the_payment_page_is_temporarily_unavailable'));
           },
         ),
       );
@@ -109,14 +110,11 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
     final leave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Leave payment?'),
-        content: const Text(
-          'Your order stays unpaid and is released automatically if you do not finish paying. '
-          'If you already paid, it will still show up in My orders.',
-        ),
+        title: Text(context.tr('f.leave_payment')),
+        content: Text(context.tr('f.your_order_stays_unpaid_and_is')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Stay')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Leave')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.tr('f.stay'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.tr('f.leave'))),
         ],
       ),
     );
@@ -138,16 +136,16 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Secure payment'),
+          title: Text(context.tr('f.secure_payment')),
           leading: IconButton(
-            tooltip: 'Close payment',
+            tooltip: context.tr('f.close_payment'),
             icon: const Icon(Icons.close),
             onPressed: _failed ? () => _finish(PaymentExit.notCompleted) : _confirmExit,
           ),
         ),
         body: _failed
             ? _ErrorView(
-                message: _failMessage ?? 'Something went wrong.',
+                message: context.trText(_failMessage ?? 'Something went wrong.'),
                 onRetry: _hasUrl ? _retry : null,
                 onClose: () => _finish(PaymentExit.notCompleted),
               )
@@ -180,8 +178,8 @@ class _ErrorView extends StatelessWidget {
             const SizedBox(height: 14),
             Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 20),
-            if (onRetry != null) FilledButton(onPressed: onRetry, child: const Text('Try again')),
-            TextButton(onPressed: onClose, child: const Text('Close')),
+            if (onRetry != null) FilledButton(onPressed: onRetry, child: Text(context.tr('f.try_again'))),
+            TextButton(onPressed: onClose, child: Text(context.tr('f.close'))),
           ],
         ),
       ),

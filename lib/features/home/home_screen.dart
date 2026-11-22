@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
+import '../../core/l10n/strings.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
@@ -13,6 +14,7 @@ import '../../shared/widgets/common.dart';
 import '../../shared/widgets/product_grid.dart';
 import '../../state/auth_controller.dart';
 import '../../state/catalog_providers.dart';
+import '../../state/order_providers.dart';
 import 'widgets/home_sections.dart';
 import 'widgets/promo_carousel.dart';
 
@@ -48,15 +50,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   String _greeting() {
     final h = DateTime.now().hour;
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (h < 12) return context.tr('home.goodMorning');
+    if (h < 17) return context.tr('home.goodAfternoon');
+    return context.tr('home.goodEvening');
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final user = ref.watch(currentUserProvider);
+    final unreadNotifications = ref.watch(unreadNotificationsProvider).value ?? 0;
     final forYou = ref.watch(productListProvider(_forYou));
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
@@ -102,14 +105,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                         CircleIconButton(
                           icon: PhosphorIconsRegular.heart,
-                          tooltip: 'Saved',
+                          tooltip: context.tr('f.saved'),
                           onTap: () => context.push(Paths.wishlist),
                         ),
                         const SizedBox(width: 8),
-                        CircleIconButton(
-                          icon: PhosphorIconsRegular.bell,
-                          tooltip: 'Notifications',
-                          onTap: () => context.push(Paths.notifications),
+                        Badge(
+                          isLabelVisible: unreadNotifications > 0,
+                          label: Text(unreadNotifications > 99 ? '99+' : '$unreadNotifications'),
+                          backgroundColor: p.accent,
+                          textColor: p.onAccent,
+                          child: CircleIconButton(
+                            icon: PhosphorIconsRegular.bell,
+                            tooltip: unreadNotifications > 0
+                                ? context.tr('home.bellUnread', {'n': unreadNotifications})
+                                : context.tr('home.bell'),
+                            onTap: () => context.push(Paths.notifications),
+                          ),
                         ),
                       ],
                     ),
@@ -127,7 +138,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 gap(26),
                 SliverToBoxAdapter(
                   child: enter(
-                    SectionHeader(title: 'Shop by category', action: 'All', onAction: () => context.go(Paths.explore)),
+                    SectionHeader(
+                      title: context.tr('f.shop_by_category'),
+                      action: context.tr('f.all'),
+                      onAction: () => context.go(Paths.explore),
+                    ),
                     2,
                   ),
                 ),
@@ -136,9 +151,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 gap(22),
                 SliverToBoxAdapter(
                   child: enter(
-                    const ProductRailSection(
-                      title: 'Flash Sale',
-                      subtitle: 'Ends at midnight',
+                    ProductRailSection(
+                      title: context.tr('f.flash_sale'),
+                      subtitle: context.tr('f.ends_at_midnight'),
                       leading: FlashBadge(),
                       trailing: FlashCountdown(),
                       query: _flash,
@@ -148,10 +163,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
                 gap(28),
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: ProductRailSection(
-                    title: 'Top deals',
-                    subtitle: 'Biggest markdowns right now',
+                    title: context.tr('f.top_deals'),
+                    subtitle: context.tr('f.biggest_markdowns_right_now'),
                     query: _deals,
                     heroScope: 'deals',
                   ),
@@ -159,27 +174,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 gap(28),
                 const SliverToBoxAdapter(child: PreOwnedBanner()),
                 gap(18),
-                const SliverToBoxAdapter(
-                  child: ProductRailSection(title: 'Second-life finds', query: _preOwned, heroScope: 'preowned'),
+                SliverToBoxAdapter(
+                  child: ProductRailSection(
+                    title: context.tr('f.second_life_finds'),
+                    query: _preOwned,
+                    heroScope: 'preowned',
+                  ),
                 ),
                 gap(28),
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: ProductRailSection(
-                    title: 'New arrivals',
-                    subtitle: 'Fresh from our sellers',
+                    title: context.tr('f.new_arrivals'),
+                    subtitle: context.tr('f.fresh_from_our_sellers'),
                     query: _newArrivals,
                     heroScope: 'new',
                   ),
                 ),
                 gap(28),
-                const SliverToBoxAdapter(
-                  child: ProductRailSection(title: 'Trending now', query: _trending, heroScope: 'trending'),
+                SliverToBoxAdapter(
+                  child: ProductRailSection(
+                    title: context.tr('f.trending_now'),
+                    query: _trending,
+                    heroScope: 'trending',
+                  ),
                 ),
                 gap(30),
                 SliverToBoxAdapter(
                   child: SectionHeader(
-                    title: 'Just for you',
-                    subtitle: forYou.total > 0 ? '${forYou.total} products from every shop' : null,
+                    title: context.tr('f.just_for_you'),
+                    subtitle: forYou.total > 0
+                        ? context.tr('f.products_from_every_shop', {'total': forYou.total})
+                        : null,
                   ),
                 ),
                 gap(16),
@@ -214,7 +239,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               children: [
                                 CartBoatMark(size: 36, colors: MarkColors.muted(p)),
                                 const SizedBox(height: 8),
-                                Text('You\'ve reached the shore', style: context.text.bodySmall),
+                                Text(context.tr('f.you_ve_reached_the_shore'), style: context.text.bodySmall),
                               ],
                             ),
                           )

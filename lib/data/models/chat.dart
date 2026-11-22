@@ -117,13 +117,7 @@ class SupportTicket {
 
 /// What a thread screen needs to render its header + composer state.
 class ThreadSnapshot {
-  const ThreadSnapshot({
-    required this.title,
-    required this.status,
-    required this.messages,
-    this.subtitle,
-    this.image,
-  });
+  const ThreadSnapshot({required this.title, required this.status, required this.messages, this.subtitle, this.image});
 
   final String title;
   final String? subtitle;

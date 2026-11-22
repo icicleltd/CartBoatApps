@@ -12,6 +12,7 @@ import '../../data/repositories/tracking_repository.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/net_image.dart';
 import '../orders/order_widgets.dart';
+import '../../core/l10n/strings.dart';
 
 /// Shows a tracked order. Pass [token] (from `/track/:token`) to load it, or
 /// [order] when it was already fetched by the lookup form.
@@ -37,7 +38,7 @@ class TrackingResultScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: () => context.popOrHome()),
-        title: const Text('Order tracking'),
+        title: Text(context.tr('f.order_tracking')),
       ),
       body: body,
     );
@@ -74,13 +75,18 @@ class _TrackingBody extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text('Order ${order.orderNumber}', style: context.text.titleLarge)),
+                  Expanded(
+                    child: Text(
+                      context.tr('f.order_4', {'orderNumber': order.orderNumber}),
+                      style: context.text.titleLarge,
+                    ),
+                  ),
                   Pill(_overallLabel(order.status), color: s.fg, background: s.bg, icon: s.icon),
                 ],
               ),
               if (order.placedAt != null) ...[
                 const SizedBox(height: 4),
-                Text('Placed ${dateTime(order.placedAt!)}', style: context.text.bodySmall),
+                Text(context.tr('f.placed_2', {'placedAt': dateTime(order.placedAt!)}), style: context.text.bodySmall),
               ],
               const SizedBox(height: 14),
               Row(
@@ -107,11 +113,12 @@ class _TrackingBody extends StatelessWidget {
         SurfaceCard(
           child: Column(
             children: [
-              SummaryRow('Payment', titleCase(order.paymentMethod ?? '—')),
-              SummaryRow('Payment status', titleCase(order.paymentStatus)),
-              if (order.dueAmount > 0) SummaryRow('Due on delivery', money(order.dueAmount), valueColor: p.warning),
+              SummaryRow(context.tr('f.payment'), context.trValue(order.paymentMethod ?? '—')),
+              SummaryRow(context.tr('f.payment_status'), context.trValue(order.paymentStatus)),
+              if (order.dueAmount > 0)
+                SummaryRow(context.tr('f.due_on_delivery'), money(order.dueAmount), valueColor: p.warning),
               const Divider(height: 18),
-              SummaryRow('Total', money(order.grandTotal), emphasize: true),
+              SummaryRow(context.tr('f.total'), money(order.grandTotal), emphasize: true),
             ],
           ),
         ),
@@ -140,7 +147,12 @@ class _PackageCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(total > 1 ? 'Package ${index + 1} of $total' : 'Package', style: context.text.labelSmall),
+                    Text(
+                      total > 1
+                          ? context.tr('f.package_of', {'index': index + 1, 'total': total})
+                          : context.tr('f.package'),
+                      style: context.text.labelSmall,
+                    ),
                     Text(pkg.seller, style: context.text.titleSmall),
                   ],
                 ),
@@ -163,7 +175,10 @@ class _PackageCard extends StatelessWidget {
                       children: [
                         if (pkg.courierName != null) Text(pkg.courierName!, style: context.text.titleSmall),
                         if (pkg.trackingNumber != null)
-                          SelectableText('Tracking no. ${pkg.trackingNumber}', style: context.text.bodySmall),
+                          SelectableText(
+                            context.tr('f.tracking_no', {'trackingNumber': pkg.trackingNumber}),
+                            style: context.text.bodySmall,
+                          ),
                       ],
                     ),
                   ),
@@ -171,10 +186,7 @@ class _PackageCard extends StatelessWidget {
               ),
             ),
           ],
-          if (pkg.timeline.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _VerticalTimeline(events: pkg.timeline),
-          ],
+          if (pkg.timeline.isNotEmpty) ...[const SizedBox(height: 14), _VerticalTimeline(events: pkg.timeline)],
           const SizedBox(height: 12),
           const Divider(height: 1),
           const SizedBox(height: 12),
@@ -195,7 +207,7 @@ class _PackageCard extends StatelessWidget {
             ),
           Align(
             alignment: Alignment.centerRight,
-            child: Text('Package total ${money(pkg.total)}', style: context.text.titleSmall),
+            child: Text(context.tr('f.package_total', {'total': money(pkg.total)}), style: context.text.titleSmall),
           ),
         ],
       ),
@@ -227,10 +239,7 @@ class _VerticalTimeline extends StatelessWidget {
                         width: i == 0 ? 14 : 10,
                         height: i == 0 ? 14 : 10,
                         margin: const EdgeInsets.only(top: 4),
-                        decoration: BoxDecoration(
-                          color: i == 0 ? p.primary : p.line,
-                          shape: BoxShape.circle,
-                        ),
+                        decoration: BoxDecoration(color: i == 0 ? p.primary : p.line, shape: BoxShape.circle),
                       ),
                       if (i != list.length - 1) Expanded(child: Container(width: 2, color: p.line)),
                     ],
@@ -244,7 +253,7 @@ class _VerticalTimeline extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          OrderStage.fromApi(list[i].status)?.label ?? titleCase(list[i].status),
+                          context.trText(OrderStage.fromApi(list[i].status)?.label ?? titleCase(list[i].status)),
                           style: context.text.titleSmall?.copyWith(color: i == 0 ? p.ink : p.inkSoft),
                         ),
                         if (list[i].note != null) Text(list[i].note!, style: context.text.bodySmall),

@@ -63,6 +63,17 @@ class Review {
   }
 }
 
+/// The name shown on a review: first name (max 20 chars) plus the last initial,
+/// exactly as the backend masks it. Lets the app recognise the signed-in user's
+/// own review without the API exposing who wrote what.
+String maskReviewerName(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+  if (parts.isEmpty) return 'Customer';
+  final first = parts.first.length > 20 ? parts.first.substring(0, 20) : parts.first;
+  final last = parts.length > 1 ? ' ${parts.last.substring(0, 1).toUpperCase()}.' : '';
+  return '$first$last';
+}
+
 class ReviewSummary {
   const ReviewSummary({this.avg = 0, this.count = 0, this.distribution = const {}});
 
@@ -100,11 +111,8 @@ class EligibleItem {
   final String name;
   final String? image;
 
-  factory EligibleItem.fromJson(Json j) => EligibleItem(
-    productId: str(j['productId']),
-    name: str(j['name'], 'Item'),
-    image: usableImageUrl(j['image']),
-  );
+  factory EligibleItem.fromJson(Json j) =>
+      EligibleItem(productId: str(j['productId']), name: str(j['name'], 'Item'), image: usableImageUrl(j['image']));
 }
 
 /// A delivered package from `GET /reviews/eligible`.

@@ -18,6 +18,7 @@ import '../../shared/widgets/toast.dart';
 import '../../state/auth_controller.dart';
 import '../../state/engagement_providers.dart';
 import 'star_rating.dart';
+import '../../core/l10n/strings.dart';
 
 /// "Rate your purchases": delivered packages with items / shops still to rate.
 class ReviewPurchasesScreen extends ConsumerWidget {
@@ -31,21 +32,21 @@ class ReviewPurchasesScreen extends ConsumerWidget {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
-            tooltip: 'Back',
+            tooltip: context.tr('f.back'),
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
             onTap: () => context.popOrHome(),
           ),
         ),
-        title: const Text('Rate your purchases'),
+        title: Text(context.tr('f.rate_your_purchases')),
       ),
       body: !signedIn
           ? EmptyState(
               icon: PhosphorIconsDuotone.userCircle,
-              title: 'Sign in to review',
-              message: 'Reviews come from verified purchases, so we need to know who you are.',
-              actionLabel: 'Sign in',
+              title: context.tr('f.sign_in_to_review'),
+              message: context.tr('f.reviews_come_from_verified_purchases_so'),
+              actionLabel: context.tr('f.sign_in'),
               onAction: () => context.push(Paths.login),
             )
           : ref
@@ -53,10 +54,10 @@ class ReviewPurchasesScreen extends ConsumerWidget {
                 .when(
                   skipLoadingOnReload: true,
                   data: (packages) => packages.isEmpty
-                      ? const EmptyState(
+                      ? EmptyState(
                           icon: PhosphorIconsDuotone.package,
-                          title: 'Nothing to review yet',
-                          message: 'Delivered items you haven\'t rated will show up here.',
+                          title: context.tr('f.nothing_to_review_yet'),
+                          message: context.tr('f.delivered_items_you_haven_t_rated'),
                         )
                       : RefreshIndicator(
                           onRefresh: () async => ref.refresh(eligibleReviewsProvider.future),
@@ -107,7 +108,10 @@ class _PackageCard extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(child: Text(package.sellerName, style: context.text.titleSmall)),
               if (package.deliveredAt != null)
-                Text('Delivered ${shortDate(package.deliveredAt!)}', style: context.text.bodySmall),
+                Text(
+                  context.tr('f.delivered', {'deliveredAt': shortDate(package.deliveredAt!)}),
+                  style: context.text.bodySmall,
+                ),
             ],
           ),
           Text(package.subOrderNumber, style: context.text.bodySmall),
@@ -133,7 +137,7 @@ class _PackageCard extends ConsumerWidget {
                   const SizedBox(width: 8),
                   OutlinedButton(
                     onPressed: () => showWriteReviewSheet(context, ref, package: package, item: item),
-                    child: const Text('Review'),
+                    child: Text(context.tr('f.review')),
                   ),
                 ],
               ),
@@ -142,10 +146,15 @@ class _PackageCard extends ConsumerWidget {
             Divider(color: p.line, height: 20),
             Row(
               children: [
-                Expanded(child: Text('How was ${package.sellerName}\'s service?', style: context.text.bodyMedium)),
+                Expanded(
+                  child: Text(
+                    context.tr('f.how_was_s_service', {'sellerName': package.sellerName}),
+                    style: context.text.bodyMedium,
+                  ),
+                ),
                 OutlinedButton(
                   onPressed: () => showWriteReviewSheet(context, ref, package: package),
-                  child: const Text('Rate shop'),
+                  child: Text(context.tr('f.rate_shop')),
                 ),
               ],
             ),
@@ -202,11 +211,11 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
   Future<void> _submit() async {
     final body = _body.text.trim();
     if (_rating == 0) {
-      setState(() => _error = 'Pick a star rating first');
+      setState(() => _error = context.tr('val.rate'));
       return;
     }
     if (_isProduct && body.length < 3) {
-      setState(() => _error = 'Write at least a few words about it');
+      setState(() => _error = context.tr('val.reviewShort'));
       return;
     }
     setState(() {
@@ -229,7 +238,7 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      AppToast.success(context, 'Thanks for your feedback!');
+      AppToast.success(context, context.tr('f.thanks_for_your_feedback'));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -249,10 +258,15 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(_isProduct ? 'Review this item' : 'Rate ${widget.package.sellerName}', style: context.text.titleLarge),
+            Text(
+              _isProduct
+                  ? context.tr('f.review_this_item')
+                  : context.tr('f.rate', {'sellerName': widget.package.sellerName}),
+              style: context.text.titleLarge,
+            ),
             const SizedBox(height: 4),
             Text(
-              _isProduct ? widget.item!.name : 'Your feedback helps other shoppers choose shops they can trust.',
+              _isProduct ? widget.item!.name : context.tr('f.your_feedback_helps_other_shoppers_choose'),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: context.text.bodySmall,
@@ -271,7 +285,7 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
                 controller: _title,
                 maxLength: 100,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Headline (optional)', counterText: ''),
+                decoration: InputDecoration(labelText: context.tr('f.headline_optional'), counterText: ''),
               ),
               const SizedBox(height: 12),
             ],
@@ -282,7 +296,7 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
               maxLength: 2000,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                labelText: _isProduct ? 'Your review' : 'Comment (optional)',
+                labelText: _isProduct ? context.tr('f.your_review') : context.tr('f.comment_optional'),
                 alignLabelWithHint: true,
               ),
             ),
@@ -291,7 +305,7 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
               Text(_error!, style: context.text.bodySmall?.copyWith(color: p.danger)),
             ],
             const SizedBox(height: 16),
-            PrimaryButton(label: 'Submit', loading: _busy, onPressed: _submit),
+            PrimaryButton(label: context.tr('f.submit'), loading: _busy, onPressed: _submit),
           ],
         ),
       ),

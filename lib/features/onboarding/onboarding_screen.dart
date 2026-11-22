@@ -124,16 +124,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, Gap.lg),
                 child: Row(
                   children: [
-                    SmoothPageIndicator(
-                      controller: _controller,
-                      count: _slides.length,
-                      effect: ExpandingDotsEffect(
-                        dotHeight: 8,
-                        dotWidth: 8,
-                        expansionFactor: 3.4,
-                        spacing: 6,
-                        activeDotColor: p.primary,
-                        dotColor: p.line,
+                    // Decorative dots: one spoken label instead of unlabeled tappable nodes.
+                    Semantics(
+                      label: context.tr('onb.step', {'i': _page.round() + 1, 'n': _slides.length}),
+                      child: ExcludeSemantics(
+                        child: SmoothPageIndicator(
+                          controller: _controller,
+                          count: _slides.length,
+                          effect: ExpandingDotsEffect(
+                            dotHeight: 8,
+                            dotWidth: 8,
+                            expansionFactor: 3.4,
+                            spacing: 6,
+                            activeDotColor: p.primary,
+                            dotColor: p.fieldLine,
+                          ),
+                        ),
                       ),
                     ),
                     const Spacer(),

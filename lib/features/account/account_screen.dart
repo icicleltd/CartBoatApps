@@ -20,6 +20,7 @@ import '../../shared/widgets/toast.dart';
 import '../../state/auth_controller.dart';
 import '../../state/cart_controller.dart';
 import '../../state/engagement_providers.dart';
+import '../../state/order_providers.dart';
 import '../../state/preferences.dart';
 
 class AccountScreen extends ConsumerWidget {
@@ -29,14 +30,14 @@ class AccountScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text('Your cart and saved items stay on this device.'),
+        title: Text(context.tr('f.sign_out')),
+        content: Text(context.tr('f.your_cart_and_saved_items_stay')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.tr('f.cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: context.palette.danger),
-            child: const Text('Sign out'),
+            child: Text(context.tr('f.sign_out_2')),
           ),
         ],
       ),
@@ -44,7 +45,7 @@ class AccountScreen extends ConsumerWidget {
     if (ok == true) {
       await ref.read(authControllerProvider.notifier).logout();
       if (context.mounted) {
-        AppToast.show(context, message: 'Signed out. See you soon!', icon: PhosphorIconsFill.handWaving);
+        AppToast.show(context, message: context.tr('f.signed_out_see_you_soon'), icon: PhosphorIconsFill.handWaving);
       }
     }
   }
@@ -57,6 +58,7 @@ class AccountScreen extends ConsumerWidget {
     final saved = ref.watch(wishlistProvider).length;
     final inCart = ref.watch(cartCountProvider);
     final unread = ref.watch(unreadCountsProvider).value ?? const UnreadCounts();
+    final unreadNotifications = ref.watch(unreadNotificationsProvider).value ?? 0;
 
     final tiles = <Widget>[
       AnimatedSwitcher(
@@ -72,7 +74,7 @@ class AccountScreen extends ConsumerWidget {
           Expanded(
             child: _StatTile(
               icon: PhosphorIconsDuotone.heart,
-              label: 'Saved',
+              label: context.tr('f.saved'),
               value: '$saved',
               onTap: () => context.push(Paths.wishlist),
             ),
@@ -81,7 +83,7 @@ class AccountScreen extends ConsumerWidget {
           Expanded(
             child: _StatTile(
               icon: PhosphorIconsDuotone.shoppingBagOpen,
-              label: 'In cart',
+              label: context.tr('f.in_cart'),
               value: '$inCart',
               onTap: () => context.go(Paths.cart),
             ),
@@ -90,7 +92,7 @@ class AccountScreen extends ConsumerWidget {
           Expanded(
             child: _StatTile(
               icon: PhosphorIconsDuotone.package,
-              label: 'Orders',
+              label: context.tr('f.orders'),
               value: 'Track',
               onTap: () => context.push(Paths.orders),
             ),
@@ -104,25 +106,26 @@ class AccountScreen extends ConsumerWidget {
           _MenuTile(
             icon: PhosphorIconsDuotone.package,
             title: context.tr('acct.orders'),
-            subtitle: 'Track and review purchases',
+            subtitle: context.tr('f.track_and_review_purchases'),
             onTap: () => context.push(Paths.orders),
           ),
           _MenuTile(
             icon: PhosphorIconsDuotone.truck,
-            title: 'Track an order',
-            subtitle: 'With your order number and phone',
+            title: context.tr('f.track_an_order'),
+            subtitle: context.tr('f.with_your_order_number_and_phone'),
             onTap: () => context.push(Paths.track),
           ),
           _MenuTile(
             icon: PhosphorIconsDuotone.heart,
             title: context.tr('acct.saved'),
-            subtitle: '$saved saved',
+            subtitle: context.tr('f.saved_2', {'saved': saved}),
             onTap: () => context.push(Paths.wishlist),
           ),
           _MenuTile(
             icon: PhosphorIconsDuotone.bell,
             title: context.tr('acct.notifications'),
-            subtitle: 'Order and shop updates',
+            subtitle: context.tr('f.order_and_shop_updates'),
+            badge: unreadNotifications,
             onTap: () => context.push(Paths.notifications),
           ),
         ],
@@ -133,27 +136,27 @@ class AccountScreen extends ConsumerWidget {
         children: [
           _MenuTile(
             icon: PhosphorIconsDuotone.handCoins,
-            title: 'Rewards & referrals',
-            subtitle: 'Points, referral code, Facebook bonus',
+            title: context.tr('f.rewards_referrals'),
+            subtitle: context.tr('f.points_referral_code_facebook_bonus'),
             onTap: () => context.push(Paths.rewards),
           ),
           _MenuTile(
             icon: PhosphorIconsDuotone.sparkle,
-            title: 'Rate your purchases',
-            subtitle: 'Review delivered items and shops',
+            title: context.tr('f.rate_your_purchases'),
+            subtitle: context.tr('f.review_delivered_items_and_shops'),
             onTap: () => context.push(Paths.reviewPurchases),
           ),
           _MenuTile(
             icon: PhosphorIconsDuotone.envelopeOpen,
             title: context.tr('acct.messages'),
-            subtitle: 'Chats with shops',
+            subtitle: context.tr('f.chats_with_shops'),
             badge: unread.chats,
             onTap: () => context.push(Paths.messages),
           ),
           _MenuTile(
             icon: PhosphorIconsDuotone.headphones,
             title: context.tr('acct.support'),
-            subtitle: 'Talk to CartBoat support',
+            subtitle: context.tr('f.talk_to_cartboat_support'),
             badge: unread.tickets,
             onTap: () => context.push(Paths.support),
           ),
@@ -171,7 +174,7 @@ class AccountScreen extends ConsumerWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFFF7A4D), Color(0xFFE2401C)],
+                colors: kCoralBannerColors,
               ),
             ),
             child: Row(
@@ -190,10 +193,15 @@ class AccountScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Become a seller', style: context.text.titleMedium?.copyWith(color: Colors.white)),
                       Text(
-                        'Open your shop and reach every CartBoat shopper',
-                        style: context.text.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                        context.tr('f.become_a_seller'),
+                        style: context.text.titleMedium?.copyWith(color: Colors.white),
+                      ),
+                      Text(
+                        context.tr('f.open_your_shop_and_reach_every'),
+                        style: context.text.bodySmall?.copyWith(
+                          color: Colors.white.withValues(alpha: kBannerSecondaryAlpha),
+                        ),
                       ),
                     ],
                   ),
@@ -207,13 +215,23 @@ class AccountScreen extends ConsumerWidget {
       _Group(title: context.tr('acct.preferences'), children: [const _AppearanceTile(), const _LanguageTile()]),
       const SizedBox(height: 16),
       _Group(
-        title: 'About',
+        title: context.tr('f.about'),
         children: [
           _MenuTile(
             icon: PhosphorIconsDuotone.info,
-            title: 'About CartBoat',
-            subtitle: 'Brand, version & credits',
+            title: context.tr('f.about_cartboat'),
+            subtitle: context.tr('f.brand_version_credits'),
             onTap: () => context.push(Paths.about),
+          ),
+          _MenuTile(
+            icon: PhosphorIconsDuotone.notebook,
+            title: context.tr('legal.terms'),
+            onTap: () => context.push(Paths.legalPage('terms')),
+          ),
+          _MenuTile(
+            icon: PhosphorIconsDuotone.notebook,
+            title: context.tr('legal.privacy'),
+            onTap: () => context.push(Paths.legalPage('privacy')),
           ),
           if (user != null)
             _MenuTile(
@@ -227,7 +245,7 @@ class AccountScreen extends ConsumerWidget {
       const SizedBox(height: 24),
       Center(child: CartBoatMark(size: 30, colors: MarkColors.muted(p))),
       const SizedBox(height: 6),
-      Center(child: Text('CartBoat · Every shop. One cart.', style: context.text.bodySmall)),
+      Center(child: Text(context.tr('f.cartboat_every_shop_one_cart'), style: context.text.bodySmall)),
     ];
 
     return Scaffold(
@@ -239,7 +257,7 @@ class AccountScreen extends ConsumerWidget {
           child: ListView(
             padding: EdgeInsets.fromLTRB(Gap.page, 12, Gap.page, MediaQuery.paddingOf(context).bottom + 24),
             children: [
-              Text('Account', style: context.text.headlineMedium),
+              Text(context.tr('f.account'), style: context.text.headlineMedium),
               const SizedBox(height: 16),
               ...tiles.animate(interval: 35.ms).fadeIn(duration: 320.ms).slideY(begin: 0.06, curve: Motion.emphasized),
             ],
@@ -259,35 +277,31 @@ class _GuestCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [BrandColors.tide600, BrandColors.tide900],
-        ),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: kTealBannerColors),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               CartBoatMark(size: 44, colors: MarkColors.onTide),
               Spacer(),
-              Pill('GUEST', color: Colors.white, background: Color(0x33FFFFFF), dense: true),
+              Pill(context.tr('f.guest'), color: Colors.white, background: Color(0x33FFFFFF), dense: true),
             ],
           ),
           const SizedBox(height: 16),
-          Text('Welcome aboard', style: context.text.headlineSmall?.copyWith(color: Colors.white)),
+          Text(context.tr('f.welcome_aboard'), style: context.text.headlineSmall?.copyWith(color: Colors.white)),
           const SizedBox(height: 4),
           Text(
-            'Sign in to follow your orders, sync your details and check out in seconds.',
-            style: context.text.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.8)),
+            context.tr('f.sign_in_to_follow_your_orders'),
+            style: context.text.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: kBannerSecondaryAlpha)),
           ),
           const SizedBox(height: 18),
           Row(
             children: [
               Expanded(
                 child: PrimaryButton(
-                  label: 'Sign in',
+                  label: context.tr('f.sign_in'),
                   height: 48,
                   color: Colors.white,
                   foreground: BrandColors.tide800,
@@ -305,7 +319,10 @@ class _GuestCard extends StatelessWidget {
                       borderRadius: Radii.button,
                       border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 1.4),
                     ),
-                    child: Text('Create account', style: context.text.labelLarge?.copyWith(color: Colors.white)),
+                    child: Text(
+                      context.tr('f.create_account'),
+                      style: context.text.labelLarge?.copyWith(color: Colors.white),
+                    ),
                   ),
                 ),
               ),
@@ -528,7 +545,7 @@ class _AppearanceTile extends ConsumerWidget {
                 child: AppIcon(PhosphorIconsDuotone.palette, color: p.primary, size: 20),
               ),
               const SizedBox(width: 12),
-              Text('Appearance', style: context.text.titleSmall),
+              Text(context.tr('f.appearance'), style: context.text.titleSmall),
             ],
           ),
           const SizedBox(height: 12),
@@ -541,7 +558,7 @@ class _AppearanceTile extends ConsumerWidget {
               final track = context.isDark ? p.background : p.surfaceAlt;
               final thumb = context.isDark ? p.line : p.surface;
               return Container(
-                height: 44,
+                height: kMinTapTarget,
                 decoration: BoxDecoration(
                   color: track,
                   borderRadius: BorderRadius.circular(14),
@@ -573,6 +590,9 @@ class _AppearanceTile extends ConsumerWidget {
                         for (final o in options)
                           Expanded(
                             child: Pressable(
+                              semanticLabel: context.trText(o.$2),
+                              selected: mode == o.$1,
+                              minTapTarget: kMinTapTarget,
                               onTap: () {
                                 HapticFeedback.selectionClick();
                                 ref.read(themeModeProvider.notifier).set(o.$1);
@@ -584,7 +604,7 @@ class _AppearanceTile extends ConsumerWidget {
                                   AppIcon(o.$3, size: 15, color: mode == o.$1 ? p.primary : p.muted),
                                   const SizedBox(width: 6),
                                   Text(
-                                    o.$2,
+                                    context.trText(o.$2),
                                     style: context.text.labelMedium?.copyWith(
                                       color: mode == o.$1 ? p.ink : p.muted,
                                       fontWeight: FontWeight.w700,

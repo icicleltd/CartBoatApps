@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/pressable.dart';
 import '../../state/cart_controller.dart';
+import '../../core/l10n/strings.dart';
 
 class _Tab {
   const _Tab(this.label, this.icon, this.activeIcon);
@@ -102,7 +103,7 @@ class _NavItem extends StatelessWidget {
     return Semantics(
       selected: active,
       button: true,
-      label: tab.label,
+      label: context.trText(tab.label),
       child: Pressable(
         onTap: onTap,
         scale: 0.92,
@@ -132,7 +133,7 @@ class _NavItem extends StatelessWidget {
                       ? Padding(
                           padding: const EdgeInsets.only(left: 8),
                           child: Text(
-                            tab.label,
+                            context.trText(tab.label),
                             maxLines: 1,
                             overflow: TextOverflow.fade,
                             softWrap: false,

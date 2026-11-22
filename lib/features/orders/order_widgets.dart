@@ -9,6 +9,7 @@ import '../../data/models/order.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/net_image.dart';
 import '../../shared/widgets/pressable.dart';
+import '../../core/l10n/strings.dart';
 
 ({Color fg, Color bg, IconData icon}) statusStyle(BuildContext context, String status) {
   final p = context.palette;
@@ -61,7 +62,10 @@ class OrderCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Order ${order.displayNumber}', style: context.text.titleSmall),
+                      Text(
+                        context.tr('f.order_3', {'displayNumber': order.displayNumber}),
+                        style: context.text.titleSmall,
+                      ),
                       if (order.sellerName != null) Text(order.sellerName!, style: context.text.bodySmall),
                       if (order.createdAt != null) Text(dateTime(order.createdAt!), style: context.text.bodySmall),
                     ],
@@ -93,7 +97,10 @@ class OrderCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('${order.itemCount} item${order.itemCount == 1 ? '' : 's'}', style: context.text.bodySmall),
+                    Text(
+                      context.tr('f.item_2', {'itemCount': order.itemCount, 's': order.itemCount == 1 ? '' : 's'}),
+                      style: context.text.bodySmall,
+                    ),
                     Text(money(order.total), style: context.text.titleMedium),
                   ],
                 ),
@@ -126,7 +133,7 @@ class SignInPrompt extends StatelessWidget {
       icon: icon,
       title: title,
       message: message,
-      actionLabel: 'Sign in',
+      actionLabel: context.tr('f.sign_in'),
       onAction: () => context.push(Paths.login),
     );
   }

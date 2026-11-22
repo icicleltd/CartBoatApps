@@ -6,6 +6,7 @@ import '../../data/models/product.dart';
 import '../../data/repositories/order_repository.dart';
 import '../../features/account/about_screen.dart';
 import '../../features/account/account_screen.dart';
+import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
 import '../../features/cart/cart_screen.dart';
@@ -132,6 +133,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: Paths.register, builder: (context, state) => const RegisterScreen()),
       GoRoute(path: Paths.becomeSeller, builder: (context, state) => const BecomeSellerScreen()),
+      GoRoute(
+        path: Paths.forgotPassword,
+        builder: (context, state) =>
+            ForgotPasswordScreen(initialIdentifier: state.extra is String ? state.extra as String : null),
+      ),
       GoRoute(
         path: Paths.verifySignup,
         builder: (context, state) => state.extra is SignupChallenge

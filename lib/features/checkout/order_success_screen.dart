@@ -18,6 +18,7 @@ import '../../data/repositories/tracking_repository.dart';
 import '../../state/order_providers.dart';
 import '../../shared/widgets/common.dart';
 import '../../state/auth_controller.dart';
+import '../../core/l10n/strings.dart';
 
 class OrderSuccessScreen extends ConsumerStatefulWidget {
   const OrderSuccessScreen({super.key, this.orders = const [], this.orderId, this.token});
@@ -133,7 +134,9 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> with Ti
                   ),
                   const SizedBox(height: 28),
                   Text(
-                    count > 1 ? '$count orders placed!' : (paid ? 'Payment received!' : 'Order placed!'),
+                    count > 1
+                        ? context.tr('f.orders_placed', {'count': count})
+                        : context.tr(paid ? 'success.paid' : 'success.placed'),
                     textAlign: TextAlign.center,
                     style: context.text.headlineMedium,
                   ).animate().fadeIn(delay: 500.ms, duration: 400.ms).slideY(begin: 0.3, curve: Motion.emphasized),
@@ -141,12 +144,10 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> with Ti
                   Text(
                     [
                       if (packages > 1)
-                        'Your items come from $packages shops, so they ship as $packages separate packages. Each shop will confirm and ship its part.'
+                        context.tr('success.packages', {'n': packages})
                       else
-                        paid
-                            ? 'Thank you! Your payment was received and the shop will confirm your order shortly.'
-                            : 'The shop has received your order and will confirm it shortly.',
-                      if (cod && !paid) 'Please keep the cash ready for delivery.',
+                        context.tr(paid ? 'success.paidBody' : 'success.placedBody'),
+                      if (cod && !paid) context.tr('success.cashReady'),
                     ].join(' '),
                     textAlign: TextAlign.center,
                     style: context.text.bodyMedium?.copyWith(color: p.muted),
@@ -174,9 +175,9 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> with Ti
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text('Order ${rows[i].$1}', style: context.text.titleSmall),
+                                      Text(context.tr('f.order', {'i': rows[i].$1}), style: context.text.titleSmall),
                                       Text(
-                                        paid ? 'Payment received' : 'Awaiting confirmation',
+                                        paid ? context.tr('f.payment_received') : context.tr('f.awaiting_confirmation'),
                                         style: context.text.bodySmall,
                                       ),
                                     ],
@@ -188,11 +189,11 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> with Ti
                           ],
                           if (delivery > 0) ...[
                             Divider(color: p.line, height: 20),
-                            SummaryRow('Delivery (included)', money(delivery)),
+                            SummaryRow(context.tr('f.delivery_included'), money(delivery)),
                           ],
                           if (total > 0 && count > 1) ...[
                             Divider(color: p.line, height: 24),
-                            SummaryRow('Total', money(total), emphasize: true),
+                            SummaryRow(context.tr('f.total'), money(total), emphasize: true),
                           ],
                         ],
                       ),
@@ -200,21 +201,24 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> with Ti
                   const SizedBox(height: 28),
                   if (signedIn)
                     PrimaryButton(
-                      label: 'Track my orders',
+                      label: context.tr('f.track_my_orders'),
                       icon: PhosphorIconsBold.package,
                       onPressed: () => context.go(Paths.orders),
                     )
                   else
                     PrimaryButton(
-                      label: 'Create an account to track orders',
+                      label: context.tr('f.create_an_account_to_track_orders'),
                       onPressed: () => context.push(Paths.register),
                     ),
                   if (token != null && token.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    SecondaryButton(label: 'Track this order', onPressed: () => context.push(Paths.trackToken(token))),
+                    SecondaryButton(
+                      label: context.tr('f.track_this_order'),
+                      onPressed: () => context.push(Paths.trackToken(token)),
+                    ),
                   ],
                   const SizedBox(height: 12),
-                  SecondaryButton(label: 'Continue shopping', onPressed: () => context.go(Paths.home)),
+                  SecondaryButton(label: context.tr('f.continue_shopping'), onPressed: () => context.go(Paths.home)),
                 ],
               ),
             ],

@@ -14,6 +14,7 @@ import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../state/catalog_providers.dart';
 import '../home/widgets/home_sections.dart';
+import '../../core/l10n/strings.dart';
 
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
@@ -39,11 +40,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Explore', style: context.text.headlineMedium),
+                  Text(context.tr('f.explore'), style: context.text.headlineMedium),
                   const SizedBox(height: 2),
-                  Text('Every aisle, every shop', style: context.text.bodySmall),
+                  Text(context.tr('f.every_aisle_every_shop'), style: context.text.bodySmall),
                   const SizedBox(height: 14),
-                  const SearchPill(hint: 'Search in all categories'),
+                  SearchPill(hint: context.tr('f.search_in_all_categories')),
                 ],
               ),
             ),
@@ -52,9 +53,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 skipLoadingOnRefresh: true,
                 data: (roots) {
                   if (roots.isEmpty) {
-                    return const EmptyState(
-                      title: 'No categories yet',
-                      message: 'Check back soon, sellers are stocking up.',
+                    return EmptyState(
+                      title: context.tr('f.no_categories_yet'),
+                      message: context.tr('f.check_back_soon_sellers_are_stocking'),
                     );
                   }
                   final selected = roots[_selected.clamp(0, roots.length - 1)];
@@ -172,6 +173,8 @@ class _Panel extends StatelessWidget {
     final p = context.palette;
     final leaves = root.children.where((c) => !c.hasChildren).toList();
     final groups = root.children.where((c) => c.hasChildren).toList();
+    final scale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.5);
+    final (heroStart, heroEnd) = categoryHeroColors(root.slug);
 
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 4, Gap.page, MediaQuery.paddingOf(context).bottom + 24),
@@ -180,66 +183,85 @@ class _Panel extends StatelessWidget {
           scale: 0.98,
           onTap: () => _open(context, root),
           child: Container(
-            height: 128,
+            height: 128 * scale,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [categoryTint(root.slug), Color.lerp(categoryTint(root.slug), BrandColors.ink900, 0.45)!],
+                colors: [heroStart, heroEnd],
               ),
             ),
             clipBehavior: Clip.antiAlias,
-            child: Stack(
-              children: [
-                Positioned(
-                  right: -18,
-                  bottom: -18,
-                  child: AppIcon(
-                    categoryIcon('${root.slug} ${root.name}'),
-                    size: 130,
-                    color: Colors.white.withValues(alpha: 0.16),
+            // the hero copy is display-size already: it stops growing at 1.5x, and the card height follows
+            child: MediaQuery.withClampedTextScaling(
+              minScaleFactor: 1,
+              maxScaleFactor: 1.5,
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -18,
+                    bottom: -18,
+                    child: AppIcon(
+                      categoryIcon('${root.slug} ${root.name}'),
+                      size: 130,
+                      color: Colors.white.withValues(alpha: 0.16),
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        root.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.titleLarge?.copyWith(color: Colors.white),
-                      ),
-                      if (root.sellerCount > 0)
+                  Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          '${root.sellerCount} shops selling here',
-                          style: context.text.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.8)),
+                          root.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.titleLarge?.copyWith(color: Colors.white),
                         ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(Radii.pill)),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text('Shop all', style: context.text.labelSmall?.copyWith(color: BrandColors.ink900)),
-                            const SizedBox(width: 4),
-                            const AppIcon(PhosphorIconsBold.arrowRight, size: 12, color: BrandColors.ink900),
-                          ],
+                        if (root.sellerCount > 0)
+                          Text(
+                            context.tr('f.shops_selling_here', {'sellerCount': root.sellerCount}),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.bodySmall?.copyWith(
+                              color: Colors.white.withValues(alpha: kBannerSecondaryAlpha),
+                            ),
+                          ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(Radii.pill),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  context.tr('f.shop_all'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.text.labelSmall?.copyWith(color: BrandColors.ink900),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const AppIcon(PhosphorIconsBold.arrowRight, size: 12, color: BrandColors.ink900),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
         if (leaves.isNotEmpty) ...[
           const SizedBox(height: 22),
-          Text('Categories', style: context.text.titleSmall?.copyWith(color: p.muted)),
+          Text(context.tr('f.categories'), style: context.text.titleSmall?.copyWith(color: p.muted)),
           const SizedBox(height: 12),
           _ChildGrid(children: leaves, onTap: (c) => _open(context, c)),
         ],
@@ -250,7 +272,7 @@ class _Panel extends StatelessWidget {
               Expanded(child: Text(g.name, style: context.text.titleSmall)),
               Pressable(
                 onTap: () => _open(context, g),
-                child: Text('See all', style: context.text.labelSmall?.copyWith(color: p.primary)),
+                child: Text(context.tr('f.see_all'), style: context.text.labelSmall?.copyWith(color: p.primary)),
               ),
             ],
           ),
@@ -261,7 +283,7 @@ class _Panel extends StatelessWidget {
           const SizedBox(height: 40),
           Center(
             child: Text(
-              'Tap above to browse everything in ${root.name}.',
+              context.tr('f.tap_above_to_browse_everything_in', {'name': root.name}),
               textAlign: TextAlign.center,
               style: context.text.bodySmall,
             ),
@@ -335,17 +357,21 @@ class _ExploreSkeleton extends StatelessWidget {
         children: [
           SizedBox(
             width: 96,
-            child: Column(
-              children: List.generate(
-                6,
-                (_) => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 10),
-                  child: Column(
-                    children: [
-                      Skeleton(width: 44, height: 44, radius: 14),
-                      SizedBox(height: 6),
-                      Skeleton(width: 50, height: 9),
-                    ],
+            // Decorative placeholder: never let it overflow a short viewport.
+            child: SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              child: Column(
+                children: List.generate(
+                  6,
+                  (_) => const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 10),
+                    child: Column(
+                      children: [
+                        Skeleton(width: 44, height: 44, radius: 14),
+                        SizedBox(height: 6),
+                        Skeleton(width: 50, height: 9),
+                      ],
+                    ),
                   ),
                 ),
               ),

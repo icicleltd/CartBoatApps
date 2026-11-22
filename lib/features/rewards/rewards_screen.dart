@@ -18,6 +18,7 @@ import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/toast.dart';
 import '../../state/auth_controller.dart';
 import '../../state/engagement_providers.dart';
+import '../../core/l10n/strings.dart';
 
 /// Points balance, referral code, Facebook proof submissions and the ledger.
 class RewardsScreen extends ConsumerWidget {
@@ -38,21 +39,21 @@ class RewardsScreen extends ConsumerWidget {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
-            tooltip: 'Back',
+            tooltip: context.tr('f.back'),
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
             onTap: () => context.popOrHome(),
           ),
         ),
-        title: const Text('Rewards'),
+        title: Text(context.tr('f.rewards')),
       ),
       body: !signedIn
           ? EmptyState(
               icon: PhosphorIconsDuotone.handCoins,
-              title: 'Earn points on every order',
-              message: 'Sign in to see your points, share your referral code and redeem rewards at checkout.',
-              actionLabel: 'Sign in',
+              title: context.tr('f.earn_points_on_every_order'),
+              message: context.tr('f.sign_in_to_see_your_points'),
+              actionLabel: context.tr('f.sign_in'),
               onAction: () => context.push(Paths.login),
             )
           : ref
@@ -107,11 +108,7 @@ class _BalanceCard extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [BrandColors.tide600, BrandColors.tide900],
-        ),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: kTealBannerColors),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,7 +117,10 @@ class _BalanceCard extends StatelessWidget {
             children: [
               const AppIcon(PhosphorIconsFill.lightning, color: BrandColors.seafoam, size: 18),
               const SizedBox(width: 6),
-              Text('Your points', style: context.text.labelLarge?.copyWith(color: Colors.white70)),
+              Text(
+                context.tr('f.your_points'),
+                style: context.text.labelLarge?.copyWith(color: Colors.white.withValues(alpha: kBannerSecondaryAlpha)),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -132,26 +132,29 @@ class _BalanceCard extends StatelessWidget {
             ),
           ),
           Text(
-            'Worth ${money(account.balanceValueBdt)} at checkout',
-            style: context.text.bodyMedium?.copyWith(color: Colors.white70),
+            context.tr('f.worth_at_checkout', {'balanceValueBdt': money(account.balanceValueBdt)}),
+            style: context.text.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: kBannerSecondaryAlpha)),
           ),
           if (s.loyaltyEnabled) ...[
             const SizedBox(height: 14),
             Text(
-              'Earn 1 point for every ${money(s.takaPerPoint)} you spend · 1 point = ${money(s.pointValueBdt)} · '
-              'use up to ${s.maxRedeemPercent.toStringAsFixed(0)}% of an order',
-              style: context.text.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.8)),
+              context.tr('f.earn_1_point_for_every_you', {
+                'takaPerPoint': money(s.takaPerPoint),
+                'pointValueBdt': money(s.pointValueBdt),
+                'maxRedeemPercent': s.maxRedeemPercent.toStringAsFixed(0),
+              }),
+              style: context.text.bodySmall?.copyWith(color: Colors.white.withValues(alpha: kBannerSecondaryAlpha)),
             ),
             const SizedBox(height: 4),
             Text(
-              'Points arrive once your items are delivered.',
-              style: context.text.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.65)),
+              context.tr('f.points_arrive_once_your_items_are'),
+              style: context.text.bodySmall?.copyWith(color: Colors.white.withValues(alpha: kBannerSecondaryAlpha)),
             ),
           ] else ...[
             const SizedBox(height: 14),
             Text(
-              'Earning and redeeming points is paused right now.',
-              style: context.text.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.8)),
+              context.tr('f.earning_and_redeeming_points_is_paused'),
+              style: context.text.bodySmall?.copyWith(color: Colors.white.withValues(alpha: kBannerSecondaryAlpha)),
             ),
           ],
         ],
@@ -180,13 +183,15 @@ class _ReferralCard extends ConsumerWidget {
             children: [
               AppIcon(PhosphorIconsBold.usersThree, color: p.primary, size: 20),
               const SizedBox(width: 8),
-              Text('Refer a friend', style: context.text.titleMedium),
+              Text(context.tr('f.refer_a_friend'), style: context.text.titleMedium),
             ],
           ),
           const SizedBox(height: 6),
           Text(
-            'You get ${s.referrerBonusPoints} points and your friend gets ${s.refereeBonusPoints} '
-            'after their first delivered order.',
+            context.tr('f.you_get_points_and_your_friend', {
+              'referrerBonusPoints': s.referrerBonusPoints,
+              'refereeBonusPoints': s.refereeBonusPoints,
+            }),
             style: context.text.bodyMedium,
           ),
           const SizedBox(height: 14),
@@ -206,10 +211,10 @@ class _ReferralCard extends ConsumerWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Copy code',
+                  tooltip: context.tr('f.copy_code'),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: account.referralCode));
-                    AppToast.success(context, 'Code copied');
+                    AppToast.success(context, context.tr('f.code_copied'));
                   },
                   icon: Icon(Icons.copy_rounded, color: p.primary, size: 20),
                 ),
@@ -218,24 +223,24 @@ class _ReferralCard extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           SecondaryButton(
-            label: 'Copy invite message',
+            label: context.tr('f.copy_invite_message'),
             height: 46,
             icon: PhosphorIconsBold.paperPlaneTilt,
             onPressed: () {
               Clipboard.setData(ClipboardData(text: _invite));
-              AppToast.success(context, 'Invite copied. Paste it in any chat!');
+              AppToast.success(context, context.tr('f.invite_copied_paste_it_in_any'));
             },
           ),
           const SizedBox(height: 14),
           referrals.when(
             skipLoadingOnReload: true,
             data: (list) => list.isEmpty
-                ? Text('Nobody has joined with your code yet.', style: context.text.bodySmall)
+                ? Text(context.tr('f.nobody_has_joined_with_your_code'), style: context.text.bodySmall)
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${list.length} friend${list.length == 1 ? '' : 's'} joined',
+                        context.tr('f.friend_joined', {'length': list.length, 's': list.length == 1 ? '' : 's'}),
                         style: context.text.labelLarge,
                       ),
                       const SizedBox(height: 6),
@@ -246,7 +251,7 @@ class _ReferralCard extends ConsumerWidget {
                             children: [
                               Expanded(child: Text(r.name, style: context.text.bodyMedium)),
                               Pill(
-                                r.rewarded ? 'Rewarded' : 'Waiting for 1st order',
+                                r.rewarded ? context.tr('f.rewarded') : context.tr('f.waiting_for_1st_order'),
                                 dense: true,
                                 color: r.rewarded ? p.success : p.warning,
                                 background: r.rewarded ? p.successSoft : p.warningSoft,
@@ -257,8 +262,10 @@ class _ReferralCard extends ConsumerWidget {
                     ],
                   ),
             loading: () => const Shimmer(child: Skeleton(height: 40, radius: 12)),
-            error: (e, _) =>
-                InlineError(onRetry: () => ref.invalidate(referralsProvider), message: 'Couldn\'t load referrals'),
+            error: (e, _) => InlineError(
+              onRetry: () => ref.invalidate(referralsProvider),
+              message: context.tr('f.couldn_t_load_referrals'),
+            ),
           ),
         ],
       ),
@@ -282,23 +289,22 @@ class _FacebookCard extends ConsumerWidget {
             children: [
               AppIcon(PhosphorIconsBold.sparkle, color: p.primary, size: 20),
               const SizedBox(width: 8),
-              Text('Facebook rewards', style: context.text.titleMedium),
+              Text(context.tr('f.facebook_rewards'), style: context.text.titleMedium),
             ],
           ),
           const SizedBox(height: 6),
           Text(
-            'Like, comment on or share our Facebook post, then send us the link. '
-            'Every approved proof earns ${settings.facebookPoints} points.',
+            context.tr('f.like_comment_on_or_share_our', {'facebookPoints': settings.facebookPoints}),
             style: context.text.bodyMedium,
           ),
           if (settings.facebookPageUrl != null) ...[
             const SizedBox(height: 10),
             Pressable(
-              semanticLabel: 'Copy Facebook page link',
+              semanticLabel: context.tr('f.copy_facebook_page_link'),
               minTapTarget: kMinTapTarget,
               onTap: () {
                 Clipboard.setData(ClipboardData(text: settings.facebookPageUrl!));
-                AppToast.success(context, 'Page link copied. Open it in Facebook!');
+                AppToast.success(context, context.tr('f.page_link_copied_open_it_in'));
               },
               child: Row(
                 children: [
@@ -319,7 +325,7 @@ class _FacebookCard extends ConsumerWidget {
           ],
           const SizedBox(height: 14),
           PrimaryButton(
-            label: 'Submit a proof',
+            label: context.tr('f.submit_a_proof'),
             height: 48,
             icon: PhosphorIconsBold.plus,
             onPressed: () => _openSheet(context, ref),
@@ -338,7 +344,7 @@ class _FacebookCard extends ConsumerWidget {
             loading: () => const SizedBox.shrink(),
             error: (e, _) => InlineError(
               onRetry: () => ref.invalidate(facebookProofsProvider),
-              message: 'Couldn\'t load your proofs',
+              message: context.tr('f.couldn_t_load_your_proofs'),
             ),
           ),
         ],
@@ -378,7 +384,7 @@ class _ProofRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(titleCase(proof.kind), style: context.text.titleSmall),
+                Text(context.trValue(proof.kind), style: context.text.titleSmall),
                 Text(
                   proof.status == 'rejected' && proof.note != null ? proof.note! : proof.postUrl,
                   maxLines: 1,
@@ -420,11 +426,11 @@ class _ProofSheetState extends ConsumerState<_ProofSheet> {
   String? _validate(String raw) {
     final uri = Uri.tryParse(raw.trim());
     if (uri == null || !uri.hasScheme || !(uri.scheme == 'https' || uri.scheme == 'http')) {
-      return 'Paste the full link, starting with https://';
+      return context.tr('val.fbPaste');
     }
     final host = uri.host.toLowerCase();
     if (!_hosts.any((h) => host == h || host.endsWith('.$h'))) {
-      return 'That doesn\'t look like a Facebook link';
+      return context.tr('val.fbInvalid');
     }
     return null;
   }
@@ -443,7 +449,7 @@ class _ProofSheetState extends ConsumerState<_ProofSheet> {
       await ref.read(loyaltyRepositoryProvider).submitProof(kind: _kind, postUrl: _url.text.trim());
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      AppToast.success(context, 'Thanks! We\'ll review it soon.');
+      AppToast.success(context, context.tr('f.thanks_we_ll_review_it_soon'));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -463,19 +469,16 @@ class _ProofSheetState extends ConsumerState<_ProofSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Submit a Facebook proof', style: context.text.titleLarge),
+            Text(context.tr('f.submit_a_facebook_proof'), style: context.text.titleLarge),
             const SizedBox(height: 4),
-            Text(
-              'Paste the link to your like, comment or share. One pending proof per type.',
-              style: context.text.bodySmall,
-            ),
+            Text(context.tr('f.paste_the_link_to_your_like'), style: context.text.bodySmall),
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,
               children: [
                 for (final k in const ['like', 'comment', 'share'])
                   ChoiceChip(
-                    label: Text(titleCase(k)),
+                    label: Text(context.trValue(k)),
                     selected: _kind == k,
                     onSelected: (_) => setState(() => _kind = k),
                   ),
@@ -486,14 +489,17 @@ class _ProofSheetState extends ConsumerState<_ProofSheet> {
               controller: _url,
               keyboardType: TextInputType.url,
               autocorrect: false,
-              decoration: const InputDecoration(labelText: 'Facebook link', hintText: 'https://facebook.com/…'),
+              decoration: InputDecoration(
+                labelText: context.tr('f.facebook_link'),
+                hintText: context.tr('f.https_facebook_com'),
+              ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(_error!, style: context.text.bodySmall?.copyWith(color: p.danger)),
             ],
             const SizedBox(height: 16),
-            PrimaryButton(label: 'Send for review', loading: _busy, onPressed: _submit),
+            PrimaryButton(label: context.tr('f.send_for_review'), loading: _busy, onPressed: _submit),
           ],
         ),
       ),
@@ -549,15 +555,12 @@ class _LedgerCardState extends ConsumerState<_LedgerCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Points history', style: context.text.titleMedium),
+          Text(context.tr('f.points_history'), style: context.text.titleMedium),
           const SizedBox(height: 8),
           if (all.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                'No activity yet. Your first points show up after a delivery.',
-                style: context.text.bodyMedium,
-              ),
+              child: Text(context.tr('f.no_activity_yet_your_first_points'), style: context.text.bodyMedium),
             )
           else
             for (final e in all)
@@ -585,7 +588,10 @@ class _LedgerCardState extends ConsumerState<_LedgerCard> {
                         children: [
                           Text(_title(e), style: context.text.titleSmall),
                           Text(
-                            [if (e.createdAt != null) shortDate(e.createdAt!), 'Balance ${e.balanceAfter}'].join(' · '),
+                            [
+                              if (e.createdAt != null) shortDate(e.createdAt!),
+                              context.tr('rewards.balanceAfter', {'n': e.balanceAfter}),
+                            ].join(' · '),
                             style: context.text.bodySmall,
                           ),
                         ],
@@ -602,7 +608,7 @@ class _LedgerCardState extends ConsumerState<_LedgerCard> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: SecondaryButton(
-                label: _loading ? 'Loading…' : 'Show more',
+                label: _loading ? context.tr('f.loading') : context.tr('f.show_more'),
                 height: 46,
                 onPressed: _loading ? null : _loadMore,
               ),
@@ -613,10 +619,10 @@ class _LedgerCardState extends ConsumerState<_LedgerCard> {
   }
 
   String _title(LedgerEntry e) => switch (e.type) {
-    'earn' => 'Points earned',
-    'redeem' => 'Used at checkout',
-    'bonus' => 'Bonus',
-    'reversal' => 'Points returned',
-    _ => e.note ?? 'Adjustment',
+    'earn' => context.tr('rewards.earned'),
+    'redeem' => context.tr('rewards.redeemed'),
+    'bonus' => context.tr('rewards.bonus'),
+    'reversal' => context.tr('rewards.reversed'),
+    _ => e.note ?? context.tr('rewards.adjustment'),
   };
 }

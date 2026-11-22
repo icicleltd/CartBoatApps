@@ -1,18 +1,11 @@
 import '../../core/utils/json.dart';
 
 class AppUser {
-  const AppUser({
-    required this.id,
-    required this.name,
-    this.email,
-    this.phone,
-    this.role,
-    this.avatar,
-    this.shopName,
-  });
+  const AppUser({required this.id, required this.name, this.email, this.phone, this.role, this.avatar, this.shopName});
 
   final String id;
   final String name;
+
   /// Null for phone-only accounts. Never show a placeholder address.
   final String? email;
   final String? phone;

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/pressable.dart';
+import '../../core/l10n/strings.dart';
 
 /// Read-only star row (supports half stars for averages).
 class StarRow extends StatelessWidget {
@@ -50,7 +51,7 @@ class StarPicker extends StatelessWidget {
         for (var i = 1; i <= 5; i++)
           Pressable(
             scale: 0.85,
-            semanticLabel: '$i out of 5 stars',
+            semanticLabel: context.tr('f.out_of_5_stars', {'i': i}),
             selected: i <= value,
             minTapTarget: kMinTapTarget,
             onTap: () {

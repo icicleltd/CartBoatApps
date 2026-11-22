@@ -16,11 +16,8 @@ class TrackItem {
   final int quantity;
   final String? image;
 
-  factory TrackItem.fromJson(Json j) => TrackItem(
-    name: str(j['name'], 'Item'),
-    quantity: intOf(j['quantity'], 1),
-    image: usableImageUrl(j['image']),
-  );
+  factory TrackItem.fromJson(Json j) =>
+      TrackItem(name: str(j['name'], 'Item'), quantity: intOf(j['quantity'], 1), image: usableImageUrl(j['image']));
 }
 
 /// One seller's package inside a tracked order.

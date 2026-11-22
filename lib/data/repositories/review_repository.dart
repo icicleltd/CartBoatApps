@@ -19,11 +19,13 @@ class ReviewRepository {
   ReviewRepository(this._api);
   final ApiClient _api;
 
-  Future<ReviewPage> forProduct(String productId, {int page = 1, int limit = 10, ReviewSort sort = ReviewSort.recent}) async {
-    final res = await _api.get(
-      '/reviews/product/$productId',
-      query: {'page': page, 'limit': limit, 'sort': sort.api},
-    );
+  Future<ReviewPage> forProduct(
+    String productId, {
+    int page = 1,
+    int limit = 10,
+    ReviewSort sort = ReviewSort.recent,
+  }) async {
+    final res = await _api.get('/reviews/product/$productId', query: {'page': page, 'limit': limit, 'sort': sort.api});
     final pagination = asJson(res['pagination']);
     return ReviewPage(
       reviews: asJsonList(res['data']).map(Review.fromJson).toList(),

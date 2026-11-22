@@ -15,6 +15,7 @@ import '../../../shared/widgets/pressable.dart';
 import '../../../shared/widgets/product_card.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../state/catalog_providers.dart';
+import '../../../core/l10n/strings.dart';
 
 /// Horizontal strip of top-level categories.
 class CategoryStrip extends ConsumerWidget {
@@ -23,8 +24,10 @@ class CategoryStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final menu = ref.watch(categoryMenuProvider);
+    // 64dp avatar + gap + two label lines: the label height grows with the text scale.
+    final scale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.2);
     return SizedBox(
-      height: 104,
+      height: 76 + 28 * scale,
       child: menu.when(
         skipLoadingOnRefresh: true,
         data: (roots) => ListView.separated(
@@ -41,7 +44,7 @@ class CategoryStrip extends ConsumerWidget {
                 query: ProductQuery(categorySlug: c.slug),
               ),
               child: SizedBox(
-                width: 70,
+                width: 70 * scale.clamp(1.0, 1.3),
                 child: Column(
                   children: [
                     CategoryAvatar(name: c.name, slug: c.slug, image: c.image, size: 64, radius: 22),
@@ -115,7 +118,7 @@ class ProductRailSection extends ConsumerWidget {
                 title: title,
                 subtitle: subtitle,
                 leading: leading,
-                action: trailing == null ? 'See all' : null,
+                action: trailing == null ? context.tr('f.see_all') : null,
                 onAction: () => ProductListRoute.open(context, title: title, query: query),
               ),
             ),
@@ -249,8 +252,8 @@ class PreOwnedBanner extends StatelessWidget {
         scale: 0.98,
         onTap: () => ProductListRoute.open(
           context,
-          title: 'Pre-owned picks',
-          subtitle: 'Expertly checked, second-life products',
+          title: context.tr('f.pre_owned_picks'),
+          subtitle: context.tr('f.expertly_checked_second_life_products'),
           query: const ProductQuery(condition: ProductCondition.preOwned),
         ),
         child: Container(
@@ -263,16 +266,16 @@ class PreOwnedBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Pill(
-                      'SUSTAINABLE STYLE',
+                      context.tr('f.sustainable_style'),
                       color: context.palette.primary,
                       background: context.palette.surface,
                       dense: true,
                     ),
                     const SizedBox(height: 10),
-                    Text('Pre-owned picks', style: context.text.headlineSmall),
+                    Text(context.tr('f.pre_owned_picks'), style: context.text.headlineSmall),
                     const SizedBox(height: 4),
                     Text(
-                      'Great products that deserve a second life, at prices that feel just right.',
+                      context.tr('f.great_products_that_deserve_a_second'),
                       style: context.text.bodySmall?.copyWith(color: context.palette.inkSoft),
                     ),
                   ],

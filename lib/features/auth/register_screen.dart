@@ -75,7 +75,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final p = context.palette;
     return AuthScaffold(
       title: context.tr('register.title'),
-      subtitle: "Use your phone number or email. We'll send a code to confirm it's you.",
+      subtitle: context.tr('f.use_your_phone_number_or_email'),
       closeIcon: PhosphorIconsBold.arrowLeft,
       onClose: () => context.canPop() ? context.pop() : context.go(Paths.home),
       children: [
@@ -86,15 +86,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               children: [
                 AuthField(
                   controller: _name,
-                  label: 'Full name',
+                  label: context.tr('f.full_name'),
                   icon: PhosphorIconsRegular.user,
                   autofill: const [AutofillHints.name],
                   capitalization: TextCapitalization.words,
-                  validator: (v) => (v == null || v.trim().length < 2) ? 'Tell us your name' : null,
+                  validator: (v) => (v == null || v.trim().length < 2) ? context.tr('val.nameTell') : null,
                 ),
                 AuthField(
                   controller: _identifier,
-                  label: 'Phone number or email',
+                  label: context.tr('f.phone_number_or_email'),
                   icon: PhosphorIconsRegular.phone,
                   keyboard: TextInputType.emailAddress,
                   autofill: const [AutofillHints.telephoneNumber, AutofillHints.email],
@@ -102,7 +102,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
                 AuthField(
                   controller: _password,
-                  label: 'Password',
+                  label: context.tr('f.password'),
                   icon: PhosphorIconsRegular.lockSimple,
                   password: true,
                   autofill: const [AutofillHints.newPassword],
@@ -115,14 +115,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   const SizedBox(height: 14),
                   AuthField(
                     controller: _referral,
-                    label: 'Referral code (optional)',
+                    label: context.tr('f.referral_code_optional'),
                     icon: PhosphorIconsRegular.tag,
                     capitalization: TextCapitalization.characters,
                     action: TextInputAction.done,
                     validator: (v) =>
                         (v == null || v.trim().isEmpty || RegExp(r'^[A-Za-z0-9]{6,12}$').hasMatch(v.trim()))
                         ? null
-                        : 'Codes are 6-12 letters or numbers',
+                        : context.tr('val.codeFormat'),
                   ),
                 ],
               ],
@@ -130,7 +130,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
         ),
         Pressable(
-          semanticLabel: 'I agree to the Terms and Privacy Policy',
+          semanticLabel: context.tr('f.i_agree_to_the_terms_and'),
           selected: _agreed,
           minTapTarget: kMinTapTarget,
           onTap: () => setState(() {

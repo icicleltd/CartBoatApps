@@ -101,6 +101,25 @@ class OrderRepository {
     final list = raw is List ? asJsonList(raw) : asJsonList(pick(asJson(raw), ['notifications', 'items', 'docs']));
     return list.map(AppNotification.fromJson).toList();
   }
+
+  /// How many notifications are unread (drives the bell badge).
+  Future<int> unreadNotificationCount() async {
+    final res = await _api.get('/notifications/unread-count');
+    final data = res['data'];
+    if (data is Map) return intOf(pick(asJson(data), ['unreadCount', 'count', 'total']), 0);
+    return intOf(data, 0);
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    await _api.patch('/notifications/${Uri.encodeComponent(id)}/read');
+  }
+
+  /// The server accepts at most 100 ids per call.
+  Future<void> markNotificationsRead(List<String> ids) async {
+    for (var i = 0; i < ids.length; i += 100) {
+      await _api.patch('/notifications/read-multiple', body: {'notificationIds': ids.skip(i).take(100).toList()});
+    }
+  }
 }
 
 final orderRepositoryProvider = Provider((ref) => OrderRepository(ref.watch(apiClientProvider)));

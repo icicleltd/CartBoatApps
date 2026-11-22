@@ -43,7 +43,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       final user = await ref.read(authControllerProvider.notifier).login(_identifier.text, _password.text);
       if (!mounted) return;
-      AppToast.success(context, user == null ? 'Signed in' : 'Welcome back, ${user.firstName}!');
+      AppToast.success(
+        context,
+        user == null ? context.tr('login.signedIn') : context.tr('login.welcome', {'name': user.firstName}),
+      );
       _close();
     } catch (e) {
       if (!mounted) return;
@@ -66,7 +69,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       setState(() => _loading = false);
       AppToast.show(
         context,
-        message: 'Your account isn\'t verified yet. We sent you a new code.',
+        message: context.tr('login.unverified'),
         icon: PhosphorIconsFill.warningCircle,
         tone: ToastTone.neutral,
       );
@@ -107,13 +110,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   autofill: const [AutofillHints.password],
                   action: TextInputAction.done,
                   onSubmitted: (_) => _submit(),
-                  validator: (v) => (v == null || v.isEmpty) ? 'Password is required' : null,
+                  validator: (v) => (v == null || v.isEmpty) ? context.tr('login.passwordRequired') : null,
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Pressable(
+            minTapTarget: kMinTapTarget,
+            onTap: () => context.push(Paths.forgotPassword, extra: _identifier.text.trim()),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(context.tr('forgot.link'), style: context.text.labelLarge?.copyWith(color: p.primary)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
         PrimaryButton(label: context.tr('login.button'), loading: _loading, onPressed: _submit),
         const SizedBox(height: 22),
         Wrap(
@@ -142,8 +156,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Have something to sell?', style: context.text.titleSmall),
-                      Text('Open your shop on CartBoat', style: context.text.bodySmall),
+                      Text(context.tr('login.sellTitle'), style: context.text.titleSmall),
+                      Text(context.tr('login.sellBody'), style: context.text.bodySmall),
                     ],
                   ),
                 ),

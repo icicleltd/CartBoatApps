@@ -107,14 +107,25 @@ Seller and admin endpoints belong to the web dashboard and are intentionally not
 
 ## Languages
 
-`lib/core/l10n/strings.dart` holds the English and Bangla text of the most visible screens (onboarding, sign-in, cart, checkout, orders, account). Use `context.tr('some.key')`; anything not in the table, or missing a translation, falls back to English. `test/strings_test.dart` fails if an entry has an empty or non-Bangla translation. The language picker is in Account → Preferences. The bundled font (Plus Jakarta Sans) is Latin-only, so Bangla text and the ৳ sign use the device's own Bengali font (`kFontFallback` in `lib/core/theme/app_theme.dart`).
+Every screen is available in English and বাংলা. The text lives in three tables merged into `kAllStrings`: `lib/core/l10n/strings.dart` (core), `strings_more.dart` (hand-written: accessibility labels, password recovery, notifications, validation messages, relative time) and `strings_features.dart` (one `f.*` entry per screen string). Use `context.tr('some.key', {'name': value})`; `{name}` placeholders let word order differ. English that sits in data tables (promo banners, order stages, payment options, sort names, raw API values such as `PAID`) is translated at render time with `context.trText(...)` / `context.trValue(...)`. A missing translation falls back to English.
+
+Guards: `test/strings_test.dart` (every key unique, non-empty English and Bangla, Bangla text really Bangla, placeholders consistent, every `context.tr('key')` used in `lib/` exists, data tables have Bangla) and `test/l10n_lint_test.dart` (fails on a literal English `Text('…')` or `label:`/`hint:`/`tooltip:`/`title:` argument in `lib/features`; proper nouns go in `test/l10n_allowlist.dart`). Known gaps: dates and month names, server-supplied text (product names, order notes, API error messages) and the dynamic variant attribute names are shown as the server sends them. The language picker is in Account → Preferences. The bundled font (Plus Jakarta Sans) is Latin-only, so Bangla text and the ৳ sign use the device's own Bengali font (`kFontFallback` in `lib/core/theme/app_theme.dart`).
 
 ## Accessibility and tests
 
-- Every tappable goes through `Pressable`, which exposes button semantics, a label and the selected state to screen readers. `CircleIconButton` requires a `tooltip` (its screen-reader label), and small controls grow their touch area to 44 dp.
-- Colour tokens are checked by `test/contrast_test.dart` (text 4.5:1, input borders 3:1, in light and dark).
-- `test/text_scale_test.dart` renders the main screens at 1.5x and 2x text on a 360x640 phone and fails on any overflow.
+- Custom tap targets (cards, chips, tiles) use `Pressable`, which exposes button semantics, a label and the selected state and grows the touch area to 48 dp. Material controls (`IconButton`, `ChoiceChip`, `Switch`, form fields) bring their own semantics; every icon-only button has a tooltip. Not everything goes through `Pressable`, and nothing audits this automatically.
+- Toasts are live regions and are announced to screen readers. The OTP field is a real text field with a spoken label (`test/otp_semantics_test.dart`).
+- Colour tokens and every gradient that carries text (promo banners, coral/teal banners, category heroes, chat timestamps) are checked by `test/contrast_test.dart`: text 4.5:1 on **both** gradient stops, input borders 3:1, light and dark.
+- `test/text_scale_test.dart` renders Home, Explore and the other main screens at 1.3x, 1.5x and 2x text on a 360x640 phone and fails on any overflow. The test font is wider than the shipped one, so a pass is conservative.
+- The app content is capped at 720 dp wide on tablets/web (`AppFrame`, `ContentWidth`).
 - `flutter analyze` and `flutter test` must both be clean.
+
+**Tested:** token refresh (single flight, session-expired once, outage keeps the session), payment verification polling and its dialog states, sign-up/forgot-password/seller OTP flows with a fake repository, strings and l10n lint, contrast, text scale, order/review/tracking models, router redirects, error log.
+**Not tested automatically:** the SSLCommerz WebView itself, Socket.IO realtime, push/background behaviour, image loading, real screen-reader behaviour on devices (TalkBack/VoiceOver), and the Bangla glyph rendering on real devices. Check these by hand before a release.
+
+**Diagnostics.** `FlutterError.onError` and `PlatformDispatcher.onError` write to a local ring buffer (`lib/core/diagnostics/error_log.dart`, last 30 entries, kept in `shared_preferences`). Nothing is sent over the network; add a crash-reporting SDK later if you want remote reports.
+
+**Release guard check.** The Gradle build refuses to build a release without `key.properties`. To check nobody removed that guard (does not build anything): `dart run tool/check_release.dart`. It is also covered by `test/release_guard_test.dart`.
 
 ## Project structure
 

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Smallest comfortable touch target (Material / WCAG 2.5.8 guidance).
-const double kMinTapTarget = 44;
+/// Smallest comfortable touch target (Android's 48dp guideline; WCAG 2.5.8 asks for 24).
+const double kMinTapTarget = 48;
 
 /// Gives any widget a soft, springy press: it sinks slightly on touch and
 /// settles back on release. Cheaper than ink ripples and reads as "physical".

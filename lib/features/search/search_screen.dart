@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
+import '../../core/l10n/strings.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
@@ -50,7 +51,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     ProductListRoute.open(
       context,
       title: '"$term"',
-      subtitle: 'Search results',
+      subtitle: context.tr('f.search_results'),
       query: ProductQuery(search: term),
     );
   }
@@ -67,7 +68,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: Row(
                 children: [
                   CircleIconButton(
-                    tooltip: 'Back',
+                    tooltip: context.tr('f.back'),
                     icon: PhosphorIconsBold.arrowLeft,
                     size: 44,
                     iconSize: 18,
@@ -89,7 +90,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           onChanged: (v) => setState(() => _term = v),
                           style: context.text.bodyLarge?.copyWith(color: p.ink),
                           decoration: InputDecoration(
-                            hintText: 'Search products, brands, categories',
+                            hintText: context.tr('f.search_products_brands_categories'),
                             contentPadding: const EdgeInsets.symmetric(vertical: 15),
                             prefixIcon: AppIcon(PhosphorIconsRegular.magnifyingGlass, color: p.muted, size: 21),
                             suffixIcon: AnimatedSwitcher(
@@ -99,6 +100,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   ? const SizedBox.shrink()
                                   : IconButton(
                                       key: const ValueKey('clear'),
+                                      tooltip: context.tr('a11y.clearSearch'),
                                       icon: AppIcon(PhosphorIconsFill.xCircle, color: p.muted, size: 20),
                                       onPressed: () {
                                         _controller.clear();
@@ -179,10 +181,10 @@ class _Discover extends ConsumerWidget {
         if (recent.isNotEmpty) ...[
           Row(
             children: [
-              Expanded(child: Text('Recent searches', style: context.text.titleMedium)),
+              Expanded(child: Text(context.tr('f.recent_searches'), style: context.text.titleMedium)),
               TextButton(
                 onPressed: () => ref.read(recentSearchesProvider.notifier).clear(),
-                child: const Text('Clear'),
+                child: Text(context.tr('f.clear')),
               ),
             ],
           ),
@@ -208,7 +210,7 @@ class _Discover extends ConsumerWidget {
                         const SizedBox(width: 6),
                         Text(r, style: context.text.labelMedium),
                         Pressable(
-                          semanticLabel: 'Remove $r from recent searches',
+                          semanticLabel: context.tr('f.remove_from_recent_searches', {'r': r}),
                           minTapTarget: kMinTapTarget,
                           onTap: () => ref.read(recentSearchesProvider.notifier).remove(r),
                           child: Padding(
@@ -224,7 +226,7 @@ class _Discover extends ConsumerWidget {
           ),
           const SizedBox(height: 26),
         ],
-        Text('Quick picks', style: context.text.titleMedium),
+        Text(context.tr('f.quick_picks'), style: context.text.titleMedium),
         const SizedBox(height: 12),
         GridView.count(
           crossAxisCount: 2,
@@ -255,7 +257,7 @@ class _Discover extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 26),
-        Text('Popular categories', style: context.text.titleMedium),
+        Text(context.tr('f.popular_categories'), style: context.text.titleMedium),
         const SizedBox(height: 12),
         cats.when(
           data: (list) {
@@ -347,7 +349,7 @@ class _Suggestions extends ConsumerWidget {
       children: [
         row(
           icon: PhosphorIconsBold.magnifyingGlass,
-          text: 'Search for "$term"',
+          text: context.tr('f.search_for', {'term': term}),
           accent: true,
           onTap: () => onSearch(term),
         ),
@@ -367,8 +369,8 @@ class _Suggestions extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Text(
                     async.hasError
-                        ? 'Suggestions are unavailable right now.'
-                        : 'No quick matches. Press search to look everywhere.',
+                        ? context.tr('f.suggestions_are_unavailable_right_now')
+                        : context.tr('f.no_quick_matches_press_search_to'),
                     style: context.text.bodySmall,
                     textAlign: TextAlign.center,
                   ),
@@ -378,7 +380,10 @@ class _Suggestions extends ConsumerWidget {
                   children: [
                     if (data.categories.isNotEmpty) ...[
                       const SizedBox(height: 14),
-                      Text('CATEGORIES', style: context.text.labelSmall?.copyWith(color: p.muted, letterSpacing: 1)),
+                      Text(
+                        context.tr('f.categories_2'),
+                        style: context.text.labelSmall?.copyWith(color: p.muted, letterSpacing: 1),
+                      ),
                       for (final c in data.categories)
                         row(
                           icon: categoryIcon(c.slug),
@@ -392,7 +397,10 @@ class _Suggestions extends ConsumerWidget {
                     ],
                     if (data.products.isNotEmpty) ...[
                       const SizedBox(height: 14),
-                      Text('PRODUCTS', style: context.text.labelSmall?.copyWith(color: p.muted, letterSpacing: 1)),
+                      Text(
+                        context.tr('f.products'),
+                        style: context.text.labelSmall?.copyWith(color: p.muted, letterSpacing: 1),
+                      ),
                       for (final s in data.products)
                         row(
                           icon: PhosphorIconsRegular.bag,
@@ -405,7 +413,10 @@ class _Suggestions extends ConsumerWidget {
                     ],
                     if (data.sellers.isNotEmpty) ...[
                       const SizedBox(height: 14),
-                      Text('SHOPS', style: context.text.labelSmall?.copyWith(color: p.muted, letterSpacing: 1)),
+                      Text(
+                        context.tr('f.shops'),
+                        style: context.text.labelSmall?.copyWith(color: p.muted, letterSpacing: 1),
+                      ),
                       for (final s in data.sellers)
                         row(icon: PhosphorIconsRegular.storefront, text: s.name, onTap: () => onSearch(s.name)),
                     ],

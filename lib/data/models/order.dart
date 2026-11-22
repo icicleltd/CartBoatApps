@@ -184,19 +184,21 @@ class Order {
     var lines = asJsonList(pick(j, ['items', 'orderItems', 'products'])).map(OrderLine.fromJson).toList();
     if (lines.isEmpty) {
       // `/orders/:id` nests the items inside each package.
-      lines = [
-        for (final sub in asJsonList(j['subOrders'])) ...asJsonList(sub['items']).map(OrderLine.fromJson),
-      ];
+      lines = [for (final sub in asJsonList(j['subOrders'])) ...asJsonList(sub['items']).map(OrderLine.fromJson)];
     }
     final totals = asJson(j['totals']);
     final payment = asJson(j['payment']);
-    final shipping = numOf(pick(totals, ['shippingTotal']) ?? pick(j, ['shippingCharge', 'shipping_charge', 'deliveryCharge']));
+    final shipping = numOf(
+      pick(totals, ['shippingTotal']) ?? pick(j, ['shippingCharge', 'shipping_charge', 'deliveryCharge']),
+    );
     final computedSubtotal = lines.fold<double>(0, (s, l) => s + l.price * l.quantity);
     final subtotal = numOf(
       pick(totals, ['subtotal']) ?? pick(j, ['subTotal', 'subtotal', 'itemsTotal']),
       computedSubtotal,
     );
-    final discount = numOf(pick(totals, ['discountTotal']) ?? pick(j, ['discountAmount', 'discount_amount', 'discount']));
+    final discount = numOf(
+      pick(totals, ['discountTotal']) ?? pick(j, ['discountAmount', 'discount_amount', 'discount']),
+    );
     final couponDiscount = numOf(pick(totals, ['couponDiscount']) ?? j['couponDiscount']);
     final pointsDiscount = numOf(pick(totals, ['pointsDiscount']) ?? j['pointsDiscount']);
     final total = numOf(

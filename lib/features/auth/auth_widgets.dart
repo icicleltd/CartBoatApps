@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
+import '../../core/l10n/strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/cartboat_logo.dart';
@@ -17,6 +18,7 @@ class AuthScaffold extends StatelessWidget {
     required this.children,
     this.onClose,
     this.closeIcon = PhosphorIconsBold.x,
+    this.closeTooltip,
     this.headerIcon,
   });
 
@@ -25,6 +27,9 @@ class AuthScaffold extends StatelessWidget {
   final List<Widget> children;
   final VoidCallback? onClose;
   final IconData closeIcon;
+
+  /// Spoken label of the close/back button; defaults to the localized "Close".
+  final String? closeTooltip;
   final IconData? headerIcon;
 
   @override
@@ -40,7 +45,7 @@ class AuthScaffold extends StatelessWidget {
               Row(
                 children: [
                   CircleIconButton(
-                    tooltip: 'Close',
+                    tooltip: closeTooltip ?? context.tr('a11y.close'),
                     icon: closeIcon,
                     size: 42,
                     iconSize: 18,
@@ -124,7 +129,13 @@ class _AuthFieldState extends State<AuthField> {
       padding: const EdgeInsets.only(bottom: 14),
       child: TextFormField(
         controller: widget.controller,
-        validator: widget.validator,
+        // validators are plain functions returning English; translate the message when it is shown
+        validator: widget.validator == null
+            ? null
+            : (v) {
+                final message = widget.validator!(v);
+                return message == null ? null : context.trText(message);
+              },
         keyboardType: widget.keyboard,
         obscureText: widget.password && _hidden,
         autofillHints: widget.autofill,
@@ -140,6 +151,7 @@ class _AuthFieldState extends State<AuthField> {
           prefixIcon: AppIcon(widget.icon, size: 20),
           suffixIcon: widget.password
               ? IconButton(
+                  tooltip: context.tr(_hidden ? 'a11y.showPassword' : 'a11y.hidePassword'),
                   onPressed: () => setState(() => _hidden = !_hidden),
                   icon: AnimatedSwitcher(
                     duration: Motion.fast,

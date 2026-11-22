@@ -148,13 +148,7 @@ class ChatThreadController extends ChangeNotifier {
   void _setStatus(String status) {
     final h = header;
     if (h == null) return;
-    header = ThreadSnapshot(
-      title: h.title,
-      subtitle: h.subtitle,
-      status: status,
-      image: h.image,
-      messages: const [],
-    );
+    header = ThreadSnapshot(title: h.title, subtitle: h.subtitle, status: status, image: h.image, messages: const []);
     _notify();
   }
 

@@ -16,6 +16,7 @@ import '../../shared/widgets/common.dart';
 import '../../state/auth_controller.dart';
 import '../../state/cart_controller.dart';
 import '../../state/engagement_providers.dart';
+import '../../core/l10n/strings.dart';
 
 /// What the buyer chose to apply. These are PREVIEW numbers: `POST /orders`
 /// re-checks the coupon and points and re-prices everything on the server.
@@ -86,7 +87,7 @@ class _CheckoutDiscountsState extends ConsumerState<CheckoutDiscounts> {
       if (!result.valid) {
         setState(() {
           _checking = false;
-          _error = result.message.isEmpty ? 'That coupon can\'t be used on this order' : result.message;
+          _error = result.message.isEmpty ? context.tr('val.couponCant') : result.message;
         });
         return;
       }
@@ -151,7 +152,7 @@ class _CheckoutDiscountsState extends ConsumerState<CheckoutDiscounts> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Coupon code', style: context.text.labelLarge),
+        Text(context.tr('f.coupon_code'), style: context.text.labelLarge),
         const SizedBox(height: 8),
         if (_appliedCode == null)
           Row(
@@ -168,7 +169,7 @@ class _CheckoutDiscountsState extends ConsumerState<CheckoutDiscounts> {
                     if (_error != null) setState(() => _error = null);
                   },
                   decoration: InputDecoration(
-                    hintText: 'Enter code',
+                    hintText: context.tr('f.enter_code'),
                     prefixIcon: const AppIcon(PhosphorIconsBold.percent, size: 18),
                     errorText: _error,
                     errorMaxLines: 2,
@@ -178,7 +179,12 @@ class _CheckoutDiscountsState extends ConsumerState<CheckoutDiscounts> {
               const SizedBox(width: 10),
               SizedBox(
                 width: 96,
-                child: PrimaryButton(label: 'Apply', height: 56, loading: _checking, onPressed: () => _apply(settings)),
+                child: PrimaryButton(
+                  label: context.tr('f.apply'),
+                  height: 56,
+                  loading: _checking,
+                  onPressed: () => _apply(settings),
+                ),
               ),
             ],
           )
@@ -199,35 +205,38 @@ class _CheckoutDiscountsState extends ConsumerState<CheckoutDiscounts> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(_appliedCode!, style: context.text.titleSmall),
-                      Text('You save ${money(_couponDiscount)}', style: context.text.bodySmall?.copyWith(color: p.success)),
+                      Text(
+                        context.tr('f.you_save', {'couponDiscount': money(_couponDiscount)}),
+                        style: context.text.bodySmall?.copyWith(color: p.success),
+                      ),
                     ],
                   ),
                 ),
-                TextButton(onPressed: () => _removeCoupon(settings), child: const Text('Remove')),
+                TextButton(onPressed: () => _removeCoupon(settings), child: Text(context.tr('f.remove'))),
               ],
             ),
           ),
         const SizedBox(height: 18),
         Divider(color: p.line, height: 1),
         const SizedBox(height: 14),
-        Text('Reward points', style: context.text.labelLarge),
+        Text(context.tr('f.reward_points'), style: context.text.labelLarge),
         const SizedBox(height: 8),
         if (!signedIn)
           Row(
             children: [
-              Expanded(child: Text('Sign in to pay with your points.', style: context.text.bodyMedium)),
-              TextButton(onPressed: () => context.push(Paths.login), child: const Text('Sign in')),
+              Expanded(child: Text(context.tr('f.sign_in_to_pay_with_your'), style: context.text.bodyMedium)),
+              TextButton(onPressed: () => context.push(Paths.login), child: Text(context.tr('f.sign_in'))),
             ],
           )
         else if (account == null)
-          Text('Checking your points…', style: context.text.bodySmall)
+          Text(context.tr('f.checking_your_points'), style: context.text.bodySmall)
         else if (!account.settings.loyaltyEnabled)
-          Text('Paying with points is paused right now.', style: context.text.bodyMedium)
+          Text(context.tr('f.paying_with_points_is_paused_right'), style: context.text.bodyMedium)
         else if (account.balance <= 0)
-          Text('You have no points yet. Earn them on delivered orders.', style: context.text.bodyMedium)
+          Text(context.tr('f.you_have_no_points_yet_earn'), style: context.text.bodyMedium)
         else if (maxPoints <= 0)
           Text(
-            'You have ${account.balance} points, but they can\'t be used on this order.',
+            context.tr('f.you_have_points_but_they_can', {'balance': account.balance}),
             style: context.text.bodyMedium,
           )
         else
@@ -238,12 +247,20 @@ class _CheckoutDiscountsState extends ConsumerState<CheckoutDiscounts> {
                 children: [
                   Expanded(
                     child: Text(
-                      'You have ${account.balance} points (${money(account.balanceValueBdt)})',
+                      context.tr('f.you_have_points', {
+                        'balance': account.balance,
+                        'balanceValueBdt': money(account.balanceValueBdt),
+                      }),
                       style: context.text.bodyMedium,
                     ),
                   ),
                   Text(
-                    _points == 0 ? 'Not using' : 'Using $_points · −${money(_points * account.settings.pointValueBdt)}',
+                    _points == 0
+                        ? context.tr('f.not_using')
+                        : context.tr('f.using', {
+                            'points': _points,
+                            'pointValueBdt': money(_points * account.settings.pointValueBdt),
+                          }),
                     style: context.text.labelMedium?.copyWith(color: _points == 0 ? p.muted : p.success),
                   ),
                 ],
@@ -268,10 +285,12 @@ class _CheckoutDiscountsState extends ConsumerState<CheckoutDiscounts> {
                             setState(() => _points = 0);
                             _emit(settings);
                           },
-                    child: const Text('Don\'t use'),
+                    child: Text(context.tr('f.don_t_use')),
                   ),
                   Text(
-                    'Up to ${account.settings.maxRedeemPercent.toStringAsFixed(0)}% of items',
+                    context.tr('f.up_to_of_items', {
+                      'maxRedeemPercent': account.settings.maxRedeemPercent.toStringAsFixed(0),
+                    }),
                     style: context.text.bodySmall,
                   ),
                   TextButton(
@@ -282,7 +301,7 @@ class _CheckoutDiscountsState extends ConsumerState<CheckoutDiscounts> {
                             setState(() => _points = maxPoints);
                             _emit(settings);
                           },
-                    child: const Text('Use max'),
+                    child: Text(context.tr('f.use_max')),
                   ),
                 ],
               ),

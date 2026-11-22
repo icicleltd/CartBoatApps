@@ -85,7 +85,7 @@ class _LegalPageScreenState extends State<LegalPageScreen> {
       appBar: AppBar(
         title: Text(context.tr(widget.kind.titleKey)),
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: context.tr('f.back'),
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.canPop() ? context.pop() : Navigator.of(context).maybePop(),
         ),
@@ -100,12 +100,12 @@ class _LegalPageScreenState extends State<LegalPageScreen> {
                     const Icon(Icons.wifi_off_rounded, size: 44),
                     const SizedBox(height: 14),
                     Text(
-                      'This page could not be loaded. Check your connection and try again.',
+                      context.tr('f.this_page_could_not_be_loaded'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 20),
-                    FilledButton(onPressed: _retry, child: const Text('Try again')),
+                    FilledButton(onPressed: _retry, child: Text(context.tr('f.try_again'))),
                   ],
                 ),
               ),

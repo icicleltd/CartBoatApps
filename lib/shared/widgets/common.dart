@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import 'cartboat_logo.dart';
 import 'pressable.dart';
+import '../../core/l10n/strings.dart';
 
 /// Small rounded label used for tags, conditions and statuses.
 class Pill extends StatelessWidget {
@@ -40,7 +41,7 @@ class Pill extends StatelessWidget {
           if (icon != null) ...[AppIcon(icon, size: dense ? 11 : 13, color: fg), const SizedBox(width: 4)],
           Flexible(
             child: Text(
-              label,
+              context.trText(label),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -198,7 +199,7 @@ class PrimaryButton extends StatelessWidget {
             }
           : null,
       scale: 0.97,
-      semanticLabel: loading ? '$label, loading' : label,
+      semanticLabel: loading ? context.tr('f.loading_2', {'label': label}) : label,
       child: AnimatedContainer(
         duration: Motion.medium,
         curve: Motion.standard,
@@ -307,7 +308,9 @@ class QuantityStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final h = compact ? 34.0 : 44.0;
+    // Both sizes are 44dp tall so the +/- buttons are real touch targets;
+    // `compact` only shrinks the glyphs and the counter.
+    const h = 44.0;
     Widget btn(IconData icon, String label, bool enabled, VoidCallback onTap) => Pressable(
       semanticLabel: label,
       minTapTarget: kMinTapTarget,
@@ -332,7 +335,7 @@ class QuantityStepper extends StatelessWidget {
         children: [
           btn(PhosphorIconsBold.minus, 'Decrease quantity', value > min, () => onChanged(value - 1)),
           Semantics(
-            label: 'Quantity',
+            label: context.tr('f.quantity'),
             value: '$value',
             excludeSemantics: true,
             child: SizedBox(
@@ -458,10 +461,10 @@ class ErrorState extends StatelessWidget {
       compact: compact,
       icon: e.isNetwork ? PhosphorIconsDuotone.wifiSlash : PhosphorIconsDuotone.warningCircle,
       title: e.isNetwork
-          ? 'No connection'
+          ? context.tr('f.no_connection')
           : (const {502, 503, 504}.contains(e.statusCode) ? 'Servers are busy' : 'Something went off course'),
       message: e.message,
-      actionLabel: onRetry == null ? null : 'Try again',
+      actionLabel: onRetry == null ? null : context.tr('f.try_again'),
       onAction: onRetry,
     );
   }
@@ -490,7 +493,7 @@ class InlineError extends StatelessWidget {
             AppIcon(PhosphorIconsDuotone.cloudWarning, color: p.muted),
             const SizedBox(width: 10),
             Expanded(child: Text(message, style: context.text.bodyMedium)),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
+            TextButton(onPressed: onRetry, child: Text(context.tr('f.retry'))),
           ],
         ),
       ),

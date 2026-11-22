@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -124,6 +125,17 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
     widget.onRegister(this);
     _c.forward();
     _timer = Timer(widget.duration, dismiss);
+    // Toasts are visual-only otherwise: tell TalkBack / VoiceOver. Errors interrupt
+    // (assertive), everything else waits for the current speech to finish.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        widget.message,
+        Directionality.of(context),
+        assertiveness: widget.tone == ToastTone.error ? Assertiveness.assertive : Assertiveness.polite,
+      );
+    });
   }
 
   void dismiss({bool immediate = false}) {
@@ -174,57 +186,61 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                 key: const ValueKey('toast'),
                 direction: DismissDirection.down,
                 onDismissed: (_) => dismiss(immediate: true),
-                child: Material(
-                  color: Colors.transparent,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-                    constraints: const BoxConstraints(minHeight: 54),
-                    decoration: BoxDecoration(
-                      color: inverse,
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.18),
-                          blurRadius: 24,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        if (widget.icon != null) ...[
-                          AppIcon(widget.icon, color: iconColor, size: 22),
-                          const SizedBox(width: 12),
-                        ],
-                        Expanded(
-                          child: Text(
-                            widget.message,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.labelMedium?.copyWith(color: onInverse, height: 1.35),
+                child: Semantics(
+                  liveRegion: true,
+                  container: true,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                      constraints: const BoxConstraints(minHeight: 54),
+                      decoration: BoxDecoration(
+                        color: inverse,
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.18),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
                           ),
-                        ),
-                        if (widget.actionLabel != null)
-                          Pressable(
-                            minTapTarget: kMinTapTarget,
-                            onTap: () {
-                              widget.onAction?.call();
-                              dismiss();
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              child: Text(
-                                widget.actionLabel!,
-                                style: context.text.labelMedium?.copyWith(
-                                  color: context.isDark ? BrandColors.tide700 : BrandColors.seafoam,
-                                  fontWeight: FontWeight.w800,
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          if (widget.icon != null) ...[
+                            AppIcon(widget.icon, color: iconColor, size: 22),
+                            const SizedBox(width: 12),
+                          ],
+                          Expanded(
+                            child: Text(
+                              widget.message,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.labelMedium?.copyWith(color: onInverse, height: 1.35),
+                            ),
+                          ),
+                          if (widget.actionLabel != null)
+                            Pressable(
+                              minTapTarget: kMinTapTarget,
+                              onTap: () {
+                                widget.onAction?.call();
+                                dismiss();
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                child: Text(
+                                  widget.actionLabel!,
+                                  style: context.text.labelMedium?.copyWith(
+                                    color: context.isDark ? BrandColors.tide700 : BrandColors.seafoam,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
-                            ),
-                          )
-                        else
-                          const SizedBox(width: 8),
-                      ],
+                            )
+                          else
+                            const SizedBox(width: 8),
+                        ],
+                      ),
                     ),
                   ),
                 ),

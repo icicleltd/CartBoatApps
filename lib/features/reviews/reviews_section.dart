@@ -17,6 +17,7 @@ import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/toast.dart';
 import '../../state/auth_controller.dart';
 import 'star_rating.dart';
+import '../../core/l10n/strings.dart';
 
 /// Rating summary + review list for a product page.
 class ReviewsSection extends ConsumerStatefulWidget {
@@ -33,6 +34,7 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
   ReviewSummary _summary = const ReviewSummary();
   bool _loading = true;
   bool _loadingMore = false;
+  final Set<String> _ownReviewIds = {};
   bool _hasNext = false;
   int _page = 1;
   Object? _error;
@@ -106,8 +108,23 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
         if (i >= 0) _reviews[i] = _reviews[i].copyWith(helpfulCount: count, iVoted: helpful);
       });
     } catch (e) {
-      if (mounted) AppToast.error(context, ApiException.from(e));
+      if (!mounted) return;
+      final err = ApiException.from(e);
+      if (err.message.toLowerCase().contains('own review')) {
+        // The name heuristic missed it: remember and hide the button from now on.
+        setState(() => _ownReviewIds.add(r.id));
+        return;
+      }
+      AppToast.error(context, err);
     }
+  }
+
+  /// A review is the signed-in user's own when the masked reviewer name matches
+  /// theirs (voting on it is refused by the server) or the server already refused.
+  bool _isOwn(Review r) {
+    final me = ref.read(currentUserProvider);
+    if (_ownReviewIds.contains(r.id)) return true;
+    return me != null && r.reviewerName == maskReviewerName(me.name);
   }
 
   void _write() {
@@ -126,11 +143,11 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Ratings & reviews', style: t.titleLarge)),
+            Expanded(child: Text(context.tr('f.ratings_reviews'), style: t.titleLarge)),
             TextButton.icon(
               onPressed: _write,
               icon: const AppIcon(PhosphorIconsBold.notePencil, size: 16),
-              label: const Text('Write a review'),
+              label: Text(context.tr('f.write_a_review')),
             ),
           ],
         ),
@@ -140,11 +157,11 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
         else if (_error != null)
           ErrorState(error: _error!, onRetry: _load, compact: true)
         else if (_summary.count == 0)
-          const EmptyState(
+          EmptyState(
             compact: true,
             icon: PhosphorIconsDuotone.sparkle,
-            title: 'No reviews yet',
-            message: 'Bought this? Rate it from My orders once it is delivered.',
+            title: context.tr('f.no_reviews_yet'),
+            message: context.tr('f.bought_this_rate_it_from_my'),
           )
         else ...[
           _SummaryCard(summary: _summary),
@@ -157,7 +174,7 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      label: Text(s.label),
+                      label: Text(context.trText(s.label)),
                       selected: _sort == s,
                       onSelected: (_) {
                         if (_sort == s) return;
@@ -170,12 +187,12 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
             ),
           ),
           const SizedBox(height: 10),
-          for (final r in _reviews) _ReviewCard(review: r, onHelpful: () => _toggleHelpful(r)),
+          for (final r in _reviews) _ReviewCard(review: r, canVote: !_isOwn(r), onHelpful: () => _toggleHelpful(r)),
           if (_hasNext)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: SecondaryButton(
-                label: _loadingMore ? 'Loading…' : 'Show more reviews',
+                label: _loadingMore ? context.tr('f.loading') : context.tr('f.show_more_reviews'),
                 height: 48,
                 onPressed: _loadingMore ? null : _more,
               ),
@@ -203,7 +220,7 @@ class _SummaryCard extends StatelessWidget {
               StarRow(summary.avg, size: 16),
               const SizedBox(height: 4),
               Text(
-                '${compactCount(summary.count)} review${summary.count == 1 ? '' : 's'}',
+                context.tr('f.review_2', {'count': compactCount(summary.count), 's': summary.count == 1 ? '' : 's'}),
                 style: context.text.bodySmall,
               ),
             ],
@@ -253,9 +270,12 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.review, required this.onHelpful});
+  const _ReviewCard({required this.review, required this.onHelpful, this.canVote = true});
   final Review review;
   final VoidCallback onHelpful;
+
+  /// False for the reader's own review (the server refuses self-votes).
+  final bool canVote;
 
   @override
   Widget build(BuildContext context) {
@@ -276,7 +296,7 @@ class _ReviewCard extends StatelessWidget {
             children: [
               StarRow(r.rating.toDouble(), size: 16),
               const Spacer(),
-              if (r.createdAt != null) Text(relativeTime(r.createdAt!), style: context.text.bodySmall),
+              if (r.createdAt != null) Text(context.ago(r.createdAt!), style: context.text.bodySmall),
             ],
           ),
           if (r.title != null) ...[const SizedBox(height: 8), Text(r.title!, style: context.text.titleSmall)],
@@ -302,32 +322,40 @@ class _ReviewCard extends StatelessWidget {
             children: [
               AppIcon(PhosphorIconsFill.sealCheck, size: 14, color: p.success),
               const SizedBox(width: 5),
-              Expanded(child: Text('${r.reviewerName} · Verified purchase', style: context.text.bodySmall)),
-              Pressable(
-                onTap: onHelpful,
-                semanticLabel: 'Mark this review helpful',
-                selected: r.iVoted,
-                minTapTarget: kMinTapTarget,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: r.iVoted ? p.primarySoft : Colors.transparent,
-                    borderRadius: BorderRadius.circular(Radii.pill),
-                    border: Border.all(color: r.iVoted ? p.primary : p.line),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.thumb_up_alt_outlined, size: 14, color: r.iVoted ? p.primary : p.muted),
-                      const SizedBox(width: 5),
-                      Text(
-                        r.helpfulCount > 0 ? 'Helpful · ${r.helpfulCount}' : 'Helpful',
-                        style: context.text.labelSmall?.copyWith(color: r.iVoted ? p.primary : p.muted),
-                      ),
-                    ],
-                  ),
+              Expanded(
+                child: Text(
+                  context.tr('f.verified_purchase', {'reviewerName': r.reviewerName}),
+                  style: context.text.bodySmall,
                 ),
               ),
+              if (canVote)
+                Pressable(
+                  onTap: onHelpful,
+                  semanticLabel: context.tr('f.mark_this_review_helpful'),
+                  selected: r.iVoted,
+                  minTapTarget: kMinTapTarget,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: r.iVoted ? p.primarySoft : Colors.transparent,
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                      border: Border.all(color: r.iVoted ? p.primary : p.line),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.thumb_up_alt_outlined, size: 14, color: r.iVoted ? p.primary : p.muted),
+                        const SizedBox(width: 5),
+                        Text(
+                          r.helpfulCount > 0
+                              ? context.tr('f.helpful', {'helpfulCount': r.helpfulCount})
+                              : context.tr('f.helpful_2'),
+                          style: context.text.labelSmall?.copyWith(color: r.iVoted ? p.primary : p.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
           if (r.sellerReply != null) ...[
@@ -343,7 +371,10 @@ class _ReviewCard extends StatelessWidget {
                     children: [
                       AppIcon(PhosphorIconsFill.storefront, size: 14, color: p.primary),
                       const SizedBox(width: 6),
-                      Text('Reply from the seller', style: context.text.labelMedium?.copyWith(color: p.primary)),
+                      Text(
+                        context.tr('f.reply_from_the_seller'),
+                        style: context.text.labelMedium?.copyWith(color: p.primary),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 4),

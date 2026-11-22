@@ -7,7 +7,6 @@ import 'package:cartboat/core/theme/app_icons.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/utils/formatters.dart';
 import '../../data/models/chat.dart';
 import '../../data/repositories/chat_repository.dart';
 import '../../shared/widgets/common.dart';
@@ -16,14 +15,15 @@ import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/toast.dart';
 import '../../state/auth_controller.dart';
 import '../../state/engagement_providers.dart';
+import '../../core/l10n/strings.dart';
 
 ({String label, Color fg, Color bg}) _statusStyle(BuildContext context, String status) {
   final p = context.palette;
   return switch (status) {
-    'resolved' => (label: 'Resolved', fg: p.success, bg: p.successSoft),
-    'closed' => (label: 'Closed', fg: p.muted, bg: p.surfaceAlt),
-    'pending' => (label: 'Replied', fg: p.primary, bg: p.primarySoft),
-    _ => (label: 'Open', fg: p.warning, bg: p.warningSoft),
+    'resolved' => (label: context.tr('f.resolved'), fg: p.success, bg: p.successSoft),
+    'closed' => (label: context.tr('f.closed'), fg: p.muted, bg: p.surfaceAlt),
+    'pending' => (label: context.tr('f.replied'), fg: p.primary, bg: p.primarySoft),
+    _ => (label: context.tr('f.open_2'), fg: p.warning, bg: p.warningSoft),
   };
 }
 
@@ -39,21 +39,21 @@ class SupportScreen extends ConsumerWidget {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
-            tooltip: 'Back',
+            tooltip: context.tr('f.back'),
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
             onTap: () => context.popOrHome(),
           ),
         ),
-        title: const Text('Help & support'),
+        title: Text(context.tr('f.help_support')),
       ),
       body: !signedIn
           ? EmptyState(
               icon: PhosphorIconsDuotone.headphones,
-              title: 'We\'re here to help',
-              message: 'Sign in to contact CartBoat support about an order, payment or your account.',
-              actionLabel: 'Sign in',
+              title: context.tr('f.we_re_here_to_help'),
+              message: context.tr('f.sign_in_to_contact_cartboat_support'),
+              actionLabel: context.tr('f.sign_in'),
               onAction: () => context.push(Paths.login),
             )
           : ref
@@ -71,10 +71,9 @@ class SupportScreen extends ConsumerWidget {
                                   height: c.maxHeight,
                                   child: EmptyState(
                                     icon: PhosphorIconsDuotone.headphones,
-                                    title: 'No requests yet',
-                                    message:
-                                        'Need a hand with an order, payment or your account? Start a conversation.',
-                                    actionLabel: 'New request',
+                                    title: context.tr('f.no_requests_yet'),
+                                    message: context.tr('f.need_a_hand_with_an_order'),
+                                    actionLabel: context.tr('f.new_request'),
                                     onAction: () => context.push(Paths.supportNew),
                                   ),
                                 ),
@@ -117,7 +116,7 @@ class SupportScreen extends ConsumerWidget {
                 border: Border(top: BorderSide(color: context.palette.line)),
               ),
               child: PrimaryButton(
-                label: 'New request',
+                label: context.tr('f.new_request'),
                 icon: PhosphorIconsBold.plus,
                 onPressed: () => context.push(Paths.supportNew),
               ),
@@ -163,7 +162,7 @@ class _TicketTile extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              [ticket.ticketNumber, titleCase(ticket.category)].where((e) => e.isNotEmpty).join(' · '),
+              [ticket.ticketNumber, context.trValue(ticket.category)].where((e) => e.isNotEmpty).join(' · '),
               style: context.text.labelSmall?.copyWith(color: p.muted),
             ),
             const SizedBox(height: 6),
@@ -179,7 +178,7 @@ class _TicketTile extends StatelessWidget {
                 ),
                 if (ticket.lastMessageAt != null) ...[
                   const SizedBox(width: 8),
-                  Text(relativeTime(ticket.lastMessageAt!), style: context.text.bodySmall),
+                  Text(context.ago(ticket.lastMessageAt!), style: context.text.bodySmall),
                 ],
                 if (unread)
                   Container(
@@ -249,7 +248,7 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
       ref.invalidate(ticketsProvider);
       ref.invalidate(unreadCountsProvider);
       if (!mounted) return;
-      AppToast.success(context, 'Request sent. We\'ll reply here.');
+      AppToast.success(context, context.tr('f.request_sent_we_ll_reply_here'));
       if (id.isEmpty) {
         context.pop();
       } else {
@@ -270,14 +269,14 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
-            tooltip: 'Back',
+            tooltip: context.tr('f.back'),
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
             onTap: () => context.popOrHome(),
           ),
         ),
-        title: const Text('New request'),
+        title: Text(context.tr('f.new_request')),
       ),
       body: Form(
         key: _form,
@@ -285,7 +284,7 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, MediaQuery.paddingOf(context).bottom + 24),
           children: [
-            Text('What do you need help with?', style: context.text.titleMedium),
+            Text(context.tr('f.what_do_you_need_help_with'), style: context.text.titleMedium),
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -293,7 +292,7 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
               children: [
                 for (final (value, label) in _categories)
                   ChoiceChip(
-                    label: Text(label),
+                    label: Text(context.trText(label)),
                     selected: _category == value,
                     onSelected: (_) => setState(() => _category = value),
                   ),
@@ -301,15 +300,19 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
             ),
             if (widget.orderNumber != null) ...[
               const SizedBox(height: 12),
-              Pill('Order ${widget.orderNumber}', icon: PhosphorIconsFill.package, color: p.primary),
+              Pill(
+                context.tr('f.order_4', {'orderNumber': widget.orderNumber}),
+                icon: PhosphorIconsFill.package,
+                color: p.primary,
+              ),
             ],
             const SizedBox(height: 18),
             TextFormField(
               controller: _subject,
               maxLength: 150,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Subject', counterText: ''),
-              validator: (v) => (v == null || v.trim().length < 3) ? 'Give it a short title' : null,
+              decoration: InputDecoration(labelText: context.tr('f.subject'), counterText: ''),
+              validator: (v) => (v == null || v.trim().length < 3) ? context.tr('val.subjectShort') : null,
             ),
             const SizedBox(height: 14),
             TextFormField(
@@ -318,11 +321,11 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
               maxLines: 8,
               maxLength: 2000,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Describe the problem', alignLabelWithHint: true),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Tell us what happened' : null,
+              decoration: InputDecoration(labelText: context.tr('f.describe_the_problem'), alignLabelWithHint: true),
+              validator: (v) => (v == null || v.trim().isEmpty) ? context.tr('val.tellWhat') : null,
             ),
             const SizedBox(height: 18),
-            PrimaryButton(label: 'Send request', loading: _busy, onPressed: _submit),
+            PrimaryButton(label: context.tr('f.send_request'), loading: _busy, onPressed: _submit),
           ],
         ),
       ),

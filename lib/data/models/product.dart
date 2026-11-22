@@ -2,6 +2,7 @@ import '../../core/utils/json.dart';
 
 /// `/public/products` returns `sellerId` as `{_id, name}`; other routes as a bare id.
 String _refId(Object? v) => v is Map ? str(v['_id'] ?? v['id']) : str(v);
+String? _refName(Object? v) => v is Map ? strOrNull(v['name']) : null;
 
 enum ProductCondition {
   brandNew('NEW', 'New'),
@@ -90,6 +91,7 @@ class ProductSummary {
     required this.condition,
     required this.tags,
     required this.sellerId,
+    this.sellerName,
     this.category,
     this.description,
   });
@@ -107,6 +109,9 @@ class ProductSummary {
   final ProductCondition condition;
   final List<String> tags;
   final String sellerId;
+
+  /// The SHOP's name (from `sellerId.name` when the API populates it).
+  final String? sellerName;
   final CategoryRef? category;
   final String? description;
 
@@ -135,6 +140,7 @@ class ProductSummary {
       condition: ProductCondition.fromApi(j['productType']),
       tags: strList(j['tags']),
       sellerId: _refId(j['sellerId']),
+      sellerName: _refName(j['sellerId']) ?? strOrNull(j['sellerName']),
       category: cat is Map ? CategoryRef.fromJson(asJson(cat)) : null,
       description: strOrNull(j['description']),
     );
@@ -154,6 +160,7 @@ class ProductSummary {
     'productType': condition.api,
     'tags': tags,
     'sellerId': sellerId,
+    if (sellerName != null) 'sellerName': sellerName,
     if (category != null) 'categoryId': category!.toJson(),
   };
 }
@@ -275,13 +282,14 @@ class ProductDetail {
 
   factory ProductDetail.fromJson(Json data) {
     final p = asJson(data['product']);
-    final createdBy = p['createdBy'];
+    final summary = ProductSummary.fromJson(p);
     return ProductDetail(
-      summary: ProductSummary.fromJson(p),
+      summary: summary,
       variants: asJsonList(data['variants']).map(ProductVariant.fromJson).where((v) => v.isActive).toList(),
       specification: strOrNull(p['specification']),
       sku: strOrNull(p['sku']),
-      sellerName: createdBy is Map ? strOrNull(createdBy['name']) : null,
+      // The shop, not the user who created the listing (`createdBy`).
+      sellerName: summary.sellerName,
     );
   }
 }

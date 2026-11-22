@@ -11,6 +11,7 @@ import '../../shared/widgets/common.dart';
 import '../../shared/widgets/toast.dart';
 import '../../state/auth_controller.dart';
 import '../../state/engagement_providers.dart';
+import '../../core/l10n/strings.dart';
 
 /// Starts a conversation with a shop: asks for a first message, creates the
 /// thread, then opens it. Guests are sent to sign in first.
@@ -23,9 +24,9 @@ abstract final class ChatLauncher {
   }) => _start(
     context,
     ref,
-    title: 'Ask the seller',
+    title: context.tr('f.ask_the_seller'),
     subtitle: productName,
-    hint: 'Hi, is this still available?',
+    hint: context.tr('f.hi_is_this_still_available'),
     create: (repo, message) => repo.startProductChat(variantId: variantId, message: message),
   );
 
@@ -38,9 +39,11 @@ abstract final class ChatLauncher {
   }) => _start(
     context,
     ref,
-    title: 'Message $shopName',
-    subtitle: orderNumber == null ? 'About your order' : 'About order $orderNumber',
-    hint: 'Hi, I have a question about my order…',
+    title: context.tr('f.message', {'shopName': shopName}),
+    subtitle: orderNumber == null
+        ? context.tr('f.about_your_order')
+        : context.tr('f.about_order', {'orderNumber': orderNumber}),
+    hint: context.tr('f.hi_i_have_a_question_about'),
     create: (repo, message) => repo.startOrderChat(subOrderId: subOrderId, message: message),
   );
 
@@ -119,7 +122,7 @@ class _ComposeSheetState extends State<_ComposeSheet> {
           ),
           const SizedBox(height: 12),
           PrimaryButton(
-            label: 'Send message',
+            label: context.tr('f.send_message'),
             loading: _busy,
             onPressed: _text.text.trim().isEmpty
                 ? null

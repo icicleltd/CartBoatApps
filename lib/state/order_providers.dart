@@ -110,3 +110,13 @@ final notificationsProvider = FutureProvider.autoDispose<List<AppNotification>>(
   ref.watch(currentUserProvider);
   return ref.watch(orderRepositoryProvider).notifications();
 });
+
+/// Unread notifications for the bell / account badges. 0 for guests and on errors.
+final unreadNotificationsProvider = FutureProvider.autoDispose<int>((ref) async {
+  if (ref.watch(currentUserProvider) == null) return 0;
+  try {
+    return await ref.watch(orderRepositoryProvider).unreadNotificationCount();
+  } catch (_) {
+    return 0;
+  }
+});

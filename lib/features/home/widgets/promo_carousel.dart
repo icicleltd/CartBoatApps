@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
+import '../../../core/l10n/strings.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/tokens.dart';
@@ -40,7 +41,7 @@ const promos = [
     body: 'Ultra-thin laptops for creators on the move.',
     cta: 'Shop laptops',
     icon: PhosphorIconsDuotone.laptop,
-    colors: [BrandColors.tide600, BrandColors.tide900],
+    colors: [BrandColors.tide700, BrandColors.tide900],
     listTitle: 'Laptops & Computers',
     query: ProductQuery(categorySlug: 'laptops-computers'),
   ),
@@ -50,8 +51,8 @@ const promos = [
     body: 'Fresh deals drop every 24 hours.',
     cta: 'Grab the deals',
     icon: PhosphorIconsDuotone.lightning,
-    colors: [Color(0xFFFF7A4D), Color(0xFFE2401C)],
-    accent: Color(0xFFFFE3D9),
+    colors: kCoralBannerColors,
+    accent: Color(0xFFFFF2ED),
     listTitle: 'Flash Sale',
     query: ProductQuery(tag: 'FLASH_SALE'),
   ),
@@ -72,7 +73,7 @@ const promos = [
     cta: 'See savings',
     icon: PhosphorIconsDuotone.sealPercent,
     colors: [Color(0xFF5B4BDB), Color(0xFF2E2483)],
-    accent: Color(0xFFD9D4FF),
+    accent: Color(0xFFF0EDFF),
     listTitle: 'On sale',
     query: ProductQuery(onlyDiscounted: true),
   ),
@@ -122,10 +123,13 @@ class _PromoCarouselState extends State<PromoCarousel> {
 
   @override
   Widget build(BuildContext context) {
+    // The card height follows the text scale (up to 1.4x; the banner copy is
+    // already display-size, so it is clamped there), otherwise big fonts overflow.
+    final scale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.4);
     return Column(
       children: [
         SizedBox(
-          height: 188,
+          height: 204 * scale,
           child: NotificationListener<ScrollNotification>(
             onNotification: (n) {
               if (n is ScrollStartNotification && n.dragDetails != null) _userDragging = true;
@@ -141,7 +145,11 @@ class _PromoCarouselState extends State<PromoCarousel> {
               padEnds: true,
               itemBuilder: (context, i) => ValueListenableBuilder<double>(
                 valueListenable: _page,
-                builder: (context, page, _) => _PromoCard(promo: promos[i], delta: i - page),
+                builder: (context, page, _) => MediaQuery.withClampedTextScaling(
+                  minScaleFactor: 1,
+                  maxScaleFactor: 1.4,
+                  child: _PromoCard(promo: promos[i], delta: i - page),
+                ),
               ),
             ),
           ),
@@ -170,7 +178,7 @@ class _PromoCard extends StatelessWidget {
         scale: 1 - d.abs() * 0.04,
         child: Pressable(
           scale: 0.98,
-          onTap: () => ProductListRoute.open(context, title: promo.listTitle, query: promo.query),
+          onTap: () => ProductListRoute.open(context, title: context.trText(promo.listTitle), query: promo.query),
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(28),
@@ -211,7 +219,7 @@ class _PromoCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          promo.eyebrow,
+                          context.trText(promo.eyebrow),
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
                             fontSize: 10.5,
@@ -222,8 +230,9 @@ class _PromoCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          promo.title,
+                          context.trText(promo.title),
                           maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontFamily: 'PlusJakartaSans',
                             fontSize: 22,
@@ -235,7 +244,7 @@ class _PromoCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          promo.body,
+                          context.trText(promo.body),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -243,7 +252,7 @@ class _PromoCard extends StatelessWidget {
                             fontSize: 12,
                             height: 1.35,
                             fontWeight: FontWeight.w500,
-                            color: Colors.white.withValues(alpha: 0.82),
+                            color: Colors.white.withValues(alpha: kBannerSecondaryAlpha),
                           ),
                         ),
                         const Spacer(),
@@ -256,13 +265,17 @@ class _PromoCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                promo.cta,
-                                style: TextStyle(
-                                  fontFamily: 'PlusJakartaSans',
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: promo.colors.last,
+                              Flexible(
+                                child: Text(
+                                  context.trText(promo.cta),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'PlusJakartaSans',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: promo.colors.last,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 6),

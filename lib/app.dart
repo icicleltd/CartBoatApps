@@ -7,6 +7,7 @@ import 'core/realtime/socket_service.dart';
 import 'core/router/app_router.dart';
 import 'core/router/routes.dart';
 import 'core/theme/app_theme.dart';
+import 'shared/widgets/content_width.dart';
 import 'shared/widgets/toast.dart';
 import 'state/auth_controller.dart';
 import 'state/preferences.dart';
@@ -40,7 +41,10 @@ class CartBoatApp extends ConsumerWidget {
       themeAnimationCurve: Curves.easeOutCubic,
       scrollBehavior: const CartBoatScrollBehavior(),
       routerConfig: router,
-      builder: (context, child) => StringsScope(strings: Strings(lang), child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => StringsScope(
+        strings: Strings(lang),
+        child: AppFrame(background: Theme.of(context).scaffoldBackgroundColor, child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

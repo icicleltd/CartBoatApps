@@ -88,6 +88,33 @@ const _tints = [
 
 Color categoryTint(String key) => _tints[key.codeUnits.fold(0, (a, b) => a + b) % _tints.length];
 
+/// WCAG contrast ratio between [fg] and [bg].
+double contrastRatio(Color fg, Color bg) {
+  final a = fg.computeLuminance();
+  final b = bg.computeLuminance();
+  final hi = a > b ? a : b;
+  final lo = a > b ? b : a;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// Darkens [c] towards ink just enough that white text on it reads at [minRatio]:1.
+/// Used for gradients that carry white copy (category hero cards).
+Color darkenForWhiteText(Color c, {double minRatio = 4.7}) {
+  for (var t = 0.0; t <= 1.0; t += 0.05) {
+    final candidate = Color.lerp(c, BrandColors.ink900, t)!;
+    if (contrastRatio(Colors.white, candidate) >= minRatio) return candidate;
+  }
+  return BrandColors.ink900;
+}
+
+/// The two gradient stops of a category hero card; both pass 4.5:1 with white text.
+(Color, Color) categoryHeroColors(String key) {
+  final tint = categoryTint(key);
+  final start = darkenForWhiteText(tint);
+  final end = darkenForWhiteText(Color.lerp(tint, BrandColors.ink900, 0.45)!);
+  return (start, end);
+}
+
 /// Round category avatar: the category photo when available, otherwise a
 /// tinted icon tile.
 class CategoryAvatar extends StatelessWidget {

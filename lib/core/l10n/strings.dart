@@ -1,5 +1,9 @@
 import 'package:flutter/widgets.dart';
 
+import '../utils/formatters.dart';
+import 'strings_features.dart';
+import 'strings_more.dart';
+
 /// Languages the app can show. English is the default and the fallback.
 enum AppLang {
   en('English'),
@@ -99,19 +103,59 @@ const Map<String, List<String>> kStrings = {
   'acct.signout': ['Sign out', 'সাইন আউট'],
 };
 
+/// Every table merged: the core table above, the hand-written additions and the
+/// per-feature table. Later maps win, but keys are unique across files
+/// (`test/strings_test.dart` checks).
+final Map<String, List<String>> kAllStrings = {...kStrings, ...kStringsMore, ...kStringsFeatures};
+
 /// Looks keys up for one language. Missing key/translation → English → the key.
 class Strings {
   const Strings(this.lang);
   final AppLang lang;
 
-  String t(String key) {
-    final entry = kStrings[key];
+  /// [args] fill `{name}` placeholders in the translated text, so word order can
+  /// differ between languages: `t('cart.items', {'n': 3})`.
+  String t(String key, [Map<String, Object?>? args]) {
+    final entry = kAllStrings[key];
     if (entry == null) return key;
     final value = entry.length > lang.index ? entry[lang.index] : '';
-    return value.isEmpty ? entry[0] : value;
+    final text = value.isEmpty ? entry[0] : value;
+    if (args == null || args.isEmpty) return text;
+    return text.replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) => '${args[m.group(1)] ?? ''}');
   }
 
   static const english = Strings(AppLang.en);
+
+  static Map<String, List<String>>? _byEnglish;
+
+  /// Translates an ENGLISH sentence that lives in a data table (promo banners,
+  /// status labels...) where a call to [t] with a key is not possible. Unknown
+  /// text comes back unchanged. Backed by the same tables as [t].
+  String text(String english) {
+    final index = _byEnglish ??= {for (final e in kAllStrings.values) e[0]: e};
+    final entry =
+        index[english] ??
+        (_byLower ??= {for (final e in kAllStrings.values) e[0].toLowerCase(): e})[english.toLowerCase()];
+    if (entry == null) return english;
+    final value = entry.length > lang.index ? entry[lang.index] : '';
+    return value.isEmpty ? english : value;
+  }
+
+  static Map<String, List<String>>? _byLower;
+
+  /// Translates a raw API enum value (`cash_on_delivery`, `PAID`, `CUSTOMER`):
+  /// title-cased, then looked up case-insensitively. Unknown values stay readable English.
+  String value(String raw) => text(titleCase(raw));
+
+  /// "Just now", "5m ago"... in the active language.
+  String ago(DateTime d) {
+    final diff = DateTime.now().difference(d.toLocal());
+    if (diff.inSeconds < 60) return t('time.justNow');
+    if (diff.inMinutes < 60) return t('time.minAgo', {'n': diff.inMinutes});
+    if (diff.inHours < 24) return t('time.hourAgo', {'n': diff.inHours});
+    if (diff.inDays < 7) return t('time.dayAgo', {'n': diff.inDays});
+    return shortDate(d);
+  }
 }
 
 /// Put near the root (see `CartBoatApp`); screens read it through `context.tr`.
@@ -129,5 +173,14 @@ class StringsScope extends InheritedWidget {
 extension TranslateX on BuildContext {
   /// The string for [key] in the user's language. Widgets built without a
   /// [StringsScope] (tests, previews) get English.
-  String tr(String key) => StringsScope.of(this).t(key);
+  String tr(String key, [Map<String, Object?>? args]) => StringsScope.of(this).t(key, args);
+
+  /// Translates English data-table text, see [Strings.text].
+  String trText(String english) => StringsScope.of(this).text(english);
+
+  /// Translates a raw API enum value, see [Strings.value].
+  String trValue(String raw) => StringsScope.of(this).value(raw);
+
+  /// Relative time ("5m ago") in the user's language.
+  String ago(DateTime d) => StringsScope.of(this).ago(d);
 }

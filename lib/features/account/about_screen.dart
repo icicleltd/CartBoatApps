@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:go_router/go_router.dart';
 import 'package:cartboat/core/router/routes.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
+import '../../core/l10n/strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/cartboat_logo.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/pressable.dart';
 
 /// Brand sheet: logo, palette and type — handy for the team and reviewers.
 class AboutScreen extends StatelessWidget {
@@ -28,14 +31,14 @@ class AboutScreen extends StatelessWidget {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
-            tooltip: 'Back',
+            tooltip: context.tr('f.back'),
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
             onTap: () => context.popOrHome(),
           ),
         ),
-        title: const Text('About CartBoat'),
+        title: Text(context.tr('f.about_cartboat')),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, 40),
@@ -47,7 +50,7 @@ class AboutScreen extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [BrandColors.tide600, BrandColors.tide900],
+                colors: kTealBannerColors,
               ),
             ),
             child: Column(
@@ -57,22 +60,21 @@ class AboutScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 const CartBoatWordmark(fontSize: 30, onDark: true),
                 const SizedBox(height: 6),
-                Text('Every shop. One cart.', style: context.text.bodyMedium?.copyWith(color: Colors.white70)),
+                Text(
+                  context.tr('f.every_shop_one_cart'),
+                  style: context.text.bodyMedium?.copyWith(
+                    color: Colors.white.withValues(alpha: kBannerSecondaryAlpha),
+                  ),
+                ),
               ],
             ),
           ),
           const SizedBox(height: 22),
-          Text(
-            'CartBoat brings independent shops together in one marketplace. Browse every seller, fill one cart, and we route each part of your order to the shop that sells it.',
-            style: context.text.bodyLarge,
-          ),
+          Text(context.tr('f.cartboat_brings_independent_shops_together_i'), style: context.text.bodyLarge),
           const SizedBox(height: 26),
-          Text('The mark', style: context.text.titleMedium),
+          Text(context.tr('f.the_mark'), style: context.text.titleMedium),
           const SizedBox(height: 8),
-          Text(
-            'A boat whose hull is a shopping basket, sailing under a price-tag sail. The tag\'s punch-hole doubles as a porthole.',
-            style: context.text.bodyMedium,
-          ),
+          Text(context.tr('f.a_boat_whose_hull_is_a'), style: context.text.bodyMedium),
           const SizedBox(height: 14),
           Row(
             children: [
@@ -84,7 +86,7 @@ class AboutScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 26),
-          Text('Palette', style: context.text.titleMedium),
+          Text(context.tr('f.palette'), style: context.text.titleMedium),
           const SizedBox(height: 12),
           GridView.count(
             crossAxisCount: 3,
@@ -122,7 +124,7 @@ class AboutScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 26),
-          Text('Typography', style: context.text.titleMedium),
+          Text(context.tr('f.typography'), style: context.text.titleMedium),
           const SizedBox(height: 10),
           SurfaceCard(
             child: Column(
@@ -130,10 +132,7 @@ class AboutScreen extends StatelessWidget {
               children: [
                 Text('Plus Jakarta Sans', style: context.text.headlineMedium),
                 const SizedBox(height: 4),
-                Text(
-                  'Geometric, warm and highly legible at small sizes. One family, five weights.',
-                  style: context.text.bodyMedium,
-                ),
+                Text(context.tr('f.geometric_warm_and_highly_legible_at'), style: context.text.bodyMedium),
                 const SizedBox(height: 12),
                 Text('Aa Bb Cc 0123456789', style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w400)),
                 Text('Aa Bb Cc 0123456789', style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
@@ -142,7 +141,29 @@ class AboutScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 26),
-          Center(child: Text('Version 1.0.0', style: context.text.bodySmall)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Pressable(
+                minTapTarget: kMinTapTarget,
+                onTap: () => context.push(Paths.legalPage('terms')),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Text(context.tr('legal.terms'), style: context.text.labelLarge?.copyWith(color: p.primary)),
+                ),
+              ),
+              Pressable(
+                minTapTarget: kMinTapTarget,
+                onTap: () => context.push(Paths.legalPage('privacy')),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Text(context.tr('legal.privacy'), style: context.text.labelLarge?.copyWith(color: p.primary)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Center(child: Text(context.tr('f.version_1_0_0'), style: context.text.bodySmall)),
         ].animate(interval: 40.ms).fadeIn(duration: 320.ms).slideY(begin: 0.05, curve: Motion.emphasized),
       ),
     );

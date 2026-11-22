@@ -74,7 +74,12 @@ class _VerifySignupScreenState extends ConsumerState<VerifySignupScreen> {
         try {
           final user = await ref.read(authControllerProvider.notifier).login(widget.challenge.identifier, password);
           if (!mounted) return;
-          AppToast.success(context, user == null ? 'Account verified' : 'Welcome to CartBoat, ${user.firstName}!');
+          AppToast.success(
+            context,
+            user == null
+                ? context.tr('f.account_verified')
+                : context.tr('f.welcome_to_cartboat', {'firstName': user.firstName}),
+          );
           context.go(Paths.home);
           return;
         } catch (_) {
@@ -82,7 +87,7 @@ class _VerifySignupScreenState extends ConsumerState<VerifySignupScreen> {
         }
       }
       if (!mounted) return;
-      AppToast.success(context, 'Account verified. Sign in to continue.');
+      AppToast.success(context, context.tr('f.account_verified_sign_in_to_continue'));
       context.go(Paths.login);
     } catch (e) {
       if (!mounted) return;
@@ -101,7 +106,7 @@ class _VerifySignupScreenState extends ConsumerState<VerifySignupScreen> {
       final next = await ref.read(authRepositoryProvider).resendSignup(widget.challenge.identifier);
       if (!mounted) return;
       _startCooldown(next.resendAfterSeconds);
-      AppToast.success(context, 'A new code is on its way');
+      AppToast.success(context, context.tr('f.a_new_code_is_on_its'));
     } catch (e) {
       if (mounted) AppToast.error(context, e);
     }
@@ -115,8 +120,8 @@ class _VerifySignupScreenState extends ConsumerState<VerifySignupScreen> {
     final secs = (_cooldown % 60).toString().padLeft(2, '0');
 
     return AuthScaffold(
-      title: c.viaSms ? 'Check your messages' : 'Check your inbox',
-      subtitle: 'Enter the 6-digit code we sent to ${c.identifier}.',
+      title: c.viaSms ? context.tr('f.check_your_messages') : context.tr('f.check_your_inbox'),
+      subtitle: context.tr('f.enter_the_6_digit_code_we', {'identifier': c.identifier}),
       headerIcon: c.viaSms ? PhosphorIconsDuotone.deviceMobile : PhosphorIconsDuotone.envelopeOpen,
       closeIcon: PhosphorIconsBold.arrowLeft,
       onClose: () => context.popOrHome(),
@@ -140,7 +145,10 @@ class _VerifySignupScreenState extends ConsumerState<VerifySignupScreen> {
         const SizedBox(height: 20),
         Center(
           child: _cooldown > 0
-              ? Text('Resend code in $mins:$secs', style: context.text.bodyMedium?.copyWith(color: p.muted))
+              ? Text(
+                  context.tr('f.resend_code_in', {'mins': mins, 'secs': secs}),
+                  style: context.text.bodyMedium?.copyWith(color: p.muted),
+                )
               : Pressable(
                   minTapTarget: kMinTapTarget,
                   onTap: _resend,

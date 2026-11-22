@@ -130,10 +130,7 @@ class _InquiryBackend implements ChatBackend {
 
   @override
   Future<ChatMessage> send(String body) async {
-    final res = await _api.post(
-      '/inquiry/$id/reply',
-      body: {'body': body.trim(), 'attachments': const <Object>[]},
-    );
+    final res = await _api.post('/inquiry/$id/reply', body: {'body': body.trim(), 'attachments': const <Object>[]});
     return ChatMessage.fromJson(asJson(asJson(res['data'])['message']), myRole: 'customer');
   }
 
@@ -168,7 +165,10 @@ class _TicketBackend implements ChatBackend {
 
   @override
   Future<ChatMessage> send(String body) async {
-    final res = await _api.post('/support/tickets/$id/messages', body: {'body': body.trim(), 'attachments': const <Object>[]});
+    final res = await _api.post(
+      '/support/tickets/$id/messages',
+      body: {'body': body.trim(), 'attachments': const <Object>[]},
+    );
     return ChatMessage.fromJson(asJson(asJson(res['data'])['message']));
   }
 

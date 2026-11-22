@@ -21,6 +21,7 @@ abstract final class Paths {
   static const becomeSeller = '/become-seller';
   static const verifyOtp = '/verify-otp';
   static const verifySignup = '/verify-signup';
+  static const forgotPassword = '/forgot-password';
   static const track = '/track';
   static const trackResult = '/track/result';
   static const orders = '/orders';

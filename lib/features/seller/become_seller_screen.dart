@@ -10,6 +10,7 @@ import '../../data/repositories/auth_repository.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/toast.dart';
 import '../auth/auth_widgets.dart';
+import '../../core/l10n/strings.dart';
 
 class BecomeSellerScreen extends ConsumerStatefulWidget {
   const BecomeSellerScreen({super.key});
@@ -93,8 +94,8 @@ class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
     );
 
     return AuthScaffold(
-      title: 'Open your shop',
-      subtitle: 'Sell to shoppers across CartBoat. Setup takes about two minutes.',
+      title: context.tr('f.open_your_shop'),
+      subtitle: context.tr('f.sell_to_shoppers_across_cartboat_setup'),
       headerIcon: PhosphorIconsDuotone.storefront,
       closeIcon: PhosphorIconsBold.arrowLeft,
       onClose: () => context.popOrHome(),
@@ -130,7 +131,7 @@ class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
           ),
         ),
         const SizedBox(height: 26),
-        Text('Shop details', style: context.text.titleMedium),
+        Text(context.tr('f.shop_details'), style: context.text.titleMedium),
         const SizedBox(height: 14),
         Form(
           key: _form,
@@ -139,15 +140,15 @@ class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
               children: [
                 AuthField(
                   controller: _name,
-                  label: 'Your name',
+                  label: context.tr('f.your_name'),
                   icon: PhosphorIconsRegular.user,
                   capitalization: TextCapitalization.words,
                   autofill: const [AutofillHints.name],
-                  validator: (v) => (v == null || v.trim().length < 2) ? 'Name is required' : null,
+                  validator: (v) => (v == null || v.trim().length < 2) ? context.tr('val.nameRequired') : null,
                 ),
                 AuthField(
                   controller: _email,
-                  label: 'Business email',
+                  label: context.tr('f.business_email'),
                   icon: PhosphorIconsRegular.envelopeSimple,
                   keyboard: TextInputType.emailAddress,
                   autofill: const [AutofillHints.email],
@@ -155,20 +156,20 @@ class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
                 ),
                 AuthField(
                   controller: _shop,
-                  label: 'Shop name',
+                  label: context.tr('f.shop_name'),
                   icon: PhosphorIconsRegular.storefront,
                   capitalization: TextCapitalization.words,
-                  validator: (v) => (v == null || v.trim().length < 2) ? 'Give your shop a name' : null,
+                  validator: (v) => (v == null || v.trim().length < 2) ? context.tr('val.shopName') : null,
                 ),
                 AuthField(
                   controller: _password,
-                  label: 'Password',
+                  label: context.tr('f.password'),
                   icon: PhosphorIconsRegular.lockSimple,
                   password: true,
                   autofill: const [AutofillHints.newPassword],
                   action: TextInputAction.done,
                   onChanged: (_) => setState(() {}),
-                  validator: (v) => (v == null || v.length < 8) ? 'Use at least 8 characters' : null,
+                  validator: (v) => (v == null || v.length < 8) ? context.tr('val.pwLength') : null,
                 ),
                 PasswordStrength(password: _password.text),
               ],
@@ -177,14 +178,14 @@ class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
         ),
         const SizedBox(height: 6),
         PrimaryButton(
-          label: 'Send verification code',
+          label: context.tr('f.send_verification_code'),
           icon: PhosphorIconsBold.paperPlaneTilt,
           loading: _loading,
           onPressed: _submit,
         ),
         const SizedBox(height: 14),
         Text(
-          'We\'ll email a 6-digit code to confirm it\'s you.',
+          context.tr('f.we_ll_email_a_6_digit'),
           textAlign: TextAlign.center,
           style: context.text.bodySmall?.copyWith(color: p.muted),
         ),

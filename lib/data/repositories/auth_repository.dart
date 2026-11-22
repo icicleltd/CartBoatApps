@@ -103,6 +103,18 @@ class AuthRepository {
     return _challenge(res, identifier);
   }
 
+  /// Password recovery step 1. The server answers the same way whether or not the
+  /// account exists, so this only tells us the code was *requested*.
+  Future<void> forgotPassword(String identifier) async {
+    await _api.post('/auth/forgot-password', body: {'identifier': identifier});
+  }
+
+  /// Password recovery step 2: the OTP plus the new password. Every device is
+  /// signed out by the server afterwards.
+  Future<void> resetPassword({required String identifier, required String code, required String newPassword}) async {
+    await _api.post('/auth/reset-password', body: {'identifier': identifier, 'code': code, 'newPassword': newPassword});
+  }
+
   Future<String> becomeSeller({
     required String name,
     required String email,
@@ -116,9 +128,13 @@ class AuthRepository {
     return str(res['message'], 'We sent a verification code to your email');
   }
 
+  /// Returns the shop's status after verification: `pending` (an admin still has
+  /// to approve it) or `approved` (it can sign in right away).
   Future<String> verifySellerOtp({required String email, required String otp}) async {
     final res = await _api.post('/auth/be-seller-otp', body: {'email': email, 'otp': otp});
-    return str(res['message'], 'Verified');
+    final data = res['data'];
+    final status = data is Map ? str(data['status']) : '';
+    return status.isEmpty ? 'pending' : status.toLowerCase();
   }
 
   Future<String> resendOtp(String email) async {

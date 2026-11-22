@@ -12,6 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/cartboat_logo.dart';
 import '../../state/auth_controller.dart';
 import '../../state/catalog_providers.dart';
+import '../../core/l10n/strings.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -121,7 +122,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
                         child: Transform.translate(
                           offset: Offset(0, 12 * (1 - _tagline.value)),
                           child: Text(
-                            'Every shop. One cart.',
+                            context.tr('f.every_shop_one_cart'),
                             style: TextStyle(
                               fontFamily: 'PlusJakartaSans',
                               color: Colors.white.withValues(alpha: 0.78),

@@ -1,4 +1,6 @@
 import 'package:cartboat/core/theme/app_colors.dart';
+import 'package:cartboat/features/home/widgets/promo_carousel.dart';
+import 'package:cartboat/shared/widgets/category_visuals.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -87,6 +89,95 @@ void main() {
         final tint = Color.alphaBlend(fg.withValues(alpha: 0.12), p.surface);
         expect(ratio(fg, tint), greaterThanOrEqualTo(4.5), reason: '${e.key}: ${fg.toARGB32().toRadixString(16)}');
       }
+    }
+  });
+
+  // ── gradients: text must pass against BOTH end stops (and the worst point is an end stop, because the
+  // colours are blended linearly and luminance is monotonic between two stops of one hue family).
+  group('gradients that carry text', () {
+    const white = Color(0xFFFFFFFF);
+    Color secondary(Color bg) => Color.alphaBlend(white.withValues(alpha: kBannerSecondaryAlpha), bg);
+
+    test('white and secondary white text >= 4.5:1 on every promo banner stop', () {
+      for (final promo in promos) {
+        for (final stop in promo.colors) {
+          final label = '${promo.listTitle} ${stop.toARGB32().toRadixString(16)}';
+          expect(ratio(white, stop), greaterThanOrEqualTo(4.5), reason: 'title on $label');
+          expect(ratio(secondary(stop), stop), greaterThanOrEqualTo(4.5), reason: 'body on $label');
+          expect(ratio(promo.accent, stop), greaterThanOrEqualTo(4.5), reason: 'eyebrow (accent) on $label');
+        }
+      }
+    });
+
+    test('coral (account banner, promo) and teal (rewards card, about) banners', () {
+      for (final colors in [kCoralBannerColors, kTealBannerColors]) {
+        for (final stop in colors) {
+          expect(ratio(white, stop), greaterThanOrEqualTo(4.5));
+          expect(ratio(secondary(stop), stop), greaterThanOrEqualTo(4.5));
+        }
+      }
+    });
+
+    test('category hero cards pass for every tint / slug', () {
+      for (final key in [for (var i = 0; i < 60; i++) 'category-$i', 'electronics', 'fashion', 'grocery', 'a', 'zz']) {
+        final (start, end) = categoryHeroColors(key);
+        for (final stop in [start, end]) {
+          expect(ratio(white, stop), greaterThanOrEqualTo(4.5), reason: 'hero $key');
+          expect(ratio(secondary(stop), stop), greaterThanOrEqualTo(4.5), reason: 'hero $key secondary');
+        }
+      }
+    });
+
+    test('chat bubble timestamps (0.9 alpha) >= 4.5:1 in light and dark, mine and theirs', () {
+      for (final p in [AppPalette.light, AppPalette.dark]) {
+        final mine = (p.onPrimary, p.primary);
+        final theirs = (p.ink, p.surface);
+        for (final (fg, bubble) in [mine, theirs]) {
+          final stamp = Color.alphaBlend(fg.withValues(alpha: 0.9), bubble);
+          expect(ratio(stamp, bubble), greaterThanOrEqualTo(4.5));
+        }
+      }
+    });
+  });
+
+  test('prints the gradient contrast table', () {
+    const white = Color(0xFFFFFFFF);
+    Color secondary(Color bg) => Color.alphaBlend(white.withValues(alpha: kBannerSecondaryAlpha), bg);
+    String hex(Color c) => c.toARGB32().toRadixString(16).substring(2).toUpperCase();
+    final rows = <(String, Color, Color)>[
+      for (final promo in promos)
+        for (final stop in promo.colors) ('promo "${promo.listTitle}"', white, stop),
+      for (final stop in kCoralBannerColors) ('coral banner (account) white', white, stop),
+      for (final stop in kCoralBannerColors) ('coral banner secondary', secondary(stop), stop),
+      for (final stop in kTealBannerColors) ('teal rewards card white', white, stop),
+      for (final stop in kTealBannerColors) ('teal rewards card secondary', secondary(stop), stop),
+    ];
+    for (final promo in promos) {
+      for (final stop in promo.colors) {
+        rows.add(('promo "${promo.listTitle}" eyebrow', promo.accent, stop));
+      }
+    }
+    for (final key in ['electronics', 'fashion', 'grocery', 'category-1', 'category-2', 'category-3']) {
+      final (a, b) = categoryHeroColors(key);
+      rows
+        ..add(('category hero "$key" start', white, a))
+        ..add(('category hero "$key" end', white, b));
+    }
+    for (final p in [AppPalette.light, AppPalette.dark]) {
+      final name = p == AppPalette.light ? 'light' : 'dark';
+      rows
+        ..add((
+          'chat timestamp, mine ($name)',
+          Color.alphaBlend(p.onPrimary.withValues(alpha: 0.9), p.primary),
+          p.primary,
+        ))
+        ..add(('chat timestamp, theirs ($name)', Color.alphaBlend(p.ink.withValues(alpha: 0.9), p.surface), p.surface));
+    }
+    // ignore: avoid_print
+    print('gradient pair'.padRight(40) + 'fg'.padLeft(9) + 'bg'.padLeft(9) + 'ratio'.padLeft(8));
+    for (final (name, fg, bg) in rows) {
+      // ignore: avoid_print
+      print(name.padRight(40) + hex(fg).padLeft(9) + hex(bg).padLeft(9) + ratio(fg, bg).toStringAsFixed(2).padLeft(8));
     }
   });
 

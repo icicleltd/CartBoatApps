@@ -21,6 +21,7 @@ import '../../shared/widgets/toast.dart';
 import '../../state/auth_controller.dart';
 import '../../state/engagement_providers.dart';
 import 'chat_thread_controller.dart';
+import '../../core/l10n/strings.dart';
 
 enum ChatKind { inquiry, support }
 
@@ -85,11 +86,11 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Close this request?'),
-        content: const Text('You can open a new request any time if you still need help.'),
+        title: Text(context.tr('f.close_this_request')),
+        content: Text(context.tr('f.you_can_open_a_new_request')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep open')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Close request')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.tr('f.keep_open'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(context.tr('f.close_request'))),
         ],
       ),
     );
@@ -97,7 +98,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     try {
       await ref.read(chatRepositoryProvider).closeTicket(widget.id);
       await _controller.retry();
-      if (mounted) AppToast.success(context, 'Request closed');
+      if (mounted) AppToast.success(context, context.tr('f.request_closed'));
     } catch (e) {
       if (mounted) AppToast.error(context, ApiException.from(e));
     }
@@ -116,7 +117,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             leadingWidth: 64,
             leading: Center(
               child: CircleIconButton(
-                tooltip: 'Back',
+                tooltip: context.tr('f.back'),
                 icon: PhosphorIconsBold.arrowLeft,
                 size: 40,
                 iconSize: 18,
@@ -138,13 +139,14 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        header?.title ?? (widget.kind == ChatKind.inquiry ? 'Chat' : 'Support'),
+                        header?.title ??
+                            context.tr(widget.kind == ChatKind.inquiry ? 'chat.titleChat' : 'chat.titleSupport'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.titleMedium,
                       ),
                       Text(
-                        c.otherTyping ? 'typing…' : (header?.subtitle ?? ''),
+                        c.otherTyping ? context.tr('f.typing') : (header?.subtitle ?? ''),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.bodySmall?.copyWith(color: c.otherTyping ? p.primary : p.muted),
@@ -159,7 +161,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 Padding(
                   padding: const EdgeInsets.only(right: 16),
                   child: Pill(
-                    'Live',
+                    context.tr('f.live'),
                     icon: PhosphorIconsFill.circle,
                     color: p.success,
                     background: p.successSoft,
@@ -169,7 +171,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               if (widget.kind == ChatKind.support && header != null && !c.closed)
                 PopupMenuButton<String>(
                   onSelected: (_) => _closeTicket(),
-                  itemBuilder: (_) => const [PopupMenuItem(value: 'close', child: Text('Close request'))],
+                  itemBuilder: (_) => [PopupMenuItem(value: 'close', child: Text(context.tr('f.close_request')))],
                 ),
             ],
           ),
@@ -214,11 +216,11 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     }
     if (c.error != null) return ErrorState(error: c.error!, onRetry: c.retry);
     if (c.messages.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         compact: true,
         icon: PhosphorIconsDuotone.envelopeOpen,
-        title: 'No messages yet',
-        message: 'Say hello below to get the conversation started.',
+        title: context.tr('f.no_messages_yet'),
+        message: context.tr('f.say_hello_below_to_get_the'),
       );
     }
     final msgs = c.messages;
@@ -312,7 +314,7 @@ class _Bubble extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 DateFormat('h:mm a').format(message.createdAt.toLocal()),
-                style: context.text.labelSmall?.copyWith(color: fg.withValues(alpha: 0.7), fontSize: 10),
+                style: context.text.labelSmall?.copyWith(color: fg.withValues(alpha: 0.9), fontSize: 11),
               ),
             ],
           ),
@@ -360,14 +362,14 @@ class _Composer extends StatelessWidget {
               keyboardType: TextInputType.multiline,
               onChanged: onChanged,
               style: context.text.bodyLarge?.copyWith(color: p.ink),
-              decoration: const InputDecoration(hintText: 'Write a message…', counterText: ''),
+              decoration: InputDecoration(hintText: context.tr('f.write_a_message'), counterText: ''),
             ),
           ),
           const SizedBox(width: 10),
           Pressable(
             onTap: sending ? null : onSend,
             scale: 0.9,
-            semanticLabel: sending ? 'Sending message' : 'Send message',
+            semanticLabel: sending ? context.tr('f.sending_message') : context.tr('f.send_message'),
             child: Container(
               width: 50,
               height: 50,
@@ -404,7 +406,10 @@ class _ClosedBanner extends StatelessWidget {
           AppIcon(PhosphorIconsFill.lockSimple, size: 16, color: p.muted),
           const SizedBox(width: 8),
           Expanded(
-            child: Text('This conversation is closed.', style: context.text.bodyMedium?.copyWith(color: p.muted)),
+            child: Text(
+              context.tr('f.this_conversation_is_closed'),
+              style: context.text.bodyMedium?.copyWith(color: p.muted),
+            ),
           ),
         ],
       ),

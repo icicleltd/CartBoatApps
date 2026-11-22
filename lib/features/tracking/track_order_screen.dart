@@ -9,6 +9,7 @@ import '../../data/repositories/tracking_repository.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/toast.dart';
 import '../auth/auth_widgets.dart';
+import '../../core/l10n/strings.dart';
 
 /// Guest-friendly lookup: order number + the phone used on the order.
 class TrackOrderScreen extends ConsumerStatefulWidget {
@@ -56,8 +57,8 @@ class _TrackOrderScreenState extends ConsumerState<TrackOrderScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      title: 'Track your order',
-      subtitle: 'Enter your order number and the phone number you used at checkout.',
+      title: context.tr('f.track_your_order'),
+      subtitle: context.tr('f.enter_your_order_number_and_the'),
       headerIcon: PhosphorIconsDuotone.truck,
       closeIcon: PhosphorIconsBold.arrowLeft,
       onClose: () => context.popOrHome(),
@@ -68,26 +69,31 @@ class _TrackOrderScreenState extends ConsumerState<TrackOrderScreen> {
             children: [
               AuthField(
                 controller: _number,
-                label: 'Order number',
+                label: context.tr('f.order_number'),
                 icon: PhosphorIconsRegular.tag,
                 capitalization: TextCapitalization.characters,
-                validator: (v) => (v == null || v.trim().length < 3) ? 'Enter your order number' : null,
+                validator: (v) => (v == null || v.trim().length < 3) ? context.tr('val.orderNumber') : null,
               ),
               AuthField(
                 controller: _phone,
-                label: 'Phone number',
+                label: context.tr('f.phone_number'),
                 icon: PhosphorIconsRegular.phone,
                 keyboard: TextInputType.phone,
                 autofill: const [AutofillHints.telephoneNumber],
                 action: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
-                validator: (v) => (v == null || v.trim().length < 8) ? 'Enter the phone number on the order' : null,
+                validator: (v) => (v == null || v.trim().length < 8) ? context.tr('val.orderPhone') : null,
               ),
             ],
           ),
         ),
         const SizedBox(height: 8),
-        PrimaryButton(label: 'Track order', icon: PhosphorIconsBold.magnifyingGlass, loading: _loading, onPressed: _submit),
+        PrimaryButton(
+          label: context.tr('f.track_order'),
+          icon: PhosphorIconsBold.magnifyingGlass,
+          loading: _loading,
+          onPressed: _submit,
+        ),
       ],
     );
   }

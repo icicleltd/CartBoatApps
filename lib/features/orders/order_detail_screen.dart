@@ -15,6 +15,7 @@ import '../../shared/widgets/skeleton.dart';
 import '../../state/order_providers.dart';
 import '../chat/chat_launcher.dart';
 import 'order_widgets.dart';
+import '../../core/l10n/strings.dart';
 
 class OrderDetailScreen extends ConsumerWidget {
   const OrderDetailScreen({super.key, required this.orderId});
@@ -29,14 +30,18 @@ class OrderDetailScreen extends ConsumerWidget {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
-            tooltip: 'Back',
+            tooltip: context.tr('f.back'),
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
             onTap: () => context.popOrHome(),
           ),
         ),
-        title: Text(async.value?.displayNumber == null ? 'Order' : 'Order ${async.value!.displayNumber}'),
+        title: Text(
+          async.value?.displayNumber == null
+              ? context.tr('f.order_2')
+              : context.tr('f.order_3', {'displayNumber': async.value!.displayNumber}),
+        ),
       ),
       body: async.when(
         // Pull down to re-check status, payment and courier updates.
@@ -61,7 +66,7 @@ class OrderDetailScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Status', style: context.text.bodySmall),
+                              Text(context.tr('f.status'), style: context.text.bodySmall),
                               const SizedBox(height: 4),
                               StatusPill(order.status),
                             ],
@@ -71,7 +76,7 @@ class OrderDetailScreen extends ConsumerWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text('Placed', style: context.text.bodySmall),
+                              Text(context.tr('f.placed'), style: context.text.bodySmall),
                               Text(shortDate(order.createdAt!), style: context.text.titleSmall),
                             ],
                           ),
@@ -87,7 +92,7 @@ class OrderDetailScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Items', style: context.text.titleMedium),
+                    Text(context.tr('f.items'), style: context.text.titleMedium),
                     const SizedBox(height: 10),
                     for (final line in order.lines)
                       Padding(
@@ -123,7 +128,8 @@ class OrderDetailScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                    if (order.lines.isEmpty) Text('Item details are not available.', style: context.text.bodySmall),
+                    if (order.lines.isEmpty)
+                      Text(context.tr('f.item_details_are_not_available'), style: context.text.bodySmall),
                   ],
                 ),
               ),
@@ -142,7 +148,7 @@ class OrderDetailScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Delivering to', style: context.text.bodySmall),
+                            Text(context.tr('f.delivering_to'), style: context.text.bodySmall),
                             if (order.customerName != null) Text(order.customerName!, style: context.text.titleSmall),
                             Text(order.address!, style: context.text.bodyMedium),
                             if (order.customerPhone != null) Text(order.customerPhone!, style: context.text.bodySmall),
@@ -156,25 +162,38 @@ class OrderDetailScreen extends ConsumerWidget {
               SurfaceCard(
                 child: Column(
                   children: [
-                    SummaryRow('Payment', PaymentMethodOption.labelOf(order.paymentMethod)),
-                    if (order.paymentStatus != null) SummaryRow('Payment status', titleCase(order.paymentStatus!)),
+                    SummaryRow(context.tr('f.payment'), PaymentMethodOption.labelOf(order.paymentMethod)),
+                    if (order.paymentStatus != null)
+                      SummaryRow(context.tr('f.payment_status'), context.trValue(order.paymentStatus!)),
                     Divider(color: p.line, height: 20),
-                    SummaryRow('Subtotal', money(order.subtotal)),
-                    SummaryRow('Delivery', money(order.shipping)),
+                    SummaryRow(context.tr('f.subtotal'), money(order.subtotal)),
+                    SummaryRow(context.tr('f.delivery_3'), money(order.shipping)),
                     if (order.discount > 0)
-                      SummaryRow('Discount', '−${money(order.discount)}', valueColor: context.palette.success),
+                      SummaryRow(
+                        context.tr('f.discount'),
+                        '−${money(order.discount)}',
+                        valueColor: context.palette.success,
+                      ),
                     if (order.couponDiscount > 0)
-                      SummaryRow('Coupon', '−${money(order.couponDiscount)}', valueColor: context.palette.success),
+                      SummaryRow(
+                        context.tr('f.coupon_2'),
+                        '−${money(order.couponDiscount)}',
+                        valueColor: context.palette.success,
+                      ),
                     if (order.pointsDiscount > 0)
-                      SummaryRow('Points used', '−${money(order.pointsDiscount)}', valueColor: context.palette.success),
+                      SummaryRow(
+                        context.tr('f.points_used'),
+                        '−${money(order.pointsDiscount)}',
+                        valueColor: context.palette.success,
+                      ),
                     const SizedBox(height: 4),
-                    SummaryRow('Total', money(order.total), emphasize: true),
+                    SummaryRow(context.tr('f.total'), money(order.total), emphasize: true),
                   ],
                 ),
               ),
               if (order.note != null) ...[
                 const SizedBox(height: 14),
-                SurfaceCard(child: Text('Note: ${order.note}', style: context.text.bodyMedium)),
+                SurfaceCard(child: Text(context.tr('f.note', {'note': order.note}), style: context.text.bodyMedium)),
               ],
             ].animate(interval: 50.ms).fadeIn(duration: 320.ms).slideY(begin: 0.06, curve: Motion.emphasized),
           ),
@@ -218,7 +237,7 @@ class _Timeline extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                returned ? 'This order was returned.' : 'This order was cancelled.',
+                returned ? context.tr('f.this_order_was_returned') : context.tr('f.this_order_was_cancelled'),
                 style: context.text.titleSmall?.copyWith(color: returned ? p.warning : p.danger),
               ),
             ),
@@ -266,7 +285,7 @@ class _Timeline extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  OrderStage.timeline[i].label,
+                  context.trText(OrderStage.timeline[i].label),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.text.labelSmall?.copyWith(
@@ -305,13 +324,9 @@ class _AwaitingPaymentCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Awaiting payment', style: context.text.titleSmall?.copyWith(color: p.warning)),
+                Text(context.tr('f.awaiting_payment'), style: context.text.titleSmall?.copyWith(color: p.warning)),
                 const SizedBox(height: 2),
-                Text(
-                  'We have not received your online payment for this order yet. If you already paid, '
-                  'it can take a few minutes to show up. Unpaid online orders are released automatically.',
-                  style: context.text.bodySmall,
-                ),
+                Text(context.tr('f.we_have_not_received_your_online'), style: context.text.bodySmall),
               ],
             ),
           ),
@@ -335,12 +350,12 @@ class _HelpCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Need something?', style: context.text.titleMedium),
+          Text(context.tr('f.need_something'), style: context.text.titleMedium),
           const SizedBox(height: 10),
           for (final pkg in chatable)
             _Action(
               icon: PhosphorIconsDuotone.envelopeOpen,
-              label: 'Message ${pkg.sellerName}',
+              label: context.tr('f.message_2', {'sellerName': pkg.sellerName}),
               onTap: () => ChatLauncher.orderChat(
                 context,
                 ref,
@@ -352,12 +367,12 @@ class _HelpCard extends ConsumerWidget {
           if (delivered)
             _Action(
               icon: PhosphorIconsDuotone.sparkle,
-              label: 'Rate this order',
+              label: context.tr('f.rate_this_order'),
               onTap: () => context.push(Paths.reviewPurchases),
             ),
           _Action(
             icon: PhosphorIconsDuotone.headphones,
-            label: 'Get help with this order',
+            label: context.tr('f.get_help_with_this_order'),
             onTap: () =>
                 context.push(Paths.supportNew, extra: {'orderNumber': order.displayNumber, 'orderId': order.id}),
             last: true,
@@ -366,7 +381,7 @@ class _HelpCard extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'Shop chat becomes available once the order is confirmed.',
+                context.tr('f.shop_chat_becomes_available_once_the'),
                 style: context.text.bodySmall?.copyWith(color: p.muted),
               ),
             ),

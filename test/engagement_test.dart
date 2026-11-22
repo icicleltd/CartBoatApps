@@ -38,8 +38,12 @@ class _FakeBackend implements ChatBackend {
   Future<void> markRead() async => reads++;
 }
 
-ChatMessage _msg(String id, {bool mine = false}) =>
-    ChatMessage(id: id, mine: mine, body: 'hi $id', createdAt: DateTime.utc(2026, 1, 1, 0, 0, int.parse(id.substring(1))));
+ChatMessage _msg(String id, {bool mine = false}) => ChatMessage(
+  id: id,
+  mine: mine,
+  body: 'hi $id',
+  createdAt: DateTime.utc(2026, 1, 1, 0, 0, int.parse(id.substring(1))),
+);
 
 void main() {
   group('models parse the backend payloads', () {
@@ -108,9 +112,34 @@ void main() {
     });
 
     test('chat messages: REST has isMine, socket payload derives it from the role', () {
-      expect(ChatMessage.fromJson({'_id': 'a', 'isMine': true, 'senderRole': 'seller', 'body': 'x', 'createdAt': '2026-01-01T00:00:00Z'}).mine, isTrue);
-      expect(ChatMessage.fromJson({'_id': 'b', 'senderRole': 'customer', 'body': 'x', 'createdAt': '2026-01-01T00:00:00Z'}).mine, isTrue);
-      expect(ChatMessage.fromJson({'_id': 'c', 'senderRole': 'seller', 'body': 'x', 'createdAt': '2026-01-01T00:00:00Z'}).mine, isFalse);
+      expect(
+        ChatMessage.fromJson({
+          '_id': 'a',
+          'isMine': true,
+          'senderRole': 'seller',
+          'body': 'x',
+          'createdAt': '2026-01-01T00:00:00Z',
+        }).mine,
+        isTrue,
+      );
+      expect(
+        ChatMessage.fromJson({
+          '_id': 'b',
+          'senderRole': 'customer',
+          'body': 'x',
+          'createdAt': '2026-01-01T00:00:00Z',
+        }).mine,
+        isTrue,
+      );
+      expect(
+        ChatMessage.fromJson({
+          '_id': 'c',
+          'senderRole': 'seller',
+          'body': 'x',
+          'createdAt': '2026-01-01T00:00:00Z',
+        }).mine,
+        isFalse,
+      );
     });
 
     test('inbox + ticket summaries', () {
@@ -125,7 +154,13 @@ void main() {
       });
       expect(i.unread, 2);
       expect(i.image, 'https://x.test/p.jpg');
-      final t = SupportTicket.fromJson({'_id': 't1', 'ticketNumber': 'SUP-1', 'subject': 'Help', 'status': 'pending', 'unread': 1});
+      final t = SupportTicket.fromJson({
+        '_id': 't1',
+        'ticketNumber': 'SUP-1',
+        'subject': 'Help',
+        'status': 'pending',
+        'unread': 1,
+      });
       expect(t.unread, 1);
       expect(t.isClosed, isFalse);
     });

@@ -129,26 +129,33 @@ bool _isAuthCall(String path) {
   return skip.any(path.startsWith);
 }
 
+/// Test seam: the HTTP adapter both Dio clients use. `null` (the default) means
+/// the real network; tests provide a scripted adapter to drive refresh / 401
+/// flows without a server.
+final httpClientAdapterProvider = Provider<HttpClientAdapter?>((ref) => null);
+
+BaseOptions _baseOptions() => BaseOptions(
+  baseUrl: Env.apiBaseUrl,
+  connectTimeout: const Duration(seconds: 20),
+  receiveTimeout: const Duration(seconds: 30),
+  headers: _mobileHeaders,
+  contentType: Headers.jsonContentType,
+);
+
+/// A bare client for `/auth/refresh`: no interceptors, so it can never loop.
+/// Injectable (override this provider) so the refresh flow can be tested.
+final refreshDioProvider = Provider<Dio>((ref) {
+  final dio = Dio(_baseOptions());
+  final adapter = ref.watch(httpClientAdapterProvider);
+  if (adapter != null) dio.httpClientAdapter = adapter;
+  return dio;
+});
+
 final dioProvider = Provider<Dio>((ref) {
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: Env.apiBaseUrl,
-      connectTimeout: const Duration(seconds: 20),
-      receiveTimeout: const Duration(seconds: 30),
-      headers: _mobileHeaders,
-      contentType: Headers.jsonContentType,
-    ),
-  );
-  // A bare client for /auth/refresh: no interceptors, so it can never loop.
-  final refreshDio = Dio(
-    BaseOptions(
-      baseUrl: Env.apiBaseUrl,
-      connectTimeout: const Duration(seconds: 20),
-      receiveTimeout: const Duration(seconds: 30),
-      headers: _mobileHeaders,
-      contentType: Headers.jsonContentType,
-    ),
-  );
+  final dio = Dio(_baseOptions());
+  final adapter = ref.watch(httpClientAdapterProvider);
+  if (adapter != null) dio.httpClientAdapter = adapter;
+  final refreshDio = ref.watch(refreshDioProvider);
 
   // Single-flight: parallel 401s share one refresh call.
   Future<_RefreshOutcome>? inflight;

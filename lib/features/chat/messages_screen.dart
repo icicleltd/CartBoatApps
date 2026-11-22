@@ -6,7 +6,6 @@ import 'package:cartboat/core/theme/app_icons.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/utils/formatters.dart';
 import '../../data/models/chat.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/net_image.dart';
@@ -14,6 +13,7 @@ import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../state/auth_controller.dart';
 import '../../state/engagement_providers.dart';
+import '../../core/l10n/strings.dart';
 
 /// Inbox of the customer's conversations with shops.
 class MessagesScreen extends ConsumerWidget {
@@ -27,21 +27,21 @@ class MessagesScreen extends ConsumerWidget {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
-            tooltip: 'Back',
+            tooltip: context.tr('f.back'),
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
             onTap: () => context.popOrHome(),
           ),
         ),
-        title: const Text('Messages'),
+        title: Text(context.tr('f.messages')),
       ),
       body: !signedIn
           ? EmptyState(
               icon: PhosphorIconsDuotone.envelopeOpen,
-              title: 'Chat with shops',
-              message: 'Sign in to ask sellers about products and follow up on your orders.',
-              actionLabel: 'Sign in',
+              title: context.tr('f.chat_with_shops'),
+              message: context.tr('f.sign_in_to_ask_sellers_about'),
+              actionLabel: context.tr('f.sign_in'),
               onAction: () => context.push(Paths.login),
             )
           : ref
@@ -57,10 +57,10 @@ class MessagesScreen extends ConsumerWidget {
                               children: [
                                 SizedBox(
                                   height: c.maxHeight,
-                                  child: const EmptyState(
+                                  child: EmptyState(
                                     icon: PhosphorIconsDuotone.envelopeOpen,
-                                    title: 'No conversations yet',
-                                    message: 'Open any product and tap "Chat with seller" to ask a question.',
+                                    title: context.tr('f.no_conversations_yet'),
+                                    message: context.tr('f.open_any_product_and_tap_chat'),
                                   ),
                                 ),
                               ],
@@ -151,7 +151,7 @@ class _ThreadTile extends StatelessWidget {
                         ),
                       ),
                       if (item.lastMessageAt != null)
-                        Text(relativeTime(item.lastMessageAt!), style: context.text.bodySmall),
+                        Text(context.ago(item.lastMessageAt!), style: context.text.bodySmall),
                     ],
                   ),
                   Text(
@@ -171,7 +171,7 @@ class _ThreadTile extends StatelessWidget {
                           style: context.text.bodySmall?.copyWith(color: unread ? p.ink : p.muted),
                         ),
                       ),
-                      if (item.status == 'closed') Pill('Closed', dense: true, color: p.muted),
+                      if (item.status == 'closed') Pill(context.tr('f.closed'), dense: true, color: p.muted),
                       if (unread)
                         Container(
                           margin: const EdgeInsets.only(left: 8),

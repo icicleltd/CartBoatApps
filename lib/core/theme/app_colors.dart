@@ -45,6 +45,17 @@ abstract final class BrandColors {
   static const info = Color(0xFF2F80ED);
 }
 
+/// Gradient for self-contained banners that carry WHITE copy (the account
+/// "Become a seller" card, the flash-sale promo): both stops stay >= 4.5:1 with
+/// white, in light and dark mode (checked in `test/contrast_test.dart`).
+const List<Color> kCoralBannerColors = [Color(0xFFCC3B14), Color(0xFFA82E0C)];
+
+/// Same idea for the teal rewards card.
+const List<Color> kTealBannerColors = [BrandColors.tide700, BrandColors.tide900];
+
+/// Opacity used for secondary white text on those banners (>= 4.5:1 on every stop).
+const double kBannerSecondaryAlpha = 0.97;
+
 /// Theme-aware semantic colours, available through `context.palette`.
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {

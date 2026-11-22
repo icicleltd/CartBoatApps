@@ -17,15 +17,6 @@ String shortDate(DateTime d) => DateFormat('d MMM yyyy').format(d.toLocal());
 
 String dateTime(DateTime d) => DateFormat('d MMM yyyy, h:mm a').format(d.toLocal());
 
-String relativeTime(DateTime d) {
-  final diff = DateTime.now().difference(d.toLocal());
-  if (diff.inSeconds < 60) return 'Just now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-  if (diff.inHours < 24) return '${diff.inHours}h ago';
-  if (diff.inDays < 7) return '${diff.inDays}d ago';
-  return shortDate(d);
-}
-
 String titleCase(String s) {
   final cleaned = s.replaceAll(RegExp(r'[_\-]+'), ' ').trim().toLowerCase();
   if (cleaned.isEmpty) return s;

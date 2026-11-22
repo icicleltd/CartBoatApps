@@ -13,6 +13,7 @@ import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/product_grid.dart';
 import '../../state/catalog_providers.dart';
 import 'filter_sheets.dart';
+import '../../core/l10n/strings.dart';
 
 class ProductListScreen extends ConsumerStatefulWidget {
   const ProductListScreen({super.key, required this.args});
@@ -73,7 +74,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                   padding: const EdgeInsets.only(left: 12),
                   child: Center(
                     child: CircleIconButton(
-                      tooltip: 'Back',
+                      tooltip: context.tr('f.back'),
                       icon: PhosphorIconsBold.arrowLeft,
                       size: 40,
                       iconSize: 18,
@@ -84,7 +85,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                 leadingWidth: 60,
                 actions: [
                   CircleIconButton(
-                    tooltip: 'Search',
+                    tooltip: context.tr('f.search'),
                     icon: PhosphorIconsRegular.magnifyingGlass,
                     size: 40,
                     iconSize: 18,
@@ -116,8 +117,11 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                               duration: Motion.medium,
                               child: Text(
                                 state.loading && state.items.isEmpty
-                                    ? 'Loading…'
-                                    : '${state.total} ${state.total == 1 ? 'product' : 'products'}',
+                                    ? context.tr('f.loading')
+                                    : context.tr('list.productCount', {
+                                        'n': state.total,
+                                        'noun': state.total == 1 ? 'product' : 'products',
+                                      }),
                                 key: ValueKey('${state.total}-${state.loading}'),
                                 style: context.text.bodySmall,
                               ),
@@ -179,11 +183,13 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                   hasScrollBody: false,
                   child: EmptyState(
                     icon: PhosphorIconsDuotone.magnifyingGlass,
-                    title: 'Nothing on board',
+                    title: context.tr('f.nothing_on_board'),
                     message: _query.activeFilterCount > (_categoryLocked ? 1 : 0)
-                        ? 'No products match these filters. Try loosening them.'
-                        : 'We couldn\'t find products here yet.',
-                    actionLabel: _query.activeFilterCount > (_categoryLocked ? 1 : 0) ? 'Clear filters' : null,
+                        ? context.tr('f.no_products_match_these_filters_try')
+                        : context.tr('f.we_couldn_t_find_products_here'),
+                    actionLabel: _query.activeFilterCount > (_categoryLocked ? 1 : 0)
+                        ? context.tr('f.clear_filters')
+                        : null,
                     onAction: () => _setQuery(
                       ProductQuery(
                         search: _query.search,
@@ -223,9 +229,10 @@ class _ToolbarDelegate extends SliverPersistentHeaderDelegate {
   final Color background;
 
   @override
-  double get minExtent => 60;
+  // 48dp chips + 2 x 10dp padding
+  double get minExtent => 68;
   @override
-  double get maxExtent => 60;
+  double get maxExtent => 68;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
@@ -272,14 +279,14 @@ class _Toolbar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Gap.page, vertical: 10),
       children: [
         _ToolChip(
-          label: filters > 0 ? 'Filters · $filters' : 'Filters',
+          label: filters > 0 ? context.tr('f.filters_2', {'filters': filters}) : context.tr('f.filters'),
           icon: PhosphorIconsBold.slidersHorizontal,
           selected: filters > 0,
           onTap: onFilter,
         ),
         const SizedBox(width: 8),
         _ToolChip(
-          label: query.sort == ProductSort.recommended ? 'Sort' : query.sort.label,
+          label: query.sort == ProductSort.recommended ? context.tr('f.sort') : query.sort.label,
           icon: PhosphorIconsBold.arrowsDownUp,
           trailing: PhosphorIconsBold.caretDown,
           selected: query.sort != ProductSort.recommended,
@@ -287,21 +294,21 @@ class _Toolbar extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         _ToolChip(
-          label: 'On sale',
+          label: context.tr('f.on_sale'),
           icon: PhosphorIconsBold.percent,
           selected: query.onlyDiscounted,
           onTap: onToggleSale,
         ),
         const SizedBox(width: 8),
         _ToolChip(
-          label: 'Pre-owned',
+          label: context.tr('f.pre_owned'),
           icon: PhosphorIconsBold.recycle,
           selected: query.condition == ProductCondition.preOwned,
           onTap: onTogglePreOwned,
         ),
         const SizedBox(width: 8),
         _ToolChip(
-          label: 'Brand new',
+          label: context.tr('f.brand_new'),
           icon: PhosphorIconsBold.sparkle,
           selected: query.condition == ProductCondition.brandNew,
           onTap: onToggleNew,

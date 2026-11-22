@@ -13,6 +13,7 @@ import '../../state/preferences.dart';
 import 'common.dart';
 import 'net_image.dart';
 import 'pressable.dart';
+import '../../core/l10n/strings.dart';
 
 /// Shared decode width so the product page can reuse the card's cached
 /// bitmap as an instant placeholder during the hero flight.
@@ -109,7 +110,7 @@ class _WishlistButtonState extends ConsumerState<WishlistButton> with SingleTick
 
     return Pressable(
       scale: 0.88,
-      semanticLabel: saved ? 'Remove from saved items' : 'Save for later',
+      semanticLabel: saved ? context.tr('f.remove_from_saved_items') : context.tr('f.save_for_later'),
       selected: saved,
       minTapTarget: kMinTapTarget,
       onTap: () {
@@ -184,7 +185,7 @@ class ProductCard extends ConsumerWidget {
                       ColoredBox(
                         color: p.surface.withValues(alpha: 0.55),
                         child: Center(
-                          child: Pill('Sold out', color: p.ink, background: p.surface),
+                          child: Pill(context.tr('f.sold_out'), color: p.ink, background: p.surface),
                         ),
                       ),
                     Positioned(
@@ -197,7 +198,7 @@ class ProductCard extends ConsumerWidget {
                           if (product.condition == ProductCondition.preOwned) ...[
                             if (pct > 0) const SizedBox(height: 4),
                             Pill(
-                              'Pre-owned',
+                              context.tr('f.pre_owned'),
                               dense: true,
                               icon: PhosphorIconsBold.recycle,
                               color: BrandColors.tide800,
@@ -266,7 +267,7 @@ class _QuickAddButtonState extends ConsumerState<_QuickAddButton> {
     final enabled = widget.product.inStock && !_busy;
     return Pressable(
       scale: 0.85,
-      semanticLabel: widget.product.inStock ? 'Add to cart' : 'Out of stock',
+      semanticLabel: widget.product.inStock ? context.tr('f.add_to_cart') : context.tr('f.out_of_stock'),
       minTapTarget: kMinTapTarget,
       onTap: enabled
           ? () async {

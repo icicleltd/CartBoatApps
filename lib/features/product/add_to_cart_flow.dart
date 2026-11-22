@@ -17,6 +17,7 @@ import '../../shared/widgets/toast.dart';
 import '../../state/cart_controller.dart';
 import '../../state/catalog_providers.dart';
 import 'variant_selector.dart';
+import '../../core/l10n/strings.dart';
 
 /// Adds [variant] to the cart and confirms with haptics + a toast.
 void addVariantToCart(
@@ -33,8 +34,8 @@ void addVariantToCart(
   if (showToast) {
     AppToast.success(
       context,
-      '${product.summary.name} added to cart',
-      actionLabel: 'View cart',
+      context.tr('f.added_to_cart', {'name': product.summary.name}),
+      actionLabel: context.tr('f.view_cart'),
       onAction: () => router.go(Paths.cart),
     );
   }
@@ -48,7 +49,7 @@ Future<void> quickAddToCart(BuildContext context, WidgetRef ref, ProductSummary 
     if (!context.mounted) return;
     final available = detail.variants.where((v) => v.inStock).toList();
     if (available.isEmpty) {
-      AppToast.show(context, message: 'Sorry, this item just sold out', icon: PhosphorIconsFill.package);
+      AppToast.show(context, message: context.tr('f.sorry_this_item_just_sold_out'), icon: PhosphorIconsFill.package);
       return;
     }
     if (detail.variants.length == 1) {
@@ -121,7 +122,9 @@ class _VariantPickerSheetState extends ConsumerState<VariantPickerSheet> {
                       PriceLine(price: _variant.price, original: _variant.originalPrice, size: 18),
                       const SizedBox(height: 4),
                       Text(
-                        _variant.inStock ? '${_variant.stock} in stock' : 'Out of stock',
+                        _variant.inStock
+                            ? context.tr('f.in_stock', {'stock': _variant.stock})
+                            : context.tr('f.out_of_stock'),
                         style: context.text.bodySmall?.copyWith(color: _variant.inStock ? p.success : p.danger),
                       ),
                     ],
@@ -140,7 +143,7 @@ class _VariantPickerSheetState extends ConsumerState<VariantPickerSheet> {
             ),
             Row(
               children: [
-                Expanded(child: Text('Quantity', style: context.text.titleSmall)),
+                Expanded(child: Text(context.tr('f.quantity'), style: context.text.titleSmall)),
                 QuantityStepper(
                   value: _qty,
                   max: _variant.stock < 1 ? 1 : _variant.stock,
@@ -150,7 +153,7 @@ class _VariantPickerSheetState extends ConsumerState<VariantPickerSheet> {
             ),
             const SizedBox(height: 20),
             PrimaryButton(
-              label: _variant.inStock ? 'Add to cart' : 'Out of stock',
+              label: _variant.inStock ? context.tr('f.add_to_cart') : context.tr('f.out_of_stock'),
               icon: PhosphorIconsBold.shoppingBagOpen,
               onPressed: _variant.inStock
                   ? () {

@@ -8,6 +8,7 @@ import '../../data/models/category.dart';
 import '../../data/models/product.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/pressable.dart';
+import '../../core/l10n/strings.dart';
 
 Future<ProductSort?> showSortSheet(BuildContext context, ProductSort current) {
   return showModalBottomSheet<ProductSort>(
@@ -22,7 +23,7 @@ Future<ProductSort?> showSortSheet(BuildContext context, ProductSort current) {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Sort by', style: context.text.titleLarge),
+              Text(context.tr('f.sort_by'), style: context.text.titleLarge),
               const SizedBox(height: 12),
               for (final s in ProductSort.values)
                 Pressable(
@@ -42,7 +43,7 @@ Future<ProductSort?> showSortSheet(BuildContext context, ProductSort current) {
                       children: [
                         Expanded(
                           child: Text(
-                            s.label,
+                            context.trText(s.label),
                             style: context.text.titleSmall?.copyWith(
                               color: s == current ? p.primary : p.ink,
                               fontWeight: s == current ? FontWeight.w800 : FontWeight.w600,
@@ -112,7 +113,7 @@ class _FilterSheetState extends State<_FilterSheet> {
             padding: const EdgeInsets.fromLTRB(Gap.page, 0, 12, 4),
             child: Row(
               children: [
-                Expanded(child: Text('Filters', style: context.text.titleLarge)),
+                Expanded(child: Text(context.tr('f.filters'), style: context.text.titleLarge)),
                 TextButton(
                   onPressed: () => setState(() {
                     _condition = null;
@@ -120,7 +121,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     _tag = null;
                     if (widget.allowCategory) _category = null;
                   }),
-                  child: const Text('Reset'),
+                  child: Text(context.tr('f.reset')),
                 ),
               ],
             ),
@@ -130,13 +131,13 @@ class _FilterSheetState extends State<_FilterSheet> {
               controller: scroll,
               padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, 24),
               children: [
-                _label(context, 'Condition'),
+                _label(context, context.tr('f.condition')),
                 Wrap(
                   spacing: 8,
                   children: [
-                    _chip(context, 'Any', _condition == null, () => setState(() => _condition = null)),
+                    _chip(context, context.tr('f.any'), _condition == null, () => setState(() => _condition = null)),
                     for (final c in ProductCondition.values)
-                      _chip(context, c.label, _condition == c, () => setState(() => _condition = c)),
+                      _chip(context, context.trText(c.label), _condition == c, () => setState(() => _condition = c)),
                   ],
                 ),
                 const SizedBox(height: 22),
@@ -151,8 +152,8 @@ class _FilterSheetState extends State<_FilterSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('On sale only', style: context.text.titleSmall),
-                            Text('Show discounted products', style: context.text.bodySmall),
+                            Text(context.tr('f.on_sale_only'), style: context.text.titleSmall),
+                            Text(context.tr('f.show_discounted_products'), style: context.text.bodySmall),
                           ],
                         ),
                       ),
@@ -161,7 +162,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                 ),
                 const SizedBox(height: 22),
-                _label(context, 'Collections'),
+                _label(context, context.tr('f.collections')),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -169,7 +170,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     for (final t in ProductTags.filterable)
                       _chip(
                         context,
-                        ProductTags.label(t),
+                        context.trText(ProductTags.label(t)),
                         _tag == t,
                         () => setState(() => _tag = _tag == t ? null : t),
                       ),
@@ -177,7 +178,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 ),
                 if (widget.allowCategory && widget.categories.isNotEmpty) ...[
                   const SizedBox(height: 22),
-                  _label(context, 'Category'),
+                  _label(context, context.tr('f.category')),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -200,7 +201,7 @@ class _FilterSheetState extends State<_FilterSheet> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, 12),
               child: PrimaryButton(
-                label: 'Show results',
+                label: context.tr('f.show_results'),
                 onPressed: () => Navigator.pop(
                   context,
                   ProductQuery(

@@ -26,6 +26,7 @@ import '../reviews/reviews_section.dart';
 import 'add_to_cart_flow.dart';
 import 'fly_to_cart.dart';
 import 'variant_selector.dart';
+import '../../core/l10n/strings.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
   const ProductDetailScreen({super.key, required this.slug, this.initial, this.heroTag});
@@ -234,7 +235,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                       ),
                                     Row(
                                       children: [
-                                        Expanded(child: Text('Quantity', style: context.text.titleSmall)),
+                                        Expanded(child: Text(context.tr('f.quantity'), style: context.text.titleSmall)),
                                         QuantityStepper(
                                           value: _qty,
                                           max: stock < 1 ? 1 : stock,
@@ -249,19 +250,22 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         _Assurances(sellerName: detail?.sellerName),
                         if ((summary.description ?? '').isNotEmpty) ...[
                           const SizedBox(height: 28),
-                          Text('About this item', style: context.text.titleLarge),
+                          Text(context.tr('f.about_this_item'), style: context.text.titleLarge),
                           const SizedBox(height: 10),
                           _ExpandableText(summary.description!),
                         ],
                         if (detail != null && parseSpecifications(detail.specification).isNotEmpty) ...[
                           const SizedBox(height: 28),
-                          Text('Specifications', style: context.text.titleLarge),
+                          Text(context.tr('f.specifications'), style: context.text.titleLarge),
                           const SizedBox(height: 12),
                           _SpecTable(rows: parseSpecifications(detail.specification)),
                         ],
                         if (detail?.sku != null) ...[
                           const SizedBox(height: 16),
-                          Text('SKU  ${variant?.sku ?? detail!.sku}', style: context.text.bodySmall),
+                          Text(
+                            context.tr('f.sku', {'sku': variant?.sku ?? detail!.sku}),
+                            style: context.text.bodySmall,
+                          ),
                         ],
                       ],
                     ),
@@ -276,7 +280,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     children: [
                       if (variant != null)
                         SecondaryButton(
-                          label: 'Chat with seller',
+                          label: context.tr('f.chat_with_seller'),
                           icon: PhosphorIconsDuotone.envelopeOpen,
                           height: 50,
                           onPressed: () =>
@@ -340,7 +344,7 @@ class _TopBar extends ConsumerWidget {
         child: Row(
           children: [
             CircleIconButton(
-              tooltip: 'Back',
+              tooltip: context.tr('f.back'),
               icon: PhosphorIconsBold.arrowLeft,
               size: 42,
               iconSize: 18,
@@ -363,7 +367,7 @@ class _TopBar extends ConsumerWidget {
               clipBehavior: Clip.none,
               children: [
                 CircleIconButton(
-                  tooltip: 'Open cart',
+                  tooltip: context.tr('f.open_cart'),
                   key: cartKey,
                   icon: PhosphorIconsRegular.shoppingBagOpen,
                   size: 42,
@@ -517,13 +521,13 @@ class _Badges extends StatelessWidget {
       runSpacing: 6,
       children: [
         summary.condition == ProductCondition.preOwned
-            ? const Pill(
-                'Pre-owned',
+            ? Pill(
+                context.tr('f.pre_owned'),
                 icon: PhosphorIconsBold.recycle,
                 color: BrandColors.tide800,
                 background: BrandColors.seafoamSoft,
               )
-            : Pill('Brand new', icon: PhosphorIconsBold.sparkle, color: p.primary),
+            : Pill(context.tr('f.brand_new'), icon: PhosphorIconsBold.sparkle, color: p.primary),
         for (final t in tags)
           Pill(
             ProductTags.label(t),
@@ -583,7 +587,12 @@ class _PriceBlock extends StatelessWidget {
                       decorationColor: p.muted,
                     ),
                   ),
-                  Pill('Save ${money(saving)}', color: p.accentInk, background: p.accentSoft, dense: true),
+                  Pill(
+                    context.tr('f.save', {'saving': money(saving)}),
+                    color: p.accentInk,
+                    background: p.accentSoft,
+                    dense: true,
+                  ),
                   if (discountPct >= 1) Pill.accent(context, '-${discountPct.round()}%'),
                 ],
               ),
@@ -665,8 +674,8 @@ class _Assurances extends StatelessWidget {
         children: [
           row(
             PhosphorIconsDuotone.storefront,
-            sellerName == null ? 'Sold by a CartBoat seller' : 'Sold by $sellerName',
-            'Ships directly from the shop',
+            sellerName == null ? context.tr('pdp.soldByGeneric') : context.tr('pdp.soldBy', {'name': sellerName}),
+            context.tr('pdp.shipsDirect'),
           ),
           Divider(color: p.line, height: 1),
           row(
@@ -718,7 +727,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
             child: Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                _open ? 'Show less' : 'Read more',
+                _open ? context.tr('f.show_less') : context.tr('f.read_more'),
                 style: context.text.labelMedium?.copyWith(color: p.primary, fontWeight: FontWeight.w800),
               ),
             ),
@@ -783,7 +792,7 @@ class _Similar extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionHeader(title: 'You may also like'),
+          SectionHeader(title: context.tr('f.you_may_also_like')),
           const SizedBox(height: 14),
           ProductRail(products: items, heroScope: 'similar-$slug'),
         ],
@@ -821,7 +830,7 @@ class _BuyBar extends StatelessWidget {
         children: [
           Pressable(
             onTap: enabled ? onAdd : null,
-            semanticLabel: 'Add to cart',
+            semanticLabel: context.tr('f.add_to_cart'),
             scale: 0.92,
             child: AnimatedContainer(
               duration: Motion.medium,
@@ -838,7 +847,7 @@ class _BuyBar extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: PrimaryButton(
-              label: soldOut ? 'Sold out' : 'Buy now · ${money(price)}',
+              label: soldOut ? context.tr('f.sold_out') : context.tr('f.buy_now', {'price': money(price)}),
               onPressed: enabled ? onBuy : null,
             ),
           ),

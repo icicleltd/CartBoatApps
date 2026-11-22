@@ -9,6 +9,8 @@ import '../../core/config/env.dart';
 import '../../core/network/api_client.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/router/routes.dart';
+import 'confirming_payment_dialog.dart';
+import 'payment_verification.dart';
 import 'payment_webview_screen.dart' show PaymentExit;
 import '../../core/storage/prefs.dart';
 import '../../core/theme/app_colors.dart';
@@ -29,8 +31,6 @@ import '../../state/preferences.dart';
 import 'checkout_discounts.dart';
 
 enum _PayOutcome { paid, failed, unknown, left }
-
-enum _ConfirmChoice { retry, orders }
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
@@ -82,7 +82,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (changed && mounted) {
         AppToast.show(
           context,
-          message: 'Some prices or stock levels were updated',
+          message: context.tr('f.some_prices_or_stock_levels_were'),
           icon: PhosphorIconsFill.warningCircle,
           bottomOffset: 110,
         );
@@ -114,7 +114,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     return found;
   }
 
-  String? _required(String? v, String label) => (v == null || v.trim().isEmpty) ? '$label is required' : null;
+  String? _required(String? v, String label) =>
+      (v == null || v.trim().isEmpty) ? context.tr('val.required', {'field': context.trText(label)}) : null;
 
   String? _phoneRule(String? v) {
     if (v == null || v.trim().isEmpty) return 'Phone number is required';
@@ -144,7 +145,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       });
       AppToast.show(
         context,
-        message: 'Please fix the highlighted fields',
+        message: context.tr('f.please_fix_the_highlighted_fields'),
         icon: PhosphorIconsFill.warningCircle,
         tone: ToastTone.error,
         bottomOffset: 110,
@@ -158,7 +159,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       HapticFeedback.heavyImpact();
       AppToast.show(
         context,
-        message: '${soldOut.first.name} is out of stock. Remove it to continue.',
+        message: context.tr('f.is_out_of_stock_remove_it', {'name': soldOut.first.name}),
         icon: PhosphorIconsFill.warningCircle,
         tone: ToastTone.error,
         bottomOffset: 110,
@@ -222,10 +223,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (placed.needsOnlinePayment) {
       var outcome = await _payOnline(repo, placed);
       // Not confirmed yet: never claim "not charged" and never place a second order.
-      while (mounted && outcome == _PayOutcome.unknown) {
-        final choice = await _askConfirmingPayment();
+      while (outcome == _PayOutcome.unknown) {
         if (!mounted) return;
-        if (choice == _ConfirmChoice.orders) {
+        final choice = await showConfirmingPaymentDialog(context);
+        if (!mounted) return;
+        if (choice == ConfirmChoice.orders) {
           setState(() => _placing = false);
           context.go(Paths.orders); // the cart stays until the payment is confirmed
           return;
@@ -238,8 +240,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         AppToast.show(
           context,
           message: outcome == _PayOutcome.left
-              ? 'Payment not completed. Your unpaid order will be released automatically.'
-              : 'The payment did not go through, so this order was cancelled. You were not charged.',
+              ? context.tr('f.payment_not_completed_your_unpaid_order')
+              : context.tr('f.the_payment_did_not_go_through'),
           icon: PhosphorIconsFill.warningCircle,
           tone: ToastTone.error,
           bottomOffset: 110,
@@ -289,43 +291,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   /// Polls `/payments/status/:tranId` with a growing delay (1s, 2s, 3s, …).
   /// `pending` or a network error both mean "don't know yet".
   Future<_PayOutcome> _verifyPayment(OrderRepository repo, String tranId, {int attempts = 6}) async {
-    for (var i = 0; i < attempts; i++) {
-      try {
-        final status = await repo.paymentStatus(tranId);
-        if (status == 'paid') return _PayOutcome.paid;
-        if (status == 'failed' || status == 'refunded') return _PayOutcome.failed;
-      } catch (_) {
-        // offline / 5xx: treat as unknown and keep trying
-      }
-      if (i < attempts - 1) await Future<void>.delayed(Duration(seconds: i + 1));
-      if (!mounted) return _PayOutcome.unknown;
-    }
-    return _PayOutcome.unknown;
-  }
-
-  Future<_ConfirmChoice> _askConfirmingPayment() async {
-    final choice = await showDialog<_ConfirmChoice>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          title: const Text('Confirming your payment'),
-          content: const Text(
-            'We have not heard back from the payment provider yet. If you already paid, it can take a '
-            'minute to show up, and your order is safe. Please do not place the order again.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, _ConfirmChoice.orders),
-              child: const Text('Go to my orders'),
-            ),
-            FilledButton(onPressed: () => Navigator.pop(ctx, _ConfirmChoice.retry), child: const Text('Check again')),
-          ],
-        ),
-      ),
+    final verdict = await pollPaymentStatus(
+      () => repo.paymentStatus(tranId),
+      attempts: attempts,
+      isCancelled: () => !mounted,
     );
-    return choice ?? _ConfirmChoice.orders;
+    return switch (verdict) {
+      PaymentVerdict.paid => _PayOutcome.paid,
+      PaymentVerdict.failed => _PayOutcome.failed,
+      PaymentVerdict.unknown => _PayOutcome.unknown,
+    };
   }
 
   @override
@@ -401,7 +376,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       children: [
                         _Field(
                           controller: _name,
-                          label: 'Full name',
+                          label: context.tr('f.full_name'),
                           icon: PhosphorIconsRegular.user,
                           validator: (v) => _required(v, 'Name'),
                           textCapitalization: TextCapitalization.words,
@@ -409,7 +384,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         ),
                         _Field(
                           controller: _phone,
-                          label: 'Phone',
+                          label: context.tr('f.phone'),
                           icon: PhosphorIconsRegular.phone,
                           validator: _phoneRule,
                           keyboard: TextInputType.phone,
@@ -418,8 +393,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         ),
                         _Field(
                           controller: _email,
-                          label: 'Email (optional)',
-                          hint: "Skip it and we'll SMS your tracking link",
+                          label: context.tr('f.email_optional'),
+                          hint: context.tr('f.skip_it_and_we_ll_sms'),
                           icon: PhosphorIconsRegular.envelopeSimple,
                           validator: _emailRule,
                           keyboard: TextInputType.emailAddress,
@@ -436,8 +411,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     Column(
                       children: [
                         _ToggleRow(
-                          title: 'I am the recipient',
-                          subtitle: 'Use my contact details for the recipient',
+                          title: context.tr('f.i_am_the_recipient'),
+                          subtitle: context.tr('f.use_my_contact_details_for_the'),
                           value: _sameAsContact,
                           onChanged: (v) => setState(() => _sameAsContact = v),
                         ),
@@ -453,14 +428,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                     children: [
                                       _Field(
                                         controller: _recipient,
-                                        label: 'Recipient name',
+                                        label: context.tr('f.recipient_name'),
                                         icon: PhosphorIconsRegular.userCircle,
                                         validator: (v) => _required(v, 'Recipient name'),
                                         textCapitalization: TextCapitalization.words,
                                       ),
                                       _Field(
                                         controller: _recipientPhone,
-                                        label: 'Recipient phone',
+                                        label: context.tr('f.recipient_phone'),
                                         icon: PhosphorIconsRegular.phone,
                                         validator: _phoneRule,
                                         keyboard: TextInputType.phone,
@@ -471,12 +446,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         ),
                         _Field(
                           controller: _address,
-                          label: 'Street address',
+                          label: context.tr('f.street_address'),
                           icon: PhosphorIconsRegular.house,
                           validator: (v) => _required(v, 'Address'),
                           maxLines: 2,
                           autofill: const [AutofillHints.fullStreetAddress],
-                          hint: 'House, road, area',
+                          hint: context.tr('f.house_road_area'),
                         ),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,7 +460,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                               flex: 3,
                               child: _Field(
                                 controller: _city,
-                                label: 'City',
+                                label: context.tr('f.city'),
                                 icon: PhosphorIconsRegular.buildings,
                                 validator: (v) => _required(v, 'City'),
                                 textCapitalization: TextCapitalization.words,
@@ -497,7 +472,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                               flex: 2,
                               child: _Field(
                                 controller: _zip,
-                                label: 'ZIP',
+                                label: context.tr('f.zip'),
                                 keyboard: TextInputType.number,
                                 autofill: const [AutofillHints.postalCode],
                                 last: true,
@@ -538,7 +513,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     PhosphorIconsBold.notePencil,
                     _Field(
                       controller: _note,
-                      label: 'Anything the shop should know? (optional)',
+                      label: context.tr('f.anything_the_shop_should_know_optional'),
                       maxLines: 3,
                       last: true,
                     ),
@@ -550,10 +525,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       AppIcon(PhosphorIconsFill.shieldCheck, size: 15, color: p.muted),
                       const SizedBox(width: 6),
                       Flexible(
-                        child: Text(
-                          'Your details are only shared with the shops you buy from',
-                          style: context.text.bodySmall,
-                        ),
+                        child: Text(context.tr('f.your_details_are_only_shared_with'), style: context.text.bodySmall),
                       ),
                     ],
                   ),
@@ -575,7 +547,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('To pay', style: context.text.bodySmall),
+                    Text(context.tr('f.to_pay'), style: context.text.bodySmall),
                     AnimatedMoney(summary.total - _discounts.total(summary.subtotal), style: context.text.titleLarge),
                   ],
                 ),
@@ -597,7 +569,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       leadingWidth: 64,
       leading: Center(
         child: CircleIconButton(
-          tooltip: 'Back',
+          tooltip: context.tr('f.back'),
           icon: PhosphorIconsBold.arrowLeft,
           size: 40,
           iconSize: 18,
@@ -611,7 +583,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 16),
-          child: Pill('Secure', icon: PhosphorIconsFill.lockSimple, color: p.success, background: p.successSoft),
+          child: Pill(
+            context.tr('f.secure'),
+            icon: PhosphorIconsFill.lockSimple,
+            color: p.success,
+            background: p.successSoft,
+          ),
         ),
       ],
     );
@@ -649,7 +626,12 @@ class _Field extends StatelessWidget {
       padding: EdgeInsets.only(bottom: last ? 0 : 12),
       child: TextFormField(
         controller: controller,
-        validator: validator,
+        validator: validator == null
+            ? null
+            : (v) {
+                final message = validator!(v);
+                return message == null ? null : context.trText(message);
+              },
         keyboardType: maxLines > 1 ? TextInputType.multiline : keyboard,
         maxLines: maxLines,
         minLines: 1,
@@ -736,8 +718,8 @@ class _PaymentTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(option.label, style: context.text.titleSmall),
-                  Text(option.hint, style: context.text.bodySmall),
+                  Text(context.trText(option.label), style: context.text.titleSmall),
+                  Text(context.trText(option.hint), style: context.text.bodySmall),
                 ],
               ),
             ),
@@ -775,12 +757,15 @@ class _Review extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  summary.groups[i].sellerName ?? 'Shop ${i + 1}',
+                  summary.groups[i].sellerName ?? context.tr('shop.n', {'n': i + 1}),
                   style: context.text.labelMedium?.copyWith(color: p.muted),
                 ),
               ),
               Text(
-                '${summary.groups[i].items.length} item${summary.groups[i].items.length == 1 ? '' : 's'}',
+                context.tr('f.item', {
+                  'items': summary.groups[i].items.length,
+                  's': summary.groups[i].items.length == 1 ? '' : 's',
+                }),
                 style: context.text.bodySmall,
               ),
             ],
@@ -816,23 +801,27 @@ class _Review extends StatelessWidget {
         ],
         Divider(color: p.line),
         const SizedBox(height: 6),
-        SummaryRow('Subtotal', _m(summary.subtotal)),
-        SummaryRow('Delivery (${summary.groups.length} × ${_m(Env.shippingPerSeller)})', _m(summary.shipping)),
-        if (summary.savings > 0) SummaryRow('You save', '−${_m(summary.savings)}', valueColor: context.palette.success),
+        SummaryRow(context.tr('f.subtotal'), _m(summary.subtotal)),
+        SummaryRow(
+          context.tr('f.delivery_2', {'length': summary.groups.length, 'shippingPerSeller': _m(Env.shippingPerSeller)}),
+          _m(summary.shipping),
+        ),
+        if (summary.savings > 0)
+          SummaryRow(context.tr('f.you_save_2'), '−${_m(summary.savings)}', valueColor: context.palette.success),
         if (discounts.couponDiscount > 0)
           SummaryRow(
-            'Coupon ${discounts.couponCode ?? ''}'.trim(),
+            context.tr('f.coupon', {'couponCode': discounts.couponCode ?? ''}).trim(),
             '−${_m(discounts.couponDiscount)}',
             valueColor: context.palette.success,
           ),
         if (discounts.pointsDiscount > 0)
           SummaryRow(
-            'Points (${discounts.points})',
+            context.tr('f.points', {'points': discounts.points}),
             '−${_m(discounts.pointsDiscount)}',
             valueColor: context.palette.success,
           ),
         const SizedBox(height: 4),
-        SummaryRow('Total', _m(summary.total - discounts.total(summary.subtotal)), emphasize: true),
+        SummaryRow(context.tr('f.total'), _m(summary.total - discounts.total(summary.subtotal)), emphasize: true),
       ],
     );
   }

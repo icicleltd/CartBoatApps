@@ -27,14 +27,14 @@ class CartScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear your cart?'),
-        content: const Text('All items will be removed. This can\'t be undone.'),
+        title: Text(context.tr('f.clear_your_cart')),
+        content: Text(context.tr('f.all_items_will_be_removed_this')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep items')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.tr('f.keep_items'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: context.palette.danger),
-            child: const Text('Clear cart'),
+            child: Text(context.tr('f.clear_cart')),
           ),
         ],
       ),
@@ -74,8 +74,13 @@ class CartScreen extends ConsumerWidget {
                               duration: Motion.medium,
                               child: Text(
                                 isEmpty
-                                    ? 'Nothing here yet'
-                                    : '${summary.itemCount} ${summary.itemCount == 1 ? 'item' : 'items'} from ${summary.groups.length} ${summary.groups.length == 1 ? 'shop' : 'shops'}',
+                                    ? context.tr('f.nothing_here_yet')
+                                    : context.tr('f.from', {
+                                        'itemCount': summary.itemCount,
+                                        'items': summary.itemCount == 1 ? 'item' : 'items',
+                                        'length': summary.groups.length,
+                                        'shops': summary.groups.length == 1 ? 'shop' : 'shops',
+                                      }),
                                 key: ValueKey('${summary.itemCount}-${summary.groups.length}'),
                                 style: context.text.bodySmall,
                               ),
@@ -103,8 +108,7 @@ class CartScreen extends ConsumerWidget {
                             padding: EdgeInsets.only(bottom: navInset),
                             child: EmptyState(
                               title: context.tr('cart.empty.title'),
-                              message:
-                                  'Find something you love from shops across CartBoat and it will sail right in here.',
+                              message: context.tr('f.find_something_you_love_from_shops'),
                               actionLabel: context.tr('cart.empty.action'),
                               onAction: () => context.go(Paths.home),
                             ),
@@ -183,12 +187,12 @@ class _SavingsBanner extends StatelessWidget {
             child: Text.rich(
               TextSpan(
                 children: [
-                  const TextSpan(text: 'Nice! You\'re saving '),
+                  TextSpan(text: context.tr('f.nice_you_re_saving')),
                   TextSpan(
                     text: money(amount.roundToDouble()),
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  const TextSpan(text: ' on this order'),
+                  TextSpan(text: context.tr('f.on_this_order')),
                 ],
               ),
               style: context.text.labelMedium?.copyWith(color: p.ink),
@@ -235,13 +239,15 @@ class _SellerGroupCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        group.sellerName ?? 'Shop ${index + 1}',
+                        group.sellerName ?? context.tr('shop.n', {'n': index + 1}),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.titleSmall,
                       ),
                       Text(
-                        count > 1 ? 'Shipment ${index + 1} of $count' : 'Single shipment',
+                        count > 1
+                            ? context.tr('f.shipment_of', {'index': index + 1, 'count': count})
+                            : context.tr('f.single_shipment'),
                         style: context.text.bodySmall?.copyWith(fontSize: 11),
                       ),
                     ],
@@ -250,7 +256,7 @@ class _SellerGroupCard extends ConsumerWidget {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Pill(
-                    'Delivery ${money(Env.shippingPerSeller)}',
+                    context.tr('f.delivery', {'shippingPerSeller': money(Env.shippingPerSeller)}),
                     icon: PhosphorIconsBold.truck,
                     color: p.inkSoft,
                     background: p.surfaceAlt,
@@ -281,9 +287,9 @@ class _CartLine extends ConsumerWidget {
     final notifier = ref.read(cartProvider.notifier);
     AppToast.show(
       context,
-      message: 'Removed ${item.name}',
+      message: context.tr('f.removed', {'name': item.name}),
       icon: PhosphorIconsFill.trash,
-      actionLabel: 'Undo',
+      actionLabel: context.tr('f.undo'),
       onAction: () => notifier.restore(removed, index),
     );
   }
@@ -303,7 +309,7 @@ class _CartLine extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Remove',
+              context.tr('f.remove'),
               style: context.text.labelMedium?.copyWith(color: p.danger, fontWeight: FontWeight.w800),
             ),
             const SizedBox(width: 8),
@@ -318,7 +324,7 @@ class _CartLine extends ConsumerWidget {
           children: [
             Pressable(
               onTap: () => ProductRoute.openSlug(context, item.slug),
-              semanticLabel: 'Open ${item.name}',
+              semanticLabel: context.tr('f.open', {'name': item.name}),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: SizedBox(width: 84, height: 84, child: NetImage(item.image, decodeWidth: 120)),
@@ -343,7 +349,7 @@ class _CartLine extends ConsumerWidget {
                       Pressable(
                         onTap: () => _remove(context, ref),
                         scale: 0.85,
-                        semanticLabel: 'Remove ${item.name} from cart',
+                        semanticLabel: context.tr('f.remove_from_cart', {'name': item.name}),
                         minTapTarget: kMinTapTarget,
                         child: Padding(
                           padding: const EdgeInsets.only(left: 8, bottom: 4),
@@ -384,7 +390,7 @@ class _CartLine extends ConsumerWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
-                        'Only ${item.stock} left',
+                        context.tr('f.only_left', {'stock': item.stock}),
                         style: context.text.bodySmall?.copyWith(color: p.warning, fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -408,16 +414,19 @@ class _SummaryCard extends StatelessWidget {
     return SurfaceCard(
       child: Column(
         children: [
-          _AnimatedRow('Subtotal', summary.subtotal),
+          _AnimatedRow(context.tr('f.subtotal'), summary.subtotal),
           _AnimatedRow(
-            'Delivery · ${summary.groups.length} ${summary.groups.length == 1 ? 'shop' : 'shops'}',
+            context.tr('cart.deliveryShops', {
+              'n': summary.groups.length,
+              'noun': summary.groups.length == 1 ? 'shop' : 'shops',
+            }),
             summary.shipping,
           ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Divider(color: p.line),
           ),
-          _AnimatedRow('Total', summary.total, emphasize: true),
+          _AnimatedRow(context.tr('f.total'), summary.total, emphasize: true),
         ],
       ),
     );
