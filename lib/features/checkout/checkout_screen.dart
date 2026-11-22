@@ -51,8 +51,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    final last = ref.read(lastCheckoutProvider);
     final user = ref.read(currentUserProvider);
+    final last = ref.read(lastCheckoutProvider);
     _name.text = (last['name'] as String?) ?? user?.name ?? '';
     _phone.text = (last['phone'] as String?) ?? user?.phone ?? '';
     _email.text = (last['email'] as String?) ?? user?.email ?? '';
@@ -124,7 +124,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (summary.groups.isEmpty) return;
 
     setState(() => _placing = true);
-    final user = ref.read(currentUserProvider);
     final shipping = {
       'name': _sameAsContact ? _name.text.trim() : _recipient.text.trim(),
       'phone': _sameAsContact ? _phone.text.trim() : _recipientPhone.text.trim(),
@@ -134,44 +133,30 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     };
     final repo = ref.read(orderRepositoryProvider);
 
-    // One order per seller, exactly like the web storefront.
-    final results = await Future.wait(
-      summary.groups.map((g) async {
-        try {
-          final placed = await repo.create({
-            'sellerId': g.sellerId,
-            'userId': user?.id,
-            'phone': _phone.text.trim(),
-            'name': _name.text.trim(),
-            'email': _email.text.trim().isEmpty ? null : _email.text.trim(),
-            'items': [
-              for (final i in g.items) {'variant_id': i.variantId, 'quantity': i.quantity},
-            ],
-            'shippingAddress': shipping,
-            'discountAmount': 0,
-            'taxAmount': 0,
-            'shippingCharge': Env.shippingPerSeller,
-            'paidAmount': 0,
-            'paymentMethod': _payment,
-            'note': _note.text.trim().isEmpty ? null : _note.text.trim(),
-          });
-          return (group: g, order: placed, error: null as ApiException?);
-        } catch (e) {
-          return (group: g, order: null as PlacedOrder?, error: ApiException.from(e));
-        }
-      }),
-    );
-
-    if (!mounted) return;
-    final ok = results.where((r) => r.order != null).toList();
-    final failed = results.where((r) => r.order == null).toList();
-
-    if (ok.isEmpty) {
+    PlacedOrder placed;
+    try {
+      // One request; the backend splits the cart into per-seller sub-orders.
+      placed = await repo.create({
+        'phone': _phone.text.trim(),
+        'name': _name.text.trim(),
+        'email': _email.text.trim(),
+        'items': [
+          for (final g in summary.groups)
+            for (final i in g.items) {'variantId': i.variantId, 'quantity': i.quantity},
+        ],
+        'shippingAddress': shipping,
+        'paymentMethod': _payment,
+        'note': _note.text.trim().isEmpty ? null : _note.text.trim(),
+        'platform': 'mobile',
+      });
+    } catch (e) {
+      if (!mounted) return;
       setState(() => _placing = false);
       HapticFeedback.heavyImpact();
-      AppToast.error(context, failed.first.error ?? 'Could not place your order. Please try again.');
+      AppToast.error(context, ApiException.from(e));
       return;
     }
+    if (!mounted) return;
 
     ref.read(prefsProvider).writeJsonList(PrefKeys.lastCheckout, [
       {
@@ -186,9 +171,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     ref.invalidate(lastCheckoutProvider);
 
     // Online methods: pay through SSLCommerz before touching the cart. The
-    // server only marks the orders paid after verifying with the gateway.
-    if (const {'card', 'mobile_banking', 'online'}.contains(_payment)) {
-      final paid = await _payOnline(repo, ok.map((r) => r.order!.id).toList());
+    // server only marks the order paid after verifying with the gateway.
+    if (placed.needsOnlinePayment) {
+      final paid = await _payOnline(repo, placed);
       if (!mounted) return;
       if (!paid) {
         setState(() => _placing = false);
@@ -197,37 +182,27 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
 
     final cart = ref.read(cartProvider.notifier);
-    for (final r in ok) {
-      for (final i in r.group.items) {
+    for (final g in summary.groups) {
+      for (final i in g.items) {
         cart.remove(i.variantId);
       }
     }
     HapticFeedback.heavyImpact();
-    if (failed.isNotEmpty) {
-      AppToast.error(
-        context,
-        '${ok.length} of ${results.length} orders placed. ${failed.first.error?.message ?? ''} The rest are still in your cart.',
-      );
-    }
-    context.go(Paths.orderSuccess, extra: ok.map((r) => r.order!).toList());
+    context.go(Paths.orderSuccess, extra: [placed]);
   }
 
   /// Returns true only when the server confirms the payment as `paid`.
-  Future<bool> _payOnline(OrderRepository repo, List<String> orderIds) async {
+  Future<bool> _payOnline(OrderRepository repo, PlacedOrder placed) async {
     try {
-      final session = await repo.initPayment(orderIds);
-      if (!mounted) return false;
-      await context.push<bool>(Paths.payment, extra: session.paymentUrl);
+      await context.push<bool>(Paths.payment, extra: placed.paymentUrl);
       if (!mounted) return false;
       // Don't trust the WebView: ask the backend for the verified status.
-      final status = await repo.paymentStatus(session.tranId);
+      final status = await repo.paymentStatus(placed.tranId!);
       if (status == 'paid') return true;
       if (!mounted) return false;
       AppToast.show(
         context,
-        message: status == 'review'
-            ? 'Payment received but needs review. Our team will contact you.'
-            : 'Payment was not completed, so the order was not placed. You were not charged.',
+        message: 'Payment was not completed, so the order was not placed. You were not charged.',
         icon: PhosphorIconsFill.warningCircle,
         tone: ToastTone.error,
         bottomOffset: 110,

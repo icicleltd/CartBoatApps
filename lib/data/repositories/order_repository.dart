@@ -6,44 +6,46 @@ import '../models/order.dart';
 import '../models/product.dart';
 
 class PlacedOrder {
-  const PlacedOrder({required this.id, required this.number, required this.total, required this.message});
+  const PlacedOrder({
+    required this.id,
+    required this.number,
+    required this.total,
+    required this.message,
+    this.paymentUrl,
+    this.tranId,
+  });
   final String id;
   final String number;
   final double total;
   final String message;
-}
 
-class PaymentSession {
-  const PaymentSession({required this.tranId, required this.paymentUrl});
-  final String tranId;
-  final String paymentUrl;
+  /// Set for online payments: the SSLCommerz page to open in a WebView.
+  final String? paymentUrl;
+  final String? tranId;
+
+  bool get needsOnlinePayment => paymentUrl != null && paymentUrl!.isNotEmpty;
 }
 
 class OrderRepository {
   OrderRepository(this._api);
   final ApiClient _api;
 
+  /// One request creates the whole order (the backend splits it per seller).
   Future<PlacedOrder> create(Map<String, dynamic> body) async {
     final res = await _api.post('/orders', body: body);
     final data = asJson(res['data']);
-    final order = Order.fromJson(data);
+    final action = asJson(data['paymentAction']);
     return PlacedOrder(
-      id: order.id,
-      number: order.displayNumber,
-      total: order.total,
+      id: str(data['orderId'], ''),
+      number: str(data['orderNumber'], ''),
+      total: numOf(data['grandTotal']),
       message: str(res['message'], 'Order placed'),
+      paymentUrl: action['type'] == 'redirect' ? str(action['url'], '') : null,
+      tranId: action['type'] == 'redirect' ? str(action['tranId'], '') : null,
     );
   }
 
-  /// Opens an SSLCommerz session for already-created orders. The amount is
-  /// computed by the server from the orders, never sent by the app.
-  Future<PaymentSession> initPayment(List<String> orderIds) async {
-    final res = await _api.post('/payments/sslcommerz/init', body: {'orderIds': orderIds, 'platform': 'mobile'});
-    final data = asJson(res['data']);
-    return PaymentSession(tranId: str(data['tranId'], ''), paymentUrl: str(data['paymentUrl'], ''));
-  }
-
-  /// Server-verified payment state: pending | paid | failed | cancelled | review.
+  /// Server-verified payment state: pending | paid | failed.
   Future<String> paymentStatus(String tranId) async {
     final res = await _api.get('/payments/status/$tranId');
     return str(asJson(res['data'])['status'], 'pending');
