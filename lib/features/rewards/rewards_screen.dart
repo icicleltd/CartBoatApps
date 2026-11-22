@@ -38,6 +38,7 @@ class RewardsScreen extends ConsumerWidget {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
+            tooltip: 'Back',
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
@@ -81,7 +82,11 @@ class RewardsScreen extends ConsumerWidget {
                     child: Padding(
                       padding: EdgeInsets.all(Gap.page),
                       child: Column(
-                        children: [Skeleton(height: 150, radius: 24), SizedBox(height: 16), Skeleton(height: 170, radius: 20)],
+                        children: [
+                          Skeleton(height: 150, radius: 24),
+                          SizedBox(height: 16),
+                          Skeleton(height: 170, radius: 20),
+                        ],
                       ),
                     ),
                   ),
@@ -121,9 +126,15 @@ class _BalanceCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             '${account.balance}',
-            style: context.text.displayMedium?.copyWith(color: Colors.white, fontFeatures: const [FontFeature.tabularFigures()]),
+            style: context.text.displayMedium?.copyWith(
+              color: Colors.white,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
-          Text('Worth ${money(account.balanceValueBdt)} at checkout', style: context.text.bodyMedium?.copyWith(color: Colors.white70)),
+          Text(
+            'Worth ${money(account.balanceValueBdt)} at checkout',
+            style: context.text.bodyMedium?.copyWith(color: Colors.white70),
+          ),
           if (s.loyaltyEnabled) ...[
             const SizedBox(height: 14),
             Text(
@@ -223,7 +234,10 @@ class _ReferralCard extends ConsumerWidget {
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${list.length} friend${list.length == 1 ? '' : 's'} joined', style: context.text.labelLarge),
+                      Text(
+                        '${list.length} friend${list.length == 1 ? '' : 's'} joined',
+                        style: context.text.labelLarge,
+                      ),
                       const SizedBox(height: 6),
                       for (final r in list)
                         Padding(
@@ -243,7 +257,8 @@ class _ReferralCard extends ConsumerWidget {
                     ],
                   ),
             loading: () => const Shimmer(child: Skeleton(height: 40, radius: 12)),
-            error: (e, _) => InlineError(onRetry: () => ref.invalidate(referralsProvider), message: 'Couldn\'t load referrals'),
+            error: (e, _) =>
+                InlineError(onRetry: () => ref.invalidate(referralsProvider), message: 'Couldn\'t load referrals'),
           ),
         ],
       ),
@@ -279,6 +294,8 @@ class _FacebookCard extends ConsumerWidget {
           if (settings.facebookPageUrl != null) ...[
             const SizedBox(height: 10),
             Pressable(
+              semanticLabel: 'Copy Facebook page link',
+              minTapTarget: kMinTapTarget,
               onTap: () {
                 Clipboard.setData(ClipboardData(text: settings.facebookPageUrl!));
                 AppToast.success(context, 'Page link copied. Open it in Facebook!');
@@ -319,7 +336,10 @@ class _FacebookCard extends ConsumerWidget {
                     ],
                   ),
             loading: () => const SizedBox.shrink(),
-            error: (e, _) => InlineError(onRetry: () => ref.invalidate(facebookProofsProvider), message: 'Couldn\'t load your proofs'),
+            error: (e, _) => InlineError(
+              onRetry: () => ref.invalidate(facebookProofsProvider),
+              message: 'Couldn\'t load your proofs',
+            ),
           ),
         ],
       ),
@@ -445,13 +465,20 @@ class _ProofSheetState extends ConsumerState<_ProofSheet> {
           children: [
             Text('Submit a Facebook proof', style: context.text.titleLarge),
             const SizedBox(height: 4),
-            Text('Paste the link to your like, comment or share. One pending proof per type.', style: context.text.bodySmall),
+            Text(
+              'Paste the link to your like, comment or share. One pending proof per type.',
+              style: context.text.bodySmall,
+            ),
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,
               children: [
                 for (final k in const ['like', 'comment', 'share'])
-                  ChoiceChip(label: Text(titleCase(k)), selected: _kind == k, onSelected: (_) => setState(() => _kind = k)),
+                  ChoiceChip(
+                    label: Text(titleCase(k)),
+                    selected: _kind == k,
+                    onSelected: (_) => setState(() => _kind = k),
+                  ),
               ],
             ),
             const SizedBox(height: 14),
@@ -527,7 +554,10 @@ class _LedgerCardState extends ConsumerState<_LedgerCard> {
           if (all.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text('No activity yet. Your first points show up after a delivery.', style: context.text.bodyMedium),
+              child: Text(
+                'No activity yet. Your first points show up after a delivery.',
+                style: context.text.bodyMedium,
+              ),
             )
           else
             for (final e in all)
@@ -538,8 +568,15 @@ class _LedgerCardState extends ConsumerState<_LedgerCard> {
                     Container(
                       width: 36,
                       height: 36,
-                      decoration: BoxDecoration(color: e.isCredit ? p.successSoft : p.dangerSoft, shape: BoxShape.circle),
-                      child: Icon(e.isCredit ? Icons.add_rounded : Icons.remove_rounded, size: 18, color: e.isCredit ? p.success : p.danger),
+                      decoration: BoxDecoration(
+                        color: e.isCredit ? p.successSoft : p.dangerSoft,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        e.isCredit ? Icons.add_rounded : Icons.remove_rounded,
+                        size: 18,
+                        color: e.isCredit ? p.success : p.danger,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -564,7 +601,11 @@ class _LedgerCardState extends ConsumerState<_LedgerCard> {
           if (all.length < widget.account.total)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: SecondaryButton(label: _loading ? 'Loading…' : 'Show more', height: 46, onPressed: _loading ? null : _loadMore),
+              child: SecondaryButton(
+                label: _loading ? 'Loading…' : 'Show more',
+                height: 46,
+                onPressed: _loading ? null : _loadMore,
+              ),
             ),
         ],
       ),

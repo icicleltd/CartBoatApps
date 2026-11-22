@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
 import '../../core/config/env.dart';
+import '../../core/l10n/strings.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
@@ -67,7 +68,7 @@ class CartScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('My cart', style: context.text.headlineMedium),
+                            Text(context.tr('cart.title'), style: context.text.headlineMedium),
                             const SizedBox(height: 2),
                             AnimatedSwitcher(
                               duration: Motion.medium,
@@ -87,7 +88,7 @@ class CartScreen extends ConsumerWidget {
                           onPressed: () => _confirmClear(context, ref),
                           style: TextButton.styleFrom(foregroundColor: p.muted),
                           icon: const AppIcon(PhosphorIconsRegular.trash, size: 18),
-                          label: const Text('Clear'),
+                          label: Text(context.tr('cart.clear')),
                         ),
                     ],
                   ),
@@ -101,10 +102,10 @@ class CartScreen extends ConsumerWidget {
                             key: const ValueKey('empty'),
                             padding: EdgeInsets.only(bottom: navInset),
                             child: EmptyState(
-                              title: 'Your cart is empty',
+                              title: context.tr('cart.empty.title'),
                               message:
                                   'Find something you love from shops across CartBoat and it will sail right in here.',
-                              actionLabel: 'Start shopping',
+                              actionLabel: context.tr('cart.empty.action'),
                               onAction: () => context.go(Paths.home),
                             ),
                           )
@@ -169,13 +170,14 @@ class _SavingsBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(color: BrandColors.seafoamSoft, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(16)),
       child: Row(
         children: [
-          const AppIcon(PhosphorIconsFill.confetti, color: BrandColors.tide700, size: 20),
+          AppIcon(PhosphorIconsFill.confetti, color: p.primary, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text.rich(
@@ -189,7 +191,7 @@ class _SavingsBanner extends StatelessWidget {
                   const TextSpan(text: ' on this order'),
                 ],
               ),
-              style: context.text.labelMedium?.copyWith(color: BrandColors.tide800),
+              style: context.text.labelMedium?.copyWith(color: p.ink),
             ),
           ),
         ],
@@ -245,12 +247,15 @@ class _SellerGroupCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                Pill(
-                  'Delivery ${money(Env.shippingPerSeller)}',
-                  icon: PhosphorIconsBold.truck,
-                  color: p.inkSoft,
-                  background: p.surfaceAlt,
-                  dense: true,
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Pill(
+                    'Delivery ${money(Env.shippingPerSeller)}',
+                    icon: PhosphorIconsBold.truck,
+                    color: p.inkSoft,
+                    background: p.surfaceAlt,
+                    dense: true,
+                  ),
                 ),
               ],
             ),
@@ -313,6 +318,7 @@ class _CartLine extends ConsumerWidget {
           children: [
             Pressable(
               onTap: () => ProductRoute.openSlug(context, item.slug),
+              semanticLabel: 'Open ${item.name}',
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: SizedBox(width: 84, height: 84, child: NetImage(item.image, decodeWidth: 120)),
@@ -337,6 +343,8 @@ class _CartLine extends ConsumerWidget {
                       Pressable(
                         onTap: () => _remove(context, ref),
                         scale: 0.85,
+                        semanticLabel: 'Remove ${item.name} from cart',
+                        minTapTarget: kMinTapTarget,
                         child: Padding(
                           padding: const EdgeInsets.only(left: 8, bottom: 4),
                           child: AppIcon(PhosphorIconsRegular.x, size: 18, color: p.muted),
@@ -444,6 +452,14 @@ class _CheckoutBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final big = MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.4;
+    final button = PrimaryButton(
+      expand: big,
+      height: 52,
+      label: context.tr('cart.checkout'),
+      icon: PhosphorIconsBold.lockSimple,
+      onPressed: () => context.push(Paths.checkout),
+    );
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 10, 10, 10),
       decoration: BoxDecoration(
@@ -452,27 +468,41 @@ class _CheckoutBar extends StatelessWidget {
         border: Border.all(color: p.line),
         boxShadow: [BoxShadow(color: p.shadow, blurRadius: 24, offset: const Offset(0, 10))],
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
+      // At large font sizes the label, the amount and the button no longer fit
+      // side by side: stack them with a full-width button.
+      child: big
+          ? Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Total', style: context.text.bodySmall),
-                AnimatedMoney(total, style: context.text.titleLarge),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8, bottom: 8),
+                  child: Row(
+                    children: [
+                      Text(context.tr('cart.total'), style: context.text.bodySmall),
+                      const SizedBox(width: 10),
+                      Expanded(child: AnimatedMoney(total, style: context.text.titleLarge)),
+                    ],
+                  ),
+                ),
+                button,
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(context.tr('cart.total'), style: context.text.bodySmall),
+                      AnimatedMoney(total, style: context.text.titleLarge),
+                    ],
+                  ),
+                ),
+                button,
               ],
             ),
-          ),
-          PrimaryButton(
-            expand: false,
-            height: 52,
-            label: 'Checkout',
-            icon: PhosphorIconsBold.lockSimple,
-            onPressed: () => context.push(Paths.checkout),
-          ),
-        ],
-      ),
     );
   }
 }

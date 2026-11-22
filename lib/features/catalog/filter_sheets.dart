@@ -26,6 +26,7 @@ Future<ProductSort?> showSortSheet(BuildContext context, ProductSort current) {
               const SizedBox(height: 12),
               for (final s in ProductSort.values)
                 Pressable(
+                  selected: s == current,
                   onTap: () {
                     HapticFeedback.selectionClick();
                     Navigator.pop(context, s);
@@ -227,6 +228,8 @@ class _FilterSheetState extends State<_FilterSheet> {
   Widget _chip(BuildContext context, String label, bool selected, VoidCallback onTap) {
     final p = context.palette;
     return Pressable(
+      semanticLabel: label,
+      selected: selected,
       onTap: () {
         HapticFeedback.selectionClick();
         onTap();

@@ -49,8 +49,12 @@ List<String> strList(Object? v) =>
     v is List ? v.map((e) => e.toString()).where((e) => e.isNotEmpty).toList() : const [];
 
 /// Only http(s) URLs are loadable — the API sometimes stores `blob:` URLs.
+/// Android blocks cleartext traffic, so `http://` image links are upgraded to
+/// `https://` (every image host we use serves both) instead of failing to load.
 String? usableImageUrl(Object? v) {
   final s = strOrNull(v);
   if (s == null) return null;
-  return (s.startsWith('http://') || s.startsWith('https://')) ? s : null;
+  if (s.startsWith('https://')) return s;
+  if (s.startsWith('http://')) return 'https://${s.substring(7)}';
+  return null;
 }

@@ -202,7 +202,10 @@ class _SummaryCard extends StatelessWidget {
               Text(summary.avg.toStringAsFixed(1), style: context.text.displaySmall),
               StarRow(summary.avg, size: 16),
               const SizedBox(height: 4),
-              Text('${compactCount(summary.count)} review${summary.count == 1 ? '' : 's'}', style: context.text.bodySmall),
+              Text(
+                '${compactCount(summary.count)} review${summary.count == 1 ? '' : 's'}',
+                style: context.text.bodySmall,
+              ),
             ],
           ),
           const SizedBox(width: 20),
@@ -231,7 +234,11 @@ class _SummaryCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         SizedBox(
                           width: 26,
-                          child: Text('${summary.countFor(s)}', textAlign: TextAlign.end, style: context.text.labelSmall),
+                          child: Text(
+                            '${summary.countFor(s)}',
+                            textAlign: TextAlign.end,
+                            style: context.text.labelSmall,
+                          ),
                         ),
                       ],
                     ),
@@ -295,11 +302,12 @@ class _ReviewCard extends StatelessWidget {
             children: [
               AppIcon(PhosphorIconsFill.sealCheck, size: 14, color: p.success),
               const SizedBox(width: 5),
-              Expanded(
-                child: Text('${r.reviewerName} · Verified purchase', style: context.text.bodySmall),
-              ),
+              Expanded(child: Text('${r.reviewerName} · Verified purchase', style: context.text.bodySmall)),
               Pressable(
                 onTap: onHelpful,
+                semanticLabel: 'Mark this review helpful',
+                selected: r.iVoted,
+                minTapTarget: kMinTapTarget,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(

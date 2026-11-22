@@ -67,6 +67,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: Row(
                 children: [
                   CircleIconButton(
+                    tooltip: 'Back',
                     icon: PhosphorIconsBold.arrowLeft,
                     size: 44,
                     iconSize: 18,
@@ -207,6 +208,8 @@ class _Discover extends ConsumerWidget {
                         const SizedBox(width: 6),
                         Text(r, style: context.text.labelMedium),
                         Pressable(
+                          semanticLabel: 'Remove $r from recent searches',
+                          minTapTarget: kMinTapTarget,
                           onTap: () => ref.read(recentSearchesProvider.notifier).remove(r),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 6),

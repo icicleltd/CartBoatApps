@@ -50,6 +50,9 @@ class StarPicker extends StatelessWidget {
         for (var i = 1; i <= 5; i++)
           Pressable(
             scale: 0.85,
+            semanticLabel: '$i out of 5 stars',
+            selected: i <= value,
+            minTapTarget: kMinTapTarget,
             onTap: () {
               HapticFeedback.selectionClick();
               onChanged(i);

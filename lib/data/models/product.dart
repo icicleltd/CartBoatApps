@@ -118,7 +118,7 @@ class ProductSummary {
   double get displayPrice => priceMin > 0 ? priceMin : price;
 
   factory ProductSummary.fromJson(Json j) {
-    final images = strList(j['images']).where((u) => usableImageUrl(u) != null).toList();
+    final images = strList(j['images']).map(usableImageUrl).whereType<String>().toList();
     final cat = j['categoryId'];
     final price = numOf(j['sellingPrice']);
     return ProductSummary(

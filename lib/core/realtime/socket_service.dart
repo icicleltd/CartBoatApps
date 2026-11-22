@@ -6,6 +6,7 @@ import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import '../../state/auth_controller.dart';
 import '../config/env.dart';
+import '../network/session_events.dart';
 import '../storage/token_store.dart';
 import '../utils/json.dart';
 
@@ -155,6 +156,10 @@ final socketServiceProvider = Provider<SocketService>((ref) {
   }
 
   ref.listen(currentUserProvider, (_, next) => sync(next), fireImmediately: true);
+
+  // REST just rotated the access token: reconnect so the socket doesn't keep
+  // (and later fail on) the expired one. `connect` ignores an unchanged token.
+  ref.listen(tokenRefreshedProvider, (_, _) => sync(ref.read(currentUserProvider)));
 
   // The client gives up after a few failed attempts: retry when the app resumes.
   final observer = _ResumeObserver(() {

@@ -11,13 +11,23 @@ import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/formatters.dart';
+import '../../data/models/order.dart';
+import '../../data/models/tracking.dart';
 import '../../data/repositories/order_repository.dart';
+import '../../data/repositories/tracking_repository.dart';
+import '../../state/order_providers.dart';
 import '../../shared/widgets/common.dart';
 import '../../state/auth_controller.dart';
 
 class OrderSuccessScreen extends ConsumerStatefulWidget {
-  const OrderSuccessScreen({super.key, required this.orders});
+  const OrderSuccessScreen({super.key, this.orders = const [], this.orderId, this.token});
+
+  /// What checkout just created (not available after a process restart).
   final List<PlacedOrder> orders;
+
+  /// Fallbacks carried in the URL so the screen can rebuild itself from the server.
+  final String? orderId;
+  final String? token;
 
   @override
   ConsumerState<OrderSuccessScreen> createState() => _OrderSuccessScreenState();
@@ -52,8 +62,42 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> with Ti
   Widget build(BuildContext context) {
     final p = context.palette;
     final signedIn = ref.watch(isSignedInProvider);
-    final count = widget.orders.length;
-    final total = widget.orders.fold<double>(0, (s, o) => s + o.total);
+
+    // What the server knows about this order: used to rebuild the screen after a
+    // restart and to find out how many shop packages it was split into.
+    final id = (widget.orderId != null && widget.orderId!.isNotEmpty)
+        ? widget.orderId
+        : (widget.orders.isNotEmpty ? widget.orders.first.id : null);
+    final token = (widget.token != null && widget.token!.isNotEmpty)
+        ? widget.token
+        : widget.orders.where((o) => o.trackingToken != null).map((o) => o.trackingToken).firstOrNull;
+    Order? detail;
+    TrackedOrder? tracked;
+    if (signedIn && id != null && id.isNotEmpty) {
+      detail = ref.watch(orderDetailProvider(id)).value;
+    } else if (token != null && token.isNotEmpty) {
+      tracked = ref.watch(trackedOrderByTokenProvider(token)).value;
+    }
+
+    // (order number, amount) rows: from checkout when we have it, else from the server.
+    final rows = <(String, double)>[
+      if (widget.orders.isNotEmpty)
+        for (final o in widget.orders) (o.number, o.total)
+      else if (detail != null)
+        (detail.number, detail.total)
+      else if (tracked != null)
+        (tracked.orderNumber, tracked.grandTotal),
+    ];
+    final count = rows.length;
+    final total = rows.fold<double>(0, (s, r) => s + r.$2);
+    final packages = detail?.packages.length ?? tracked?.packages.length ?? 1;
+
+    // We only reach this screen for an online order after the server confirmed the
+    // payment, so an online order from checkout is paid. After a restart, ask the server.
+    final cameFromOnlinePayment = widget.orders.any((o) => o.needsOnlinePayment);
+    final paid = cameFromOnlinePayment || detail?.paymentStatus == 'paid' || tracked?.paymentStatus == 'paid';
+    final cod = detail?.paymentMethod == 'cash_on_delivery' || tracked?.paymentMethod == 'cash_on_delivery';
+    final delivery = widget.orders.isNotEmpty ? widget.orders.first.shippingTotal : (detail?.shipping ?? 0);
 
     return PopScope(
       canPop: false,
@@ -89,24 +133,30 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> with Ti
                   ),
                   const SizedBox(height: 28),
                   Text(
-                    count > 1 ? '$count orders placed!' : 'Order placed!',
+                    count > 1 ? '$count orders placed!' : (paid ? 'Payment received!' : 'Order placed!'),
                     textAlign: TextAlign.center,
                     style: context.text.headlineMedium,
                   ).animate().fadeIn(delay: 500.ms, duration: 400.ms).slideY(begin: 0.3, curve: Motion.emphasized),
                   const SizedBox(height: 10),
                   Text(
-                    count > 1
-                        ? 'Your items come from $count shops, so we split them into separate orders. Each shop will confirm and ship its part.'
-                        : 'The shop has received your order and will confirm it shortly.',
+                    [
+                      if (packages > 1)
+                        'Your items come from $packages shops, so they ship as $packages separate packages. Each shop will confirm and ship its part.'
+                      else
+                        paid
+                            ? 'Thank you! Your payment was received and the shop will confirm your order shortly.'
+                            : 'The shop has received your order and will confirm it shortly.',
+                      if (cod && !paid) 'Please keep the cash ready for delivery.',
+                    ].join(' '),
                     textAlign: TextAlign.center,
                     style: context.text.bodyMedium?.copyWith(color: p.muted),
                   ).animate().fadeIn(delay: 600.ms, duration: 400.ms).slideY(begin: 0.3, curve: Motion.emphasized),
                   const SizedBox(height: 28),
-                  if (widget.orders.isNotEmpty)
+                  if (rows.isNotEmpty)
                     SurfaceCard(
                       child: Column(
                         children: [
-                          for (var i = 0; i < widget.orders.length; i++) ...[
+                          for (var i = 0; i < rows.length; i++) ...[
                             if (i > 0) Divider(color: p.line, height: 20),
                             Row(
                               children: [
@@ -124,15 +174,21 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> with Ti
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text('Order ${widget.orders[i].number}', style: context.text.titleSmall),
-                                      Text('Awaiting confirmation', style: context.text.bodySmall),
+                                      Text('Order ${rows[i].$1}', style: context.text.titleSmall),
+                                      Text(
+                                        paid ? 'Payment received' : 'Awaiting confirmation',
+                                        style: context.text.bodySmall,
+                                      ),
                                     ],
                                   ),
                                 ),
-                                if (widget.orders[i].total > 0)
-                                  Text(money(widget.orders[i].total), style: context.text.titleSmall),
+                                if (rows[i].$2 > 0) Text(money(rows[i].$2), style: context.text.titleSmall),
                               ],
                             ),
+                          ],
+                          if (delivery > 0) ...[
+                            Divider(color: p.line, height: 20),
+                            SummaryRow('Delivery (included)', money(delivery)),
                           ],
                           if (total > 0 && count > 1) ...[
                             Divider(color: p.line, height: 24),
@@ -153,12 +209,9 @@ class _OrderSuccessScreenState extends ConsumerState<OrderSuccessScreen> with Ti
                       label: 'Create an account to track orders',
                       onPressed: () => context.push(Paths.register),
                     ),
-                  if (widget.orders.any((o) => o.trackingToken != null)) ...[
+                  if (token != null && token.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    SecondaryButton(
-                      label: 'Track this order',
-                      onPressed: () => context.push(Paths.trackToken(widget.orders.firstWhere((o) => o.trackingToken != null).trackingToken!)),
-                    ),
+                    SecondaryButton(label: 'Track this order', onPressed: () => context.push(Paths.trackToken(token))),
                   ],
                   const SizedBox(height: 12),
                   SecondaryButton(label: 'Continue shopping', onPressed: () => context.go(Paths.home)),

@@ -39,6 +39,7 @@ class SupportScreen extends ConsumerWidget {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
+            tooltip: 'Back',
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
@@ -71,7 +72,8 @@ class SupportScreen extends ConsumerWidget {
                                   child: EmptyState(
                                     icon: PhosphorIconsDuotone.headphones,
                                     title: 'No requests yet',
-                                    message: 'Need a hand with an order, payment or your account? Start a conversation.',
+                                    message:
+                                        'Need a hand with an order, payment or your account? Start a conversation.',
                                     actionLabel: 'New request',
                                     onAction: () => context.push(Paths.supportNew),
                                   ),
@@ -81,7 +83,12 @@ class SupportScreen extends ConsumerWidget {
                           )
                         : ListView.separated(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, MediaQuery.paddingOf(context).bottom + 100),
+                            padding: EdgeInsets.fromLTRB(
+                              Gap.page,
+                              8,
+                              Gap.page,
+                              MediaQuery.paddingOf(context).bottom + 100,
+                            ),
                             itemCount: data.items.length,
                             separatorBuilder: (_, _) => const SizedBox(height: 10),
                             itemBuilder: (context, i) => _TicketTile(ticket: data.items[i]),
@@ -91,7 +98,11 @@ class SupportScreen extends ConsumerWidget {
                     child: Padding(
                       padding: EdgeInsets.all(Gap.page),
                       child: Column(
-                        children: [Skeleton(height: 84, radius: 20), SizedBox(height: 10), Skeleton(height: 84, radius: 20)],
+                        children: [
+                          Skeleton(height: 84, radius: 20),
+                          SizedBox(height: 10),
+                          Skeleton(height: 84, radius: 20),
+                        ],
                       ),
                     ),
                   ),
@@ -159,7 +170,12 @@ class _TicketTile extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(ticket.preview, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
+                  child: Text(
+                    ticket.preview,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall,
+                  ),
                 ),
                 if (ticket.lastMessageAt != null) ...[
                   const SizedBox(width: 8),
@@ -254,6 +270,7 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
+            tooltip: 'Back',
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
@@ -275,7 +292,11 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
               runSpacing: 4,
               children: [
                 for (final (value, label) in _categories)
-                  ChoiceChip(label: Text(label), selected: _category == value, onSelected: (_) => setState(() => _category = value)),
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _category == value,
+                    onSelected: (_) => setState(() => _category = value),
+                  ),
               ],
             ),
             if (widget.orderNumber != null) ...[

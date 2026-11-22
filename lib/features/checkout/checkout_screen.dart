@@ -7,7 +7,9 @@ import 'package:cartboat/core/theme/app_icons.dart';
 
 import '../../core/config/env.dart';
 import '../../core/network/api_client.dart';
+import '../../core/l10n/strings.dart';
 import '../../core/router/routes.dart';
+import 'payment_webview_screen.dart' show PaymentExit;
 import '../../core/storage/prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
@@ -16,6 +18,7 @@ import '../../data/models/order.dart';
 import '../../data/repositories/order_repository.dart';
 import '../../shared/widgets/animated_money.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/content_width.dart';
 import '../../shared/widgets/net_image.dart';
 import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/toast.dart';
@@ -25,7 +28,7 @@ import '../../state/engagement_providers.dart';
 import '../../state/preferences.dart';
 import 'checkout_discounts.dart';
 
-enum _PayOutcome { paid, failed, unknown }
+enum _PayOutcome { paid, failed, unknown, left }
 
 enum _ConfirmChoice { retry, orders }
 
@@ -234,7 +237,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         setState(() => _placing = false);
         AppToast.show(
           context,
-          message: 'The payment did not go through, so this order was cancelled. You were not charged.',
+          message: outcome == _PayOutcome.left
+              ? 'Payment not completed. Your unpaid order will be released automatically.'
+              : 'The payment did not go through, so this order was cancelled. You were not charged.',
           icon: PhosphorIconsFill.warningCircle,
           tone: ToastTone.error,
           bottomOffset: 110,
@@ -254,23 +259,36 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       }
     }
     HapticFeedback.heavyImpact();
-    context.go(Paths.orderSuccess, extra: [placed]);
+    final query = {
+      if (placed.id.isNotEmpty) 'orderId': placed.id,
+      if (placed.trackingToken != null && placed.trackingToken!.isNotEmpty) 't': placed.trackingToken!,
+    };
+    context.go(
+      Uri(path: Paths.orderSuccess, queryParameters: query.isEmpty ? null : query).toString(),
+      extra: [placed],
+    );
   }
 
   /// Opens the gateway, then asks the server what really happened. The WebView's
   /// own result is only a hint (it can be wrong, skipped or killed).
   Future<_PayOutcome> _payOnline(OrderRepository repo, PlacedOrder placed) async {
+    PaymentExit? exit;
     try {
-      await context.push<bool>(Paths.payment, extra: placed.paymentUrl);
+      exit = await context.push<PaymentExit>(Paths.payment, extra: placed.paymentUrl);
     } catch (_) {}
     if (!mounted) return _PayOutcome.unknown;
+    if (exit == PaymentExit.left) {
+      // The person chose to leave: one quick check (they may have paid a moment
+      // ago), but no 15-second wait. Anything but `paid` is final for this attempt.
+      final quick = await _verifyPayment(repo, placed.tranId!, attempts: 1);
+      return quick == _PayOutcome.paid ? quick : _PayOutcome.left;
+    }
     return _verifyPayment(repo, placed.tranId!);
   }
 
   /// Polls `/payments/status/:tranId` with a growing delay (1s, 2s, 3s, …).
   /// `pending` or a network error both mean "don't know yet".
-  Future<_PayOutcome> _verifyPayment(OrderRepository repo, String tranId) async {
-    const attempts = 6;
+  Future<_PayOutcome> _verifyPayment(OrderRepository repo, String tranId, {int attempts = 6}) async {
     for (var i = 0; i < attempts; i++) {
       try {
         final status = await repo.paymentStatus(tranId);
@@ -298,7 +316,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             'minute to show up, and your order is safe. Please do not place the order again.',
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, _ConfirmChoice.orders), child: const Text('Go to my orders')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, _ConfirmChoice.orders),
+              child: const Text('Go to my orders'),
+            ),
             FilledButton(onPressed: () => Navigator.pop(ctx, _ConfirmChoice.retry), child: const Text('Check again')),
           ],
         ),
@@ -316,9 +337,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       return Scaffold(
         appBar: _appBar(context),
         body: EmptyState(
-          title: 'Nothing to check out',
-          message: 'Your cart is empty. Add a few things and come back.',
-          actionLabel: 'Browse products',
+          title: context.tr('checkout.empty.title'),
+          message: context.tr('checkout.empty.message'),
+          actionLabel: context.tr('checkout.empty.action'),
           onAction: () => context.go(Paths.home),
         ),
       );
@@ -341,7 +362,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           child: AppIcon(icon, size: 17, color: p.primary),
                         ),
                         const SizedBox(width: 10),
-                        Text(title, style: context.text.titleMedium),
+                        Expanded(child: Text(title, style: context.text.titleMedium)),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -358,212 +379,215 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // While the order request / payment check is running, leaving would lose the result.
       canPop: !_placing,
       child: Scaffold(
-      appBar: _appBar(context),
-      body: Form(
-        key: _form,
-        autovalidateMode: _autovalidate,
-        // Not a lazy ListView: every field must stay mounted so validation
-        // covers sections that are scrolled off-screen.
-        child: SingleChildScrollView(
-          controller: _scroll,
-          padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, 24),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              section(
-                0,
-                'Contact',
-                PhosphorIconsBold.user,
-                Column(
-                  children: [
-                    _Field(
-                      controller: _name,
-                      label: 'Full name',
-                      icon: PhosphorIconsRegular.user,
-                      validator: (v) => _required(v, 'Name'),
-                      textCapitalization: TextCapitalization.words,
-                      autofill: const [AutofillHints.name],
-                    ),
-                    _Field(
-                      controller: _phone,
-                      label: 'Phone',
-                      icon: PhosphorIconsRegular.phone,
-                      validator: _phoneRule,
-                      keyboard: TextInputType.phone,
-                      autofill: const [AutofillHints.telephoneNumber],
-                      hint: '+8801XXXXXXXXX',
-                    ),
-                    _Field(
-                      controller: _email,
-                      label: 'Email (optional)',
-                      hint: "Skip it and we'll SMS your tracking link",
-                      icon: PhosphorIconsRegular.envelopeSimple,
-                      validator: _emailRule,
-                      keyboard: TextInputType.emailAddress,
-                      autofill: const [AutofillHints.email],
-                      last: true,
-                    ),
-                  ],
-                ),
-              ),
-              section(
-                1,
-                'Delivery address',
-                PhosphorIconsBold.mapPin,
-                Column(
-                  children: [
-                    _ToggleRow(
-                      title: 'Deliver to me',
-                      subtitle: 'Use my contact details for the recipient',
-                      value: _sameAsContact,
-                      onChanged: (v) => setState(() => _sameAsContact = v),
-                    ),
-                    AnimatedSize(
-                      duration: Motion.medium,
-                      curve: Motion.emphasized,
-                      alignment: Alignment.topCenter,
-                      child: _sameAsContact
-                          ? const SizedBox(width: double.infinity, height: 14)
-                          : Padding(
-                              padding: const EdgeInsets.only(top: 14),
-                              child: Column(
-                                children: [
-                                  _Field(
-                                    controller: _recipient,
-                                    label: 'Recipient name',
-                                    icon: PhosphorIconsRegular.userCircle,
-                                    validator: (v) => _required(v, 'Recipient name'),
-                                    textCapitalization: TextCapitalization.words,
-                                  ),
-                                  _Field(
-                                    controller: _recipientPhone,
-                                    label: 'Recipient phone',
-                                    icon: PhosphorIconsRegular.phone,
-                                    validator: _phoneRule,
-                                    keyboard: TextInputType.phone,
-                                  ),
-                                ],
-                              ),
-                            ),
-                    ),
-                    _Field(
-                      controller: _address,
-                      label: 'Street address',
-                      icon: PhosphorIconsRegular.house,
-                      validator: (v) => _required(v, 'Address'),
-                      maxLines: 2,
-                      autofill: const [AutofillHints.fullStreetAddress],
-                      hint: 'House, road, area',
-                    ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+        appBar: _appBar(context),
+        body: Form(
+          key: _form,
+          autovalidateMode: _autovalidate,
+          // Not a lazy ListView: every field must stay mounted so validation
+          // covers sections that are scrolled off-screen.
+          child: ContentWidth(
+            child: SingleChildScrollView(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, 24),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  section(
+                    0,
+                    'Contact',
+                    PhosphorIconsBold.user,
+                    Column(
                       children: [
-                        Expanded(
-                          flex: 3,
-                          child: _Field(
-                            controller: _city,
-                            label: 'City',
-                            icon: PhosphorIconsRegular.buildings,
-                            validator: (v) => _required(v, 'City'),
-                            textCapitalization: TextCapitalization.words,
-                            autofill: const [AutofillHints.addressCity],
-                          ),
+                        _Field(
+                          controller: _name,
+                          label: 'Full name',
+                          icon: PhosphorIconsRegular.user,
+                          validator: (v) => _required(v, 'Name'),
+                          textCapitalization: TextCapitalization.words,
+                          autofill: const [AutofillHints.name],
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          flex: 2,
-                          child: _Field(
-                            controller: _zip,
-                            label: 'ZIP',
-                            keyboard: TextInputType.number,
-                            autofill: const [AutofillHints.postalCode],
-                            last: true,
-                          ),
+                        _Field(
+                          controller: _phone,
+                          label: 'Phone',
+                          icon: PhosphorIconsRegular.phone,
+                          validator: _phoneRule,
+                          keyboard: TextInputType.phone,
+                          autofill: const [AutofillHints.telephoneNumber],
+                          hint: '+8801XXXXXXXXX',
+                        ),
+                        _Field(
+                          controller: _email,
+                          label: 'Email (optional)',
+                          hint: "Skip it and we'll SMS your tracking link",
+                          icon: PhosphorIconsRegular.envelopeSimple,
+                          validator: _emailRule,
+                          keyboard: TextInputType.emailAddress,
+                          autofill: const [AutofillHints.email],
+                          last: true,
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-              section(
-                2,
-                'Payment',
-                PhosphorIconsBold.wallet,
-                Column(
-                  children: [
-                    for (final m in PaymentMethodOption.all)
-                      _PaymentTile(
-                        option: m,
-                        selected: _payment == m.value,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() => _payment = m.value);
-                        },
-                      ),
-                  ],
-                ),
-              ),
-              section(
-                3,
-                'Coupon & points',
-                PhosphorIconsBold.percent,
-                CheckoutDiscounts(summary: summary, onChanged: (d) => setState(() => _discounts = d)),
-              ),
-              section(
-                4,
-                'Order note',
-                PhosphorIconsBold.notePencil,
-                _Field(controller: _note, label: 'Anything the shop should know? (optional)', maxLines: 3, last: true),
-              ),
-              section(5, 'Review', PhosphorIconsBold.receipt, _Review(summary: summary, discounts: _discounts)),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AppIcon(PhosphorIconsFill.shieldCheck, size: 15, color: p.muted),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'Your details are only shared with the shops you buy from',
-                      style: context.text.bodySmall,
+                  ),
+                  section(
+                    1,
+                    'Delivery address',
+                    PhosphorIconsBold.mapPin,
+                    Column(
+                      children: [
+                        _ToggleRow(
+                          title: 'I am the recipient',
+                          subtitle: 'Use my contact details for the recipient',
+                          value: _sameAsContact,
+                          onChanged: (v) => setState(() => _sameAsContact = v),
+                        ),
+                        AnimatedSize(
+                          duration: Motion.medium,
+                          curve: Motion.emphasized,
+                          alignment: Alignment.topCenter,
+                          child: _sameAsContact
+                              ? const SizedBox(width: double.infinity, height: 14)
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 14),
+                                  child: Column(
+                                    children: [
+                                      _Field(
+                                        controller: _recipient,
+                                        label: 'Recipient name',
+                                        icon: PhosphorIconsRegular.userCircle,
+                                        validator: (v) => _required(v, 'Recipient name'),
+                                        textCapitalization: TextCapitalization.words,
+                                      ),
+                                      _Field(
+                                        controller: _recipientPhone,
+                                        label: 'Recipient phone',
+                                        icon: PhosphorIconsRegular.phone,
+                                        validator: _phoneRule,
+                                        keyboard: TextInputType.phone,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                        ),
+                        _Field(
+                          controller: _address,
+                          label: 'Street address',
+                          icon: PhosphorIconsRegular.house,
+                          validator: (v) => _required(v, 'Address'),
+                          maxLines: 2,
+                          autofill: const [AutofillHints.fullStreetAddress],
+                          hint: 'House, road, area',
+                        ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: _Field(
+                                controller: _city,
+                                label: 'City',
+                                icon: PhosphorIconsRegular.buildings,
+                                validator: (v) => _required(v, 'City'),
+                                textCapitalization: TextCapitalization.words,
+                                autofill: const [AutofillHints.addressCity],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: _Field(
+                                controller: _zip,
+                                label: 'ZIP',
+                                keyboard: TextInputType.number,
+                                autofill: const [AutofillHints.postalCode],
+                                last: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
+                  section(
+                    2,
+                    'Payment',
+                    PhosphorIconsBold.wallet,
+                    Column(
+                      children: [
+                        for (final m in PaymentMethodOption.all)
+                          _PaymentTile(
+                            option: m,
+                            selected: _payment == m.value,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => _payment = m.value);
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                  section(
+                    3,
+                    'Coupon & points',
+                    PhosphorIconsBold.percent,
+                    CheckoutDiscounts(summary: summary, onChanged: (d) => setState(() => _discounts = d)),
+                  ),
+                  section(
+                    4,
+                    'Order note',
+                    PhosphorIconsBold.notePencil,
+                    _Field(
+                      controller: _note,
+                      label: 'Anything the shop should know? (optional)',
+                      maxLines: 3,
+                      last: true,
+                    ),
+                  ),
+                  section(5, 'Review', PhosphorIconsBold.receipt, _Review(summary: summary, discounts: _discounts)),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AppIcon(PhosphorIconsFill.shieldCheck, size: 15, color: p.muted),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Your details are only shared with the shops you buy from',
+                          style: context.text.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
+              ),
+            ),
+          ),
+        ),
+        bottomNavigationBar: Container(
+          padding: EdgeInsets.fromLTRB(Gap.page, 12, Gap.page, MediaQuery.paddingOf(context).bottom + 12),
+          decoration: BoxDecoration(
+            color: p.surface,
+            border: Border(top: BorderSide(color: p.line)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('To pay', style: context.text.bodySmall),
+                    AnimatedMoney(summary.total - _discounts.total(summary.subtotal), style: context.text.titleLarge),
+                  ],
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: PrimaryButton(label: context.tr('checkout.place'), loading: _placing, onPressed: _placeOrder),
               ),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: Container(
-        padding: EdgeInsets.fromLTRB(Gap.page, 12, Gap.page, MediaQuery.paddingOf(context).bottom + 12),
-        decoration: BoxDecoration(
-          color: p.surface,
-          border: Border(top: BorderSide(color: p.line)),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('To pay', style: context.text.bodySmall),
-                  AnimatedMoney(summary.total - _discounts.total(summary.subtotal), style: context.text.titleLarge),
-                ],
-              ),
-            ),
-            Expanded(
-              flex: 2,
-              child: PrimaryButton(
-                label: 'Place order',
-                loading: _placing,
-                onPressed: _placeOrder,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
     );
   }
 
@@ -573,6 +597,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       leadingWidth: 64,
       leading: Center(
         child: CircleIconButton(
+          tooltip: 'Back',
           icon: PhosphorIconsBold.arrowLeft,
           size: 40,
           iconSize: 18,
@@ -582,7 +607,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           },
         ),
       ),
-      title: const Text('Checkout'),
+      title: Text(context.tr('checkout.title')),
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 16),
@@ -652,19 +677,22 @@ class _ToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: context.text.titleSmall),
-              Text(subtitle, style: context.text.bodySmall),
-            ],
+    // One screen-reader node: "<title>, <subtitle>, switch, on/off".
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: context.text.titleSmall),
+                Text(subtitle, style: context.text.bodySmall),
+              ],
+            ),
           ),
-        ),
-        Switch(value: value, onChanged: onChanged),
-      ],
+          Switch(value: value, onChanged: onChanged),
+        ],
+      ),
     );
   }
 }
@@ -688,6 +716,7 @@ class _PaymentTile extends StatelessWidget {
     final p = context.palette;
     return Pressable(
       onTap: onTap,
+      selected: selected,
       scale: 0.98,
       child: AnimatedContainer(
         duration: Motion.medium,
@@ -776,7 +805,7 @@ class _Review extends StatelessWidget {
                       Positioned(
                         right: -4,
                         top: -4,
-                        child: Pill('×${item.quantity}', color: Colors.white, background: p.ink, dense: true),
+                        child: Pill('×${item.quantity}', color: p.background, background: p.ink, dense: true),
                       ),
                   ],
                 );
@@ -789,11 +818,19 @@ class _Review extends StatelessWidget {
         const SizedBox(height: 6),
         SummaryRow('Subtotal', _m(summary.subtotal)),
         SummaryRow('Delivery (${summary.groups.length} × ${_m(Env.shippingPerSeller)})', _m(summary.shipping)),
-        if (summary.savings > 0) SummaryRow('You save', '−${_m(summary.savings)}', valueColor: BrandColors.success),
+        if (summary.savings > 0) SummaryRow('You save', '−${_m(summary.savings)}', valueColor: context.palette.success),
         if (discounts.couponDiscount > 0)
-          SummaryRow('Coupon ${discounts.couponCode ?? ''}'.trim(), '−${_m(discounts.couponDiscount)}', valueColor: BrandColors.success),
+          SummaryRow(
+            'Coupon ${discounts.couponCode ?? ''}'.trim(),
+            '−${_m(discounts.couponDiscount)}',
+            valueColor: context.palette.success,
+          ),
         if (discounts.pointsDiscount > 0)
-          SummaryRow('Points (${discounts.points})', '−${_m(discounts.pointsDiscount)}', valueColor: BrandColors.success),
+          SummaryRow(
+            'Points (${discounts.points})',
+            '−${_m(discounts.pointsDiscount)}',
+            valueColor: context.palette.success,
+          ),
         const SizedBox(height: 4),
         SummaryRow('Total', _m(summary.total - discounts.total(summary.subtotal)), emphasize: true),
       ],

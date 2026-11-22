@@ -31,6 +31,7 @@ class ReviewPurchasesScreen extends ConsumerWidget {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
+            tooltip: 'Back',
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
@@ -60,7 +61,12 @@ class ReviewPurchasesScreen extends ConsumerWidget {
                       : RefreshIndicator(
                           onRefresh: () async => ref.refresh(eligibleReviewsProvider.future),
                           child: ListView.separated(
-                            padding: EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, MediaQuery.paddingOf(context).bottom + 24),
+                            padding: EdgeInsets.fromLTRB(
+                              Gap.page,
+                              8,
+                              Gap.page,
+                              MediaQuery.paddingOf(context).bottom + 24,
+                            ),
                             itemCount: packages.length,
                             separatorBuilder: (_, _) => const SizedBox(height: 14),
                             itemBuilder: (context, i) => _PackageCard(package: packages[i]),
@@ -70,7 +76,11 @@ class ReviewPurchasesScreen extends ConsumerWidget {
                     child: Padding(
                       padding: EdgeInsets.all(Gap.page),
                       child: Column(
-                        children: [Skeleton(height: 170, radius: 20), SizedBox(height: 14), Skeleton(height: 170, radius: 20)],
+                        children: [
+                          Skeleton(height: 170, radius: 20),
+                          SizedBox(height: 14),
+                          Skeleton(height: 170, radius: 20),
+                        ],
                       ),
                     ),
                   ),
@@ -96,7 +106,8 @@ class _PackageCard extends ConsumerWidget {
               AppIcon(PhosphorIconsFill.storefront, size: 16, color: p.primary),
               const SizedBox(width: 8),
               Expanded(child: Text(package.sellerName, style: context.text.titleSmall)),
-              if (package.deliveredAt != null) Text('Delivered ${shortDate(package.deliveredAt!)}', style: context.text.bodySmall),
+              if (package.deliveredAt != null)
+                Text('Delivered ${shortDate(package.deliveredAt!)}', style: context.text.bodySmall),
             ],
           ),
           Text(package.subOrderNumber, style: context.text.bodySmall),
@@ -111,7 +122,14 @@ class _PackageCard extends ConsumerWidget {
                     child: SizedBox(width: 52, height: 52, child: NetImage(item.image, decodeWidth: 90)),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.titleSmall)),
+                  Expanded(
+                    child: Text(
+                      item.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.titleSmall,
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   OutlinedButton(
                     onPressed: () => showWriteReviewSheet(context, ref, package: package, item: item),
@@ -240,9 +258,13 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
               style: context.text.bodySmall,
             ),
             const SizedBox(height: 18),
-            Center(child: StarPicker(value: _rating, onChanged: (v) => setState(() => _rating = v))),
+            Center(
+              child: StarPicker(value: _rating, onChanged: (v) => setState(() => _rating = v)),
+            ),
             const SizedBox(height: 6),
-            Center(child: Text(StarPicker.labels[_rating], style: context.text.labelMedium?.copyWith(color: p.muted))),
+            Center(
+              child: Text(StarPicker.labels[_rating], style: context.text.labelMedium?.copyWith(color: p.muted)),
+            ),
             const SizedBox(height: 18),
             if (_isProduct) ...[
               TextField(

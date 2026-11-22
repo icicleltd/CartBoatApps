@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
+import '../../core/l10n/strings.dart';
 import '../../core/router/routes.dart';
 import '../../core/storage/prefs.dart';
 import '../../core/theme/app_colors.dart';
@@ -22,24 +23,24 @@ class _Slide {
 }
 
 const _slides = [
-  _Slide(
-    'Every shop,\none cart',
-    'Browse products from many independent sellers and check out once. We split the order per shop for you.',
-    PhosphorIconsDuotone.storefront,
-    [PhosphorIconsFill.tShirt, PhosphorIconsFill.deviceMobile, PhosphorIconsFill.armchair, PhosphorIconsFill.sneaker],
-  ),
-  _Slide(
-    'Deals that\nset sail daily',
-    'Flash sales, top deals and pre-owned picks, refreshed every day so there is always something new on board.',
-    PhosphorIconsDuotone.tag,
-    [PhosphorIconsFill.lightning, PhosphorIconsFill.percent, PhosphorIconsFill.recycle, PhosphorIconsFill.fire],
-  ),
-  _Slide(
-    'Pay your way,\ntrack every order',
-    'Cash on delivery, mobile banking or card. Follow each shipment from the shop to your doorstep.',
-    PhosphorIconsDuotone.package,
-    [PhosphorIconsFill.truck, PhosphorIconsFill.wallet, PhosphorIconsFill.mapPin, PhosphorIconsFill.shieldCheck],
-  ),
+  _Slide('onb.s1.title', 'onb.s1.body', PhosphorIconsDuotone.storefront, [
+    PhosphorIconsFill.tShirt,
+    PhosphorIconsFill.deviceMobile,
+    PhosphorIconsFill.armchair,
+    PhosphorIconsFill.sneaker,
+  ]),
+  _Slide('onb.s2.title', 'onb.s2.body', PhosphorIconsDuotone.tag, [
+    PhosphorIconsFill.lightning,
+    PhosphorIconsFill.percent,
+    PhosphorIconsFill.recycle,
+    PhosphorIconsFill.fire,
+  ]),
+  _Slide('onb.s3.title', 'onb.s3.body', PhosphorIconsDuotone.package, [
+    PhosphorIconsFill.truck,
+    PhosphorIconsFill.wallet,
+    PhosphorIconsFill.mapPin,
+    PhosphorIconsFill.shieldCheck,
+  ]),
 ];
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -93,12 +94,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 padding: const EdgeInsets.fromLTRB(Gap.page, 8, 8, 0),
                 child: Row(
                   children: [
-                    const CartBoatLockup(markSize: 30, fontSize: 19),
+                    const Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: CartBoatLockup(markSize: 30, fontSize: 19),
+                      ),
+                    ),
                     const Spacer(),
                     AnimatedOpacity(
                       duration: Motion.fast,
                       opacity: last ? 0 : 1,
-                      child: TextButton(onPressed: last ? null : _finish, child: const Text('Skip')),
+                      child: TextButton(onPressed: last ? null : _finish, child: Text(context.tr('onb.skip'))),
                     ),
                   ],
                 ),
@@ -135,7 +142,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       curve: Motion.standard,
                       child: PrimaryButton(
                         expand: false,
-                        label: last ? 'Get started' : 'Next',
+                        label: last ? context.tr('onb.start') : context.tr('onb.next'),
                         icon: last ? PhosphorIconsBold.sailboat : null,
                         onPressed: _next,
                       ),
@@ -160,31 +167,41 @@ class _SlideView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final fade = (1 - delta.abs()).clamp(0.0, 1.0);
+    final big = MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.4;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Gap.page),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 12),
+          // The art gives way to the copy: with large fonts the text gets half
+          // the height and scrolls inside its own area if it still doesn't fit.
           Expanded(
+            flex: big ? 2 : 4,
             child: Transform.translate(
               // Parallax: the art drifts slower than the page.
               offset: Offset(delta * 120, 0),
               child: _Illustration(slide: slide),
             ),
           ),
-          const SizedBox(height: 28),
-          Opacity(
-            opacity: fade,
-            child: Transform.translate(
-              offset: Offset(delta * 40, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(slide.title, style: context.text.displaySmall),
-                  const SizedBox(height: 12),
-                  Text(slide.body, style: context.text.bodyLarge?.copyWith(color: p.muted)),
-                ],
+          SizedBox(height: big ? 12 : 28),
+          Flexible(
+            flex: big ? 3 : 2,
+            fit: FlexFit.loose,
+            child: Opacity(
+              opacity: fade,
+              child: Transform.translate(
+                offset: Offset(delta * 40, 0),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(context.tr(slide.title), style: context.text.displaySmall),
+                      const SizedBox(height: 12),
+                      Text(context.tr(slide.body), style: context.text.bodyLarge?.copyWith(color: p.muted)),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

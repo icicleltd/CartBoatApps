@@ -8,7 +8,12 @@ import 'skeleton.dart';
 
 int gridColumnsFor(double width) => width >= 900 ? 4 : (width >= 600 ? 3 : 2);
 
-SliverGridDelegate productGridDelegate(double crossAxisExtent, {double horizontalPadding = Gap.page}) {
+/// [textScale] is the user's font scale: the text block under each card grows with it.
+SliverGridDelegate productGridDelegate(
+  double crossAxisExtent, {
+  double horizontalPadding = Gap.page,
+  double textScale = 1,
+}) {
   final cols = gridColumnsFor(crossAxisExtent);
   const spacing = 14.0;
   final itemWidth = (crossAxisExtent - horizontalPadding * 2 - spacing * (cols - 1)) / cols;
@@ -16,7 +21,7 @@ SliverGridDelegate productGridDelegate(double crossAxisExtent, {double horizonta
     crossAxisCount: cols,
     crossAxisSpacing: spacing,
     mainAxisSpacing: 22,
-    mainAxisExtent: itemWidth + 118,
+    mainAxisExtent: itemWidth + 118 * textScale.clamp(1.0, 2.2),
   );
 }
 
@@ -53,7 +58,10 @@ class _ProductSliverGridState extends State<ProductSliverGrid> {
       padding: const EdgeInsets.symmetric(horizontal: Gap.page),
       sliver: SliverLayoutBuilder(
         builder: (context, constraints) => SliverGrid(
-          gridDelegate: productGridDelegate(constraints.crossAxisExtent + Gap.page * 2),
+          gridDelegate: productGridDelegate(
+            constraints.crossAxisExtent + Gap.page * 2,
+            textScale: MediaQuery.textScalerOf(context).scale(14) / 14,
+          ),
           delegate: SliverChildBuilderDelegate((context, i) {
             final product = widget.products[i];
             final card = ProductCard(product: product, heroScope: widget.heroScope);
@@ -81,7 +89,10 @@ class ProductGridSkeleton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: Gap.page),
         sliver: SliverLayoutBuilder(
           builder: (context, constraints) => SliverGrid(
-            gridDelegate: productGridDelegate(constraints.crossAxisExtent + Gap.page * 2),
+            gridDelegate: productGridDelegate(
+              constraints.crossAxisExtent + Gap.page * 2,
+              textScale: MediaQuery.textScalerOf(context).scale(14) / 14,
+            ),
             delegate: SliverChildBuilderDelegate((context, i) => const ProductCardSkeleton(), childCount: count),
           ),
         ),

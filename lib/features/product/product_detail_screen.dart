@@ -340,6 +340,7 @@ class _TopBar extends ConsumerWidget {
         child: Row(
           children: [
             CircleIconButton(
+              tooltip: 'Back',
               icon: PhosphorIconsBold.arrowLeft,
               size: 42,
               iconSize: 18,
@@ -362,6 +363,7 @@ class _TopBar extends ConsumerWidget {
               clipBehavior: Clip.none,
               children: [
                 CircleIconButton(
+                  tooltip: 'Open cart',
                   key: cartKey,
                   icon: PhosphorIconsRegular.shoppingBagOpen,
                   size: 42,
@@ -388,10 +390,10 @@ class _TopBar extends ConsumerWidget {
                               alignment: Alignment.center,
                               child: Text(
                                 '$count',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'PlusJakartaSans',
-                                  color: Colors.white,
-                                  fontSize: 9.5,
+                                  color: p.onAccent,
+                                  fontSize: 10.5,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -711,6 +713,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
         ),
         if (long)
           Pressable(
+            minTapTarget: kMinTapTarget,
             onTap: () => setState(() => _open = !_open),
             child: Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -818,6 +821,7 @@ class _BuyBar extends StatelessWidget {
         children: [
           Pressable(
             onTap: enabled ? onAdd : null,
+            semanticLabel: 'Add to cart',
             scale: 0.92,
             child: AnimatedContainer(
               duration: Motion.medium,

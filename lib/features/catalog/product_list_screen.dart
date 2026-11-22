@@ -73,6 +73,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                   padding: const EdgeInsets.only(left: 12),
                   child: Center(
                     child: CircleIconButton(
+                      tooltip: 'Back',
                       icon: PhosphorIconsBold.arrowLeft,
                       size: 40,
                       iconSize: 18,
@@ -83,6 +84,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                 leadingWidth: 60,
                 actions: [
                   CircleIconButton(
+                    tooltip: 'Search',
                     icon: PhosphorIconsRegular.magnifyingGlass,
                     size: 40,
                     iconSize: 18,
@@ -97,12 +99,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                     final collapsed = kToolbarHeight + MediaQuery.paddingOf(context).top;
                     final t = ((c.maxHeight - collapsed) / (112 - kToolbarHeight)).clamp(0.0, 1.0);
                     return Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        Gap.page + (72 - Gap.page) * (1 - t),
-                        0,
-                        64,
-                        8 + 4 * t,
-                      ),
+                      padding: EdgeInsets.fromLTRB(Gap.page + (72 - Gap.page) * (1 - t), 0, 64, 8 + 4 * t),
                       child: Align(
                         alignment: Alignment.bottomLeft,
                         child: Column(
@@ -335,6 +332,9 @@ class _ToolChip extends StatelessWidget {
     final fg = selected ? p.onPrimary : p.ink;
     return Pressable(
       scale: 0.94,
+      semanticLabel: label,
+      selected: selected,
+      minTapTarget: kMinTapTarget,
       onTap: () {
         HapticFeedback.selectionClick();
         onTap();

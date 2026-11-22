@@ -62,6 +62,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.accent,
     required this.accentInk,
     required this.accentSoft,
+    required this.onAccent,
+    required this.fieldLine,
     required this.seafoam,
     required this.success,
     required this.successSoft,
@@ -87,6 +89,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color accent;
   final Color accentInk;
   final Color accentSoft;
+
+  /// Text/icon colour that is readable on a filled [accent] surface (>= 4.5:1).
+  final Color onAccent;
+
+  /// Border of inputs and outlined controls (>= 3:1 against surface/background).
+  final Color fieldLine;
   final Color seafoam;
   final Color success;
   final Color successSoft;
@@ -105,19 +113,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
     line: BrandColors.sand200,
     ink: BrandColors.ink900,
     inkSoft: BrandColors.ink700,
-    muted: BrandColors.ink500,
+    muted: Color(0xFF55606B), // 5.9:1 on every light surface (ink500 was 3.96:1 on sand100)
     primary: BrandColors.tide700,
     onPrimary: BrandColors.white,
     primarySoft: BrandColors.tide50,
-    accent: BrandColors.sail500,
-    accentInk: BrandColors.sailInk,
+    accent: Color(0xFFCC3B14), // white on it is 5.0:1 (sail500 was 2.85:1)
+    accentInk: Color(0xFFB53410),
     accentSoft: BrandColors.sail50,
+    onAccent: BrandColors.white,
+    fieldLine: Color(0xFF7F8A91),
     seafoam: BrandColors.seafoam,
-    success: BrandColors.success,
+    success: Color(0xFF12754A),
     successSoft: Color(0xFFE3F5EC),
-    warning: Color(0xFFB7791F),
+    warning: Color(0xFF8A5808),
     warningSoft: Color(0xFFFDF1DC),
-    danger: BrandColors.danger,
+    danger: Color(0xFFBE2329),
     dangerSoft: Color(0xFFFDE8E8),
     skeleton: Color(0xFFEDE9E2),
     skeletonHighlight: Color(0xFFF8F6F2),
@@ -138,6 +148,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     accent: Color(0xFFFF7A50),
     accentInk: Color(0xFFFF9B78),
     accentSoft: Color(0xFF3A2019),
+    onAccent: Color(0xFF1A0A04), // dark text on coral: 7.5:1 (white was 2.58:1)
+    fieldLine: Color(0xFF627479),
     seafoam: BrandColors.seafoam,
     success: Color(0xFF3CC48D),
     successSoft: Color(0xFF13302A),
@@ -171,6 +183,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       accent: l(accent, other.accent),
       accentInk: l(accentInk, other.accentInk),
       accentSoft: l(accentSoft, other.accentSoft),
+      onAccent: l(onAccent, other.onAccent),
+      fieldLine: l(fieldLine, other.fieldLine),
       seafoam: l(seafoam, other.seafoam),
       success: l(success, other.success),
       successSoft: l(successSoft, other.successSoft),

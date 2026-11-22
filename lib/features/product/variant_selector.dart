@@ -136,6 +136,8 @@ class _OptionChip extends StatelessWidget {
     final p = context.palette;
     return Pressable(
       onTap: onTap,
+      selected: selected,
+      minTapTarget: kMinTapTarget,
       scale: 0.94,
       child: AnimatedContainer(
         duration: Motion.medium,

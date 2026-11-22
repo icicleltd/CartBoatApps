@@ -16,7 +16,9 @@ import urllib.request
 PORT = int(os.environ.get('PORT', '3100'))
 BACKEND = os.environ.get('BACKEND', 'https://multivendorbackend.vercel.app')
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'build', 'web')
-FORWARD_HEADERS = ('authorization', 'content-type', 'accept')
+# x-client: the backend only returns a refresh token to `X-Client: mobile`;
+# x-cleanup-token: lets the session-limit flow remove an old session.
+FORWARD_HEADERS = ('authorization', 'content-type', 'accept', 'x-client', 'x-cleanup-token')
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/l10n/strings.dart';
 import 'core/network/session_events.dart';
 import 'core/realtime/socket_service.dart';
 import 'core/router/app_router.dart';
@@ -17,6 +18,7 @@ class CartBoatApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final mode = ref.watch(themeModeProvider);
+    final lang = ref.watch(languageProvider);
     // Opens the realtime connection once the user is signed in (chat & support).
     ref.watch(socketServiceProvider);
     // The HTTP layer could not refresh the session: sign out once, explain why.
@@ -38,6 +40,7 @@ class CartBoatApp extends ConsumerWidget {
       themeAnimationCurve: Curves.easeOutCubic,
       scrollBehavior: const CartBoatScrollBehavior(),
       routerConfig: router,
+      builder: (context, child) => StringsScope(strings: Strings(lang), child: child ?? const SizedBox.shrink()),
     );
   }
 }

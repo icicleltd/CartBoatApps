@@ -24,6 +24,7 @@ class WishlistScreen extends ConsumerWidget {
             leadingWidth: 64,
             leading: Center(
               child: CircleIconButton(
+                tooltip: 'Back',
                 icon: PhosphorIconsBold.arrowLeft,
                 size: 40,
                 iconSize: 18,

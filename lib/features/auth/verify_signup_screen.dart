@@ -6,12 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
+import '../../core/l10n/strings.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/toast.dart';
+import '../../state/auth_controller.dart';
 import 'auth_widgets.dart';
 import 'otp_boxes.dart';
 
@@ -62,11 +64,24 @@ class _VerifySignupScreenState extends ConsumerState<VerifySignupScreen> {
     if (_code.text.length != _length || _verifying) return;
     setState(() => _verifying = true);
     try {
-      await ref
-          .read(authRepositoryProvider)
-          .verifySignup(identifier: widget.challenge.identifier, code: _code.text);
+      await ref.read(authRepositoryProvider).verifySignup(identifier: widget.challenge.identifier, code: _code.text);
       if (!mounted) return;
       HapticFeedback.heavyImpact();
+      final password = widget.challenge.password;
+      if (password != null) {
+        // Sign in with what the person just typed, so verification doesn't end
+        // at a login form asking for the same details again.
+        try {
+          final user = await ref.read(authControllerProvider.notifier).login(widget.challenge.identifier, password);
+          if (!mounted) return;
+          AppToast.success(context, user == null ? 'Account verified' : 'Welcome to CartBoat, ${user.firstName}!');
+          context.go(Paths.home);
+          return;
+        } catch (_) {
+          // fall through to the manual sign-in below
+        }
+      }
+      if (!mounted) return;
       AppToast.success(context, 'Account verified. Sign in to continue.');
       context.go(Paths.login);
     } catch (e) {
@@ -118,7 +133,7 @@ class _VerifySignupScreenState extends ConsumerState<VerifySignupScreen> {
         ),
         const SizedBox(height: 26),
         PrimaryButton(
-          label: 'Verify account',
+          label: context.tr('verify.button'),
           loading: _verifying,
           onPressed: _code.text.length == _length ? _verify : null,
         ),
@@ -127,8 +142,9 @@ class _VerifySignupScreenState extends ConsumerState<VerifySignupScreen> {
           child: _cooldown > 0
               ? Text('Resend code in $mins:$secs', style: context.text.bodyMedium?.copyWith(color: p.muted))
               : Pressable(
+                  minTapTarget: kMinTapTarget,
                   onTap: _resend,
-                  child: Text('Resend code', style: context.text.labelLarge?.copyWith(color: p.primary)),
+                  child: Text(context.tr('verify.resend'), style: context.text.labelLarge?.copyWith(color: p.primary)),
                 ),
         ),
       ],

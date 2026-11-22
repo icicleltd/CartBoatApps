@@ -17,6 +17,7 @@ class PlacedOrder {
     this.trackingUrl,
     this.couponDiscount = 0,
     this.pointsDiscount = 0,
+    this.shippingTotal = 0,
   });
   final String id;
   final String number;
@@ -26,6 +27,9 @@ class PlacedOrder {
   /// Set for online payments: the SSLCommerz page to open in a WebView.
   final String? paymentUrl;
   final String? tranId;
+
+  /// Delivery charge the SERVER applied (the app's own constant is only a preview).
+  final double shippingTotal;
 
   /// Public tracking link token (SMS/email/QR use the same one).
   final String? trackingToken;
@@ -54,6 +58,7 @@ class OrderRepository {
       message: str(res['message'], 'Order placed'),
       paymentUrl: action['type'] == 'redirect' ? str(action['url'], '') : null,
       tranId: action['type'] == 'redirect' ? str(action['tranId'], '') : null,
+      shippingTotal: numOf(data['shippingTotal']),
       trackingToken: strOrNull(data['trackingToken']),
       trackingUrl: strOrNull(data['trackingUrl']),
       couponDiscount: numOf(data['couponDiscount']),

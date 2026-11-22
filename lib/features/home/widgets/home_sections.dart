@@ -131,7 +131,7 @@ class ProductRailSection extends ConsumerWidget {
             loading: () => Shimmer(
               key: const ValueKey('loading'),
               child: SizedBox(
-                height: 164 + 112,
+                height: productRailHeight(context),
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   physics: const NeverScrollableScrollPhysics(),
@@ -193,11 +193,11 @@ class _FlashCountdownState extends State<FlashCountdown> {
       decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(8)),
       child: Text(
         v,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'PlusJakartaSans',
           fontWeight: FontWeight.w800,
           fontSize: 12.5,
-          color: Colors.white,
+          color: p.onAccent,
           fontFeatures: [FontFeature.tabularFigures()],
         ),
       ),
@@ -255,20 +255,25 @@ class PreOwnedBanner extends StatelessWidget {
         ),
         child: Container(
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(color: BrandColors.seafoamSoft, borderRadius: BorderRadius.circular(24)),
+          decoration: BoxDecoration(color: context.palette.primarySoft, borderRadius: BorderRadius.circular(24)),
           child: Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Pill('SUSTAINABLE STYLE', color: BrandColors.tide800, background: Colors.white, dense: true),
+                    Pill(
+                      'SUSTAINABLE STYLE',
+                      color: context.palette.primary,
+                      background: context.palette.surface,
+                      dense: true,
+                    ),
                     const SizedBox(height: 10),
-                    Text('Pre-owned picks', style: context.text.headlineSmall?.copyWith(color: BrandColors.tide900)),
+                    Text('Pre-owned picks', style: context.text.headlineSmall),
                     const SizedBox(height: 4),
                     Text(
                       'Great products that deserve a second life, at prices that feel just right.',
-                      style: context.text.bodySmall?.copyWith(color: BrandColors.tide800),
+                      style: context.text.bodySmall?.copyWith(color: context.palette.inkSoft),
                     ),
                   ],
                 ),
@@ -277,8 +282,8 @@ class PreOwnedBanner extends StatelessWidget {
               Container(
                 width: 64,
                 height: 64,
-                decoration: const BoxDecoration(color: BrandColors.tide700, shape: BoxShape.circle),
-                child: const AppIcon(PhosphorIconsFill.recycle, color: Colors.white, size: 30),
+                decoration: BoxDecoration(color: context.palette.primary, shape: BoxShape.circle),
+                child: AppIcon(PhosphorIconsFill.recycle, color: context.palette.onPrimary, size: 30),
               ),
             ],
           ),

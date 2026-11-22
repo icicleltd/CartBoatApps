@@ -1,6 +1,6 @@
 # CartBoat — mobile app
 
-Flutter shopping app for the CartBoat multi-vendor marketplace. Customers browse every shop, fill one cart and check out once; the app splits the order per seller exactly like the web storefront.
+Flutter customer app for the CartBoat multi-vendor marketplace. Customers browse every shop, fill one cart and check out once. The backend splits the order into one package per seller; the app follows each package from the shop to the door.
 
 ## Run it
 
@@ -9,77 +9,133 @@ flutter pub get
 flutter run                      # Android / iOS device or emulator
 ```
 
-The API host defaults to `https://multivendorbackend.vercel.app/api/v1`. Point it elsewhere without code changes:
+Build-time settings (all optional, via `--dart-define`):
+
+| Define | Default | Purpose |
+| --- | --- | --- |
+| `API_BASE_URL` | `https://multivendorbackend.vercel.app/api/v1` | Backend REST API. The realtime socket uses the same host (without `/api/v1`). |
+| `WEB_BASE_URL` | `https://multivendorforntend.vercel.app` | CartBoat website. Terms and Privacy Policy open from here, inside the app. |
 
 ```bash
 flutter run --dart-define=API_BASE_URL=https://staging.example.com/api/v1
 ```
 
-Release builds: `flutter build apk --release` / `flutter build appbundle` / `flutter build ipa`.
+**Local backend from a phone/emulator.** Android blocks plain `http://` traffic, so use an `https` tunnel (ngrok, cloudflared) for `API_BASE_URL`, and set the backend's `API_PUBLIC_URL` to the same tunnel so SSLCommerz can call it back.
 
-**Web preview (optional).** The backend's CORS list only allows a few origins, so preview the web build through the bundled same-origin proxy:
+## Release builds
+
+Releases are signed with an upload key that lives **outside** the repository.
+
+1. Create a keystore once (keep it and its passwords backed up; losing it means you can never update the published app):
+   ```bash
+   keytool -genkeypair -v -storetype JKS -keystore ~/.cartboat-keys/cartboat-release.jks \
+     -alias cartboat -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. Create `android/key.properties` (git-ignored):
+   ```properties
+   storeFile=C:/Users/you/.cartboat-keys/cartboat-release.jks
+   storePassword=...
+   keyAlias=cartboat
+   keyPassword=...
+   ```
+   CI can point at a secret file instead: `CARTBOAT_KEY_PROPERTIES=/path/key.properties`.
+3. Build:
+   ```bash
+   flutter build apk --release                     # one fat APK (~58 MB, all CPUs)
+   flutter build apk --release --split-per-abi     # three smaller APKs: arm64-v8a, armeabi-v7a, x86_64 (~20 MB each)
+   flutter build appbundle --release               # for the Play Store (it splits per device itself)
+   ```
+   Add `--obfuscate --split-debug-info=build/symbols` for a release you publish, and keep `build/symbols` to read crash stack traces.
+
+A release build **fails** if `key.properties` is missing, instead of quietly signing with the debug key. For a throw-away local build only: `ALLOW_DEBUG_SIGNED_RELEASE=true flutter build apk --release`.
+
+Version comes from `pubspec.yaml` (`version: 1.0.0+1` = name `1.0.0`, code `1`); raise the code for every upload. The application ID is `com.cartboat.cartboat` and must not change once published.
+
+**Web preview (optional).** The backend only allows a few CORS origins, so preview the Flutter web build through the bundled same-origin proxy (it forwards `Authorization`, `X-Client` and friends):
 
 ```bash
 flutter build web --dart-define=API_BASE_URL=http://localhost:3100/api/v1
-python tool/dev_web_proxy.py     # http://localhost:3100
+python tool/dev_web_proxy.py     # http://localhost:3100  (BACKEND=... to change the target)
 ```
 
 ## Features
 
 | Area | What's there |
 | --- | --- |
-| Onboarding | Animated splash (sails hoist, wave rolls), 3-step parallax onboarding |
-| Home | Search hero, auto-advancing promo carousel, category strip, Flash Sale with live countdown, Top deals, Pre-owned, New arrivals, Trending, infinite "Just for you" grid, pull-to-refresh |
-| Explore | Category rail + animated sub-category panel built from the menu tree |
-| Search | Debounced suggestions (products, categories, shops) with match highlighting, recent searches, quick picks, popular categories |
-| Listing | Infinite scroll, sort (recommended, newest, price ↑↓, name), filters (condition, on sale, collections, category) |
-| Product | Hero gallery, variant picker with colour swatches, stock state, quantity, seller & delivery info, parsed specs, similar items, fly-to-cart animation, Buy now |
-| Cart | Grouped per seller (one shipment each, ৳60 delivery), swipe-to-remove with undo, price/stock re-sync on pull, counting totals |
-| Checkout | Contact + address (saved for next time), 4 payment methods, notes, review, one order per seller, success screen with confetti |
-| Account | Sign in / create account, orders with status timeline, notifications, saved items, become-a-seller with email OTP, light/dark/auto theme |
+| Onboarding | Animated splash, 3-step parallax onboarding |
+| Home / Explore / Search | Promo carousel, category strip, flash sale countdown, rails, infinite grid, category tree, live suggestions with recent searches |
+| Product | Gallery, variant picker, stock, quantity, specs, similar items, ratings and reviews, "Chat with seller", Buy now (single-item checkout that leaves the cart alone) |
+| Cart | Grouped per seller, swipe to remove with undo, price and stock re-sync, savings banner |
+| Checkout | Contact and address (remembered), COD / card / mobile banking / online payment, coupon code, loyalty points, order review. Online methods open SSLCommerz in a WebView and are always confirmed with the server before the cart is cleared |
+| Orders | History with status filters and paging, detail with timeline, courier and tracking number, pull to refresh, "Message shop", "Rate this order", "Get help" |
+| Tracking | Public tracking by order number + phone or by link, no sign-in needed |
+| Account | Sign up with phone or email + OTP, sign in, notifications, saved items, rewards (points, referral code, Facebook bonus), reviews, messages, support tickets, become a seller, light / dark / auto theme, English / বাংলা |
 
-Cart, saved items, recent searches and theme are stored on device; the access token lives in the platform keystore (`flutter_secure_storage`).
+Cart, saved items, recent searches, theme and language live on the device. Access and refresh tokens live in the platform keystore (`flutter_secure_storage`). Android backup is turned off, so none of it is copied off the phone.
 
-## API mapping (Postman collection → app)
+## How it talks to the backend
+
+Every request sends `X-Client: mobile`. The backend then returns a refresh token in the login response body (the web uses an HTTP-only cookie instead).
 
 | Endpoint | Used for |
 | --- | --- |
-| `POST /auth/login`, `GET /auth/me` | Sign in, session restore |
-| `POST /users` | Create account (then auto sign-in) |
+| `POST /auth/signup`, `/auth/signup/verify`, `/auth/signup/resend` | Customer sign-up by phone or email with a 6-digit OTP (the password is held in memory only, to sign in right after verification) |
+| `POST /auth/login` (`identifier` + `password`), `GET /auth/me` | Sign in, session restore |
+| `POST /auth/refresh`, `POST /auth/logout` | Token refresh (see below), sign-out that also ends the server session |
 | `POST /auth/be-seller`, `/auth/be-seller-otp`, `/auth/resend-otp` | Become a seller |
-| `GET /public/categories/menu` | Category strip, Explore |
-| `GET /public/product-filter-categories` | Search: popular categories |
-| `GET /public/products` (`search`, `categorySlug`, `tags`, `productType`, `hasDiscount`, `sortBy`, `sortOrder`, `page`, `limit`) | Every product list and rail |
-| `GET /public/search/suggest` | Live search suggestions |
-| `GET /products/slug/:slug` | Product page (product + variants) |
-| `GET /products/cart/view` | Cart price/stock refresh |
-| `POST /orders`, `GET /orders`, `GET /orders/:id` | Checkout, order history, order detail |
+| `GET /public/categories/menu`, `/public/product-filter-categories`, `/public/products`, `/public/search/suggest` | Browse and search |
+| `GET /products/slug/:slug`, `GET /products/cart/view` | Product page, cart price and stock refresh |
+| `POST /orders` | Checkout: one request, the backend splits it per seller. Online methods return `paymentAction` (SSLCommerz URL + `tranId`) |
+| `GET /orders/my` | Order history (one row per shop package; `status` = all / pending / processing / shipped / delivered / cancelled / returned) |
+| `GET /orders/:orderId` | Order detail (parent order id; needs sign-in) |
+| `GET /payments/status/:tranId` | The only source of truth for "was I charged" |
+| `GET /track/:token`, `POST /track/lookup` | Public tracking |
+| `POST /coupons/validate`, `GET /settings/public` | Coupon check, which programs are on |
+| `GET /loyalty/me`, `/loyalty/referrals`, `/loyalty/facebook-proofs` (+ `POST`) | Points, referral code, Facebook bonus |
+| `GET /reviews/product/:id`, `/reviews/eligible`, `POST /reviews`, `/reviews/seller`, `POST /reviews/:id/helpful` | Ratings and reviews |
+| `/inquiry*` | Chat with a shop (product or order based), unread counts, `?after=` incremental fetch |
+| `/support/tickets*` | Support tickets |
 | `GET /notifications/` | Notifications |
 
-Seller/admin endpoints in the collection (inventory, POS sales, customers, user stats, dev utilities) belong to the seller dashboard and are intentionally not exposed in this customer app.
+**Sessions.** The access token lasts 15 minutes. On a `401` the HTTP layer refreshes once (parallel requests share a single refresh call) and retries. `/auth/me` is refreshed too, so an app opened after a long idle time stays signed in. Only a definite "no" from `/auth/refresh` ends the session (the person is sent to sign-in with a "session expired" message); being offline or a `5xx` keeps the tokens.
 
-The orders and notifications response shapes aren't documented in the collection, so `Order.fromJson` / `AppNotification.fromJson` read several common field names defensively. Check them against a real signed-in response and tighten if needed.
+**Realtime.** Chat and support use Socket.IO (WebSocket, with polling fallback) on the API host. The socket re-authenticates whenever REST rotates the access token. When the socket cannot connect, as on the serverless deployment, every open thread polls `?after=<last id>` every 4 seconds and lists refresh slowly (45 s), paused while the app is in the background.
+
+**Payments.** After the WebView closes the app polls `/payments/status/:tranId` (the WebView result URL is only a hint). `pending` or a network error never counts as "not charged": the person gets a "Confirming your payment" step and the cart is kept until the server says `paid`. Leaving the payment page on purpose skips that wait. An unpaid online order is released by the backend after a while.
+
+Seller and admin endpoints belong to the web dashboard and are intentionally not in this app.
+
+## Languages
+
+`lib/core/l10n/strings.dart` holds the English and Bangla text of the most visible screens (onboarding, sign-in, cart, checkout, orders, account). Use `context.tr('some.key')`; anything not in the table, or missing a translation, falls back to English. `test/strings_test.dart` fails if an entry has an empty or non-Bangla translation. The language picker is in Account → Preferences. The bundled font (Plus Jakarta Sans) is Latin-only, so Bangla text and the ৳ sign use the device's own Bengali font (`kFontFallback` in `lib/core/theme/app_theme.dart`).
+
+## Accessibility and tests
+
+- Every tappable goes through `Pressable`, which exposes button semantics, a label and the selected state to screen readers. `CircleIconButton` requires a `tooltip` (its screen-reader label), and small controls grow their touch area to 44 dp.
+- Colour tokens are checked by `test/contrast_test.dart` (text 4.5:1, input borders 3:1, in light and dark).
+- `test/text_scale_test.dart` renders the main screens at 1.5x and 2x text on a 360x640 phone and fails on any overflow.
+- `flutter analyze` and `flutter test` must both be clean.
 
 ## Project structure
 
 ```
 lib/
-  core/        config, network (Dio + error mapping), router, storage, theme, utils
+  core/        config, l10n, network (Dio, refresh interceptor), realtime (Socket.IO), router, storage, theme, utils
   data/        models + repositories (one per API area)
-  state/       Riverpod controllers (auth, cart, catalog, orders, preferences)
+  state/       Riverpod controllers (auth, cart, catalog, orders, preferences, engagement)
   shared/      design-system widgets (logo, cards, buttons, skeletons, toast…)
   features/    one folder per screen/flow
 assets/brand/  logo sources (SVG) and rendered PNGs
 tool/          gen_icons.py (icon table), dev_web_proxy.py (web preview)
-test/          logic tests + render smoke tests for every offline screen
+test/          logic, contract, contrast, text-scale, l10n and render smoke tests
 ```
 
 ## Brand
 
-- **Logo:** a boat whose hull is a shopping basket (handle at the stern) under a price-tag sail. Sources in `assets/brand/` (`cartboat_icon.svg` app icon, `cartboat_mark.svg`, `cartboat_foreground.svg` for Android adaptive icons). In-app it's drawn by `CartBoatMark` so it stays crisp and can animate.
-- **Palette:** Tide `#0E5F68` (primary), Deep Tide `#0A4550`, Sail `#FF6A3D` (deals/accent), Seafoam `#6FE0D2` (highlight), Ink `#0F1B24`, Sand `#FAF8F4` (background). Full light/dark tokens in `lib/core/theme/app_colors.dart`.
+- **Logo:** a boat whose hull is a shopping basket under a price-tag sail. Sources in `assets/brand/`. In-app it's drawn by `CartBoatMark`.
+- **Palette:** Tide `#0E5F68` (primary), Deep Tide `#0A4550`, Sail (deals/accent; the light theme uses the deeper `#CC3B14` so white text on it reads), Seafoam `#6FE0D2`, Ink `#0F1B24`, Sand `#FAF8F4`. Full light/dark tokens in `lib/core/theme/app_colors.dart`.
 - **Type:** Plus Jakarta Sans (400–800), bundled.
-- **Motion:** one set of tokens in `lib/core/theme/tokens.dart` (emphasized curves, 160/280/420 ms). Pushes glide in, tabs fade through, modals rise up, iOS keeps native swipe-back.
+- **Motion:** one set of tokens in `lib/core/theme/tokens.dart`.
 
 ## Icons
 

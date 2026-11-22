@@ -14,6 +14,7 @@ import '../../features/categories/explore_screen.dart';
 import '../../features/checkout/checkout_screen.dart';
 import '../../features/checkout/order_success_screen.dart';
 import '../../features/checkout/payment_webview_screen.dart';
+import '../../features/legal/legal_page_screen.dart';
 import '../../features/auth/verify_signup_screen.dart';
 import '../../features/chat/chat_thread_screen.dart';
 import '../../features/chat/messages_screen.dart';
@@ -119,6 +120,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           child: OrderSuccessScreen(
             orders: state.extra is List<PlacedOrder> ? state.extra as List<PlacedOrder> : const [],
+            // `extra` does not survive a process restart; the query string does.
+            orderId: state.uri.queryParameters['orderId'],
+            token: state.uri.queryParameters['t'],
           ),
         ),
       ),
@@ -138,8 +142,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       // /track/result must come before /track/:token
       GoRoute(
         path: Paths.trackResult,
-        builder: (context, state) =>
-            state.extra is TrackedOrder ? TrackingResultScreen(order: state.extra as TrackedOrder) : const TrackOrderScreen(),
+        builder: (context, state) => state.extra is TrackedOrder
+            ? TrackingResultScreen(order: state.extra as TrackedOrder)
+            : const TrackOrderScreen(),
       ),
       GoRoute(
         path: '${Paths.track}/:token',
@@ -162,6 +167,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Paths.notifications, builder: (context, state) => const NotificationsScreen()),
       GoRoute(path: Paths.wishlist, builder: (context, state) => const WishlistScreen()),
       GoRoute(path: Paths.about, builder: (context, state) => const AboutScreen()),
+      GoRoute(
+        path: '${Paths.legal}/:kind',
+        builder: (context, state) =>
+            LegalPageScreen(kind: LegalKind.fromName(state.pathParameters['kind']) ?? LegalKind.terms),
+      ),
       GoRoute(path: Paths.rewards, builder: (context, state) => const RewardsScreen()),
       GoRoute(path: Paths.reviewPurchases, builder: (context, state) => const ReviewPurchasesScreen()),
       GoRoute(

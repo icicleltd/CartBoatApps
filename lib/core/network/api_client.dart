@@ -36,7 +36,7 @@ class ApiException implements Exception {
         if (message.isEmpty || message == 'Validation failed') {
           message = fields.values.isNotEmpty ? fields.values.first : (message.isEmpty ? _fallback(status) : message);
         }
-        return ApiException(message, statusCode: status, fieldErrors: fields);
+        return ApiException(_friendly(message), statusCode: status, fieldErrors: fields);
       }
       switch (error.type) {
         case DioExceptionType.connectionTimeout:
@@ -56,8 +56,25 @@ class ApiException implements Exception {
     401 => 'Please sign in to continue.',
     403 => 'You don\'t have access to this.',
     404 => 'We couldn\'t find what you were looking for.',
+    429 => 'Too many attempts. Please wait a moment and try again.',
+    502 || 503 || 504 => 'Our servers are busy right now. Please try again in a moment.',
     _ => 'Something went wrong. Please try again.',
   };
+
+  /// Known raw backend strings (typos, developer wording) → copy a shopper can act on.
+  static String _friendly(String raw) {
+    final m = raw.trim();
+    final lower = m.toLowerCase();
+    if (lower.contains('assess token') || lower.contains('access token is expired')) {
+      return 'Your session expired. Please sign in again.';
+    }
+    if (lower.contains('invalid access token')) return 'Please sign in again to continue.';
+    if (lower == 'invalid credentials') return 'That phone/email or password is not right.';
+    if (lower.startsWith('route ') && lower.endsWith('not found')) {
+      return 'We couldn\'t find what you were looking for.';
+    }
+    return m;
+  }
 
   @override
   String toString() => message;
@@ -104,8 +121,13 @@ class ApiClient {
 
 const _mobileHeaders = {'Accept': 'application/json', 'X-Client': 'mobile'};
 
-/// Auth endpoints never trigger a refresh (a 401 there is a real answer).
-bool _isAuthCall(String path) => path.startsWith('/auth/');
+/// Calls whose 401 is a real answer (wrong password, bad OTP, dead refresh
+/// token) and must never trigger a refresh. `/auth/me` is NOT in this list: an
+/// expired access token on a cold start has to be refreshed, not end the session.
+bool _isAuthCall(String path) {
+  const skip = ['/auth/login', '/auth/signup', '/auth/refresh', '/auth/logout', '/auth/be-seller', '/auth/resend-otp'];
+  return skip.any(path.startsWith);
+}
 
 final dioProvider = Provider<Dio>((ref) {
   final dio = Dio(
@@ -144,6 +166,7 @@ final dioProvider = Provider<Dio>((ref) {
         if (access == null || access.isEmpty) return _RefreshOutcome.rejected;
         final newRefresh = data is Map ? data['refreshToken']?.toString() : null;
         await tokens.save(access, refreshToken: newRefresh);
+        ref.read(tokenRefreshedProvider.notifier).fire(); // socket re-authenticates
         return _RefreshOutcome.ok;
       } on DioException catch (e) {
         final code = e.response?.statusCode;
@@ -190,7 +213,11 @@ final dioProvider = Provider<Dio>((ref) {
             if (hadSession) ref.read(sessionExpiredProvider.notifier).fire();
             return handler.next(err);
           case _RefreshOutcome.unreachable:
-            return handler.next(err);
+            // The refresh endpoint could not be reached (offline / 5xx). Report a
+            // network error instead of the 401 so callers keep the session.
+            return handler.next(
+              DioException(requestOptions: req, type: DioExceptionType.connectionError, error: 'refresh unavailable'),
+            );
         }
       },
     ),

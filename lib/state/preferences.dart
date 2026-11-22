@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/l10n/strings.dart';
 import '../core/storage/prefs.dart';
 import '../data/models/product.dart';
 
@@ -18,6 +19,19 @@ class ThemeModeController extends Notifier<ThemeMode> {
 }
 
 final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(ThemeModeController.new);
+
+/// The language the person picked in Account → Preferences (English by default).
+class LanguageController extends Notifier<AppLang> {
+  @override
+  AppLang build() => AppLang.fromName(ref.read(prefsProvider).getString(PrefKeys.language));
+
+  void set(AppLang lang) {
+    state = lang;
+    ref.read(prefsProvider).setString(PrefKeys.language, lang.name);
+  }
+}
+
+final languageProvider = NotifierProvider<LanguageController, AppLang>(LanguageController.new);
 
 class WishlistController extends Notifier<List<ProductSummary>> {
   @override

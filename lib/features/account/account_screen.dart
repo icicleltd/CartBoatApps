@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
+import '../../core/l10n/strings.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
@@ -98,11 +99,11 @@ class AccountScreen extends ConsumerWidget {
       ),
       const SizedBox(height: 22),
       _Group(
-        title: 'Shopping',
+        title: context.tr('acct.shopping'),
         children: [
           _MenuTile(
             icon: PhosphorIconsDuotone.package,
-            title: 'My orders',
+            title: context.tr('acct.orders'),
             subtitle: 'Track and review purchases',
             onTap: () => context.push(Paths.orders),
           ),
@@ -114,13 +115,13 @@ class AccountScreen extends ConsumerWidget {
           ),
           _MenuTile(
             icon: PhosphorIconsDuotone.heart,
-            title: 'Saved items',
+            title: context.tr('acct.saved'),
             subtitle: '$saved saved',
             onTap: () => context.push(Paths.wishlist),
           ),
           _MenuTile(
             icon: PhosphorIconsDuotone.bell,
-            title: 'Notifications',
+            title: context.tr('acct.notifications'),
             subtitle: 'Order and shop updates',
             onTap: () => context.push(Paths.notifications),
           ),
@@ -128,7 +129,7 @@ class AccountScreen extends ConsumerWidget {
       ),
       const SizedBox(height: 16),
       _Group(
-        title: 'Rewards & help',
+        title: context.tr('acct.rewardsHelp'),
         children: [
           _MenuTile(
             icon: PhosphorIconsDuotone.handCoins,
@@ -144,14 +145,14 @@ class AccountScreen extends ConsumerWidget {
           ),
           _MenuTile(
             icon: PhosphorIconsDuotone.envelopeOpen,
-            title: 'Messages',
+            title: context.tr('acct.messages'),
             subtitle: 'Chats with shops',
             badge: unread.chats,
             onTap: () => context.push(Paths.messages),
           ),
           _MenuTile(
             icon: PhosphorIconsDuotone.headphones,
-            title: 'Help & support',
+            title: context.tr('acct.support'),
             subtitle: 'Talk to CartBoat support',
             badge: unread.tickets,
             onTap: () => context.push(Paths.support),
@@ -203,7 +204,7 @@ class AccountScreen extends ConsumerWidget {
           ),
         ),
       if (user == null || !user.isSeller) const SizedBox(height: 16),
-      _Group(title: 'Preferences', children: [const _AppearanceTile()]),
+      _Group(title: context.tr('acct.preferences'), children: [const _AppearanceTile(), const _LanguageTile()]),
       const SizedBox(height: 16),
       _Group(
         title: 'About',
@@ -217,7 +218,7 @@ class AccountScreen extends ConsumerWidget {
           if (user != null)
             _MenuTile(
               icon: PhosphorIconsDuotone.signOut,
-              title: 'Sign out',
+              title: context.tr('acct.signout'),
               danger: true,
               onTap: () => _logout(context, ref),
             ),
@@ -485,7 +486,10 @@ class _MenuTile extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(Radii.pill)),
-                  child: Text(badge > 99 ? '99+' : '$badge', style: context.text.labelSmall?.copyWith(color: p.onPrimary)),
+                  child: Text(
+                    badge > 99 ? '99+' : '$badge',
+                    style: context.text.labelSmall?.copyWith(color: p.onPrimary),
+                  ),
                 ),
                 const SizedBox(width: 8),
               ],
@@ -596,6 +600,63 @@ class _AppearanceTile extends ConsumerWidget {
                 ),
               );
             },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// English / বাংলা. Takes effect immediately and is remembered.
+class _LanguageTile extends ConsumerWidget {
+  const _LanguageTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final lang = ref.watch(languageProvider);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(12)),
+                child: AppIcon(PhosphorIconsDuotone.globe, color: p.primary, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Text(context.tr('acct.language'), style: context.text.titleSmall),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final l in AppLang.values)
+                Pressable(
+                  semanticLabel: l.label,
+                  selected: l == lang,
+                  minTapTarget: kMinTapTarget,
+                  onTap: () => ref.read(languageProvider.notifier).set(l),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: l == lang ? p.primary : p.surface,
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                      border: Border.all(color: l == lang ? p.primary : p.fieldLine),
+                    ),
+                    child: Text(
+                      l.label,
+                      style: context.text.labelMedium?.copyWith(color: l == lang ? p.onPrimary : p.ink),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),

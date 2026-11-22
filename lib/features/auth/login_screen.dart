@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
+import '../../core/l10n/strings.dart';
+import '../../core/network/api_client.dart';
 import '../../core/router/routes.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/pressable.dart';
@@ -44,6 +47,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _close();
     } catch (e) {
       if (!mounted) return;
+      final err = ApiException.from(e);
+      if (err.statusCode == 403 && err.message.toLowerCase().contains('verify your account')) {
+        await _continueVerification();
+        return;
+      }
+      setState(() => _loading = false);
+      AppToast.error(context, e);
+    }
+  }
+
+  /// The account exists but never finished OTP: send a fresh code and open the
+  /// verification screen (the password is passed along in memory for auto sign-in).
+  Future<void> _continueVerification() async {
+    try {
+      final challenge = await ref.read(authRepositoryProvider).resendSignup(_identifier.text.trim());
+      if (!mounted) return;
+      setState(() => _loading = false);
+      AppToast.show(
+        context,
+        message: 'Your account isn\'t verified yet. We sent you a new code.',
+        icon: PhosphorIconsFill.warningCircle,
+        tone: ToastTone.neutral,
+      );
+      context.push(Paths.verifySignup, extra: challenge.withPassword(_password.text));
+    } catch (e) {
+      if (!mounted) return;
       setState(() => _loading = false);
       AppToast.error(context, e);
     }
@@ -53,8 +82,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AuthScaffold(
-      title: 'Welcome back',
-      subtitle: 'Sign in to track orders, sync your details and check out faster.',
+      title: context.tr('login.title'),
+      subtitle: context.tr('login.subtitle'),
       onClose: _close,
       children: [
         Form(
@@ -64,7 +93,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               children: [
                 AuthField(
                   controller: _identifier,
-                  label: 'Phone number or email',
+                  label: context.tr('field.identifier'),
                   icon: PhosphorIconsRegular.user,
                   keyboard: TextInputType.emailAddress,
                   autofill: const [AutofillHints.username, AutofillHints.email, AutofillHints.telephoneNumber],
@@ -72,7 +101,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 AuthField(
                   controller: _password,
-                  label: 'Password',
+                  label: context.tr('field.password'),
                   icon: PhosphorIconsRegular.lockSimple,
                   password: true,
                   autofill: const [AutofillHints.password],
@@ -85,16 +114,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        PrimaryButton(label: 'Sign in', loading: _loading, onPressed: _submit),
+        PrimaryButton(label: context.tr('login.button'), loading: _loading, onPressed: _submit),
         const SizedBox(height: 22),
         Wrap(
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text('New to CartBoat? ', style: context.text.bodyMedium),
+            Text(context.tr('login.new'), style: context.text.bodyMedium),
             Pressable(
+              minTapTarget: kMinTapTarget,
               onTap: () => context.pushReplacement(Paths.register),
-              child: Text('Create an account', style: context.text.labelLarge?.copyWith(color: p.primary)),
+              child: Text(context.tr('login.create'), style: context.text.labelLarge?.copyWith(color: p.primary)),
             ),
           ],
         ),

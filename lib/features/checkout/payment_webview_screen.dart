@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../../core/config/env.dart';
-
 /// Hosts the SSLCommerz payment page. The backend redirects the buyer to
 /// `<api>/payments/sslcommerz/result/{success|fail|cancel}` when finished; we
 /// watch for exactly that URL and pop. The result is only a HINT: the caller
 /// must always verify with `/payments/status/:tranId`.
+/// How the payment screen closed. [left] means the person chose to leave
+/// (no point waiting for the gateway); the others are only hints.
+enum PaymentExit { success, notCompleted, left }
+
 class PaymentWebViewScreen extends StatefulWidget {
   const PaymentWebViewScreen({super.key, required this.url});
   final String url;
@@ -23,15 +25,12 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
   bool _failed = false;
   String? _failMessage;
 
-  /// Matches only the backend's own result page (same origin as the API).
-  static RegExp _resultMatcher() {
-    final api = Uri.parse(Env.apiBaseUrl);
-    final origin = '${api.scheme}://${api.authority}';
-    final base = api.path.endsWith('/') ? api.path.substring(0, api.path.length - 1) : api.path;
-    return RegExp('^${RegExp.escape(origin)}${RegExp.escape(base)}/payments/sslcommerz/result/(success|fail|cancel)(?:[/?#]|\$)');
-  }
-
-  static final _result = _resultMatcher();
+  /// The backend redirects to `<API_PUBLIC_URL>/api/v1/payments/sslcommerz/result/...`.
+  /// `API_PUBLIC_URL` (what SSLCommerz can reach) is not always the host the app
+  /// talks to (tunnels, proxies, a CDN), so match on the path only. This is just a
+  /// hint to close the WebView: the real outcome always comes from
+  /// `/payments/status/:tranId`, so a spoofed URL can't mark anything as paid.
+  static final _result = RegExp(r'^https?://[^/]+/api/v1/payments/sslcommerz/result/(success|fail|cancel)(?:[/?#]|$)');
 
   bool get _hasUrl => widget.url.trim().isNotEmpty && Uri.tryParse(widget.url)?.hasScheme == true;
 
@@ -45,7 +44,7 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
           onNavigationRequest: (request) {
             final m = _result.firstMatch(request.url);
             if (m != null) {
-              _finish(m.group(1) == 'success');
+              _finish(m.group(1) == 'success' ? PaymentExit.success : PaymentExit.notCompleted);
               return NavigationDecision.prevent;
             }
             final scheme = Uri.tryParse(request.url)?.scheme.toLowerCase() ?? '';
@@ -100,10 +99,10 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
     _controller.loadRequest(Uri.parse(widget.url));
   }
 
-  void _finish(bool success) {
+  void _finish(PaymentExit exit) {
     if (_done || !mounted) return;
     _done = true;
-    context.pop(success);
+    context.pop(exit);
   }
 
   Future<void> _confirmExit() async {
@@ -112,7 +111,8 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Leave payment?'),
         content: const Text(
-          'Your order stays unpaid. You can pay again from My orders, or it will be released automatically.',
+          'Your order stays unpaid and is released automatically if you do not finish paying. '
+          'If you already paid, it will still show up in My orders.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Stay')),
@@ -120,7 +120,7 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
         ],
       ),
     );
-    if (leave == true) _finish(false);
+    if (leave == true) _finish(PaymentExit.left);
   }
 
   @override
@@ -131,7 +131,7 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
         if (didPop) return;
         // Nothing to lose when the page never loaded.
         if (_failed) {
-          _finish(false);
+          _finish(PaymentExit.notCompleted);
         } else {
           _confirmExit();
         }
@@ -142,11 +142,15 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
           leading: IconButton(
             tooltip: 'Close payment',
             icon: const Icon(Icons.close),
-            onPressed: _failed ? () => _finish(false) : _confirmExit,
+            onPressed: _failed ? () => _finish(PaymentExit.notCompleted) : _confirmExit,
           ),
         ),
         body: _failed
-            ? _ErrorView(message: _failMessage ?? 'Something went wrong.', onRetry: _hasUrl ? _retry : null, onClose: () => _finish(false))
+            ? _ErrorView(
+                message: _failMessage ?? 'Something went wrong.',
+                onRetry: _hasUrl ? _retry : null,
+                onClose: () => _finish(PaymentExit.notCompleted),
+              )
             : Stack(
                 children: [
                   WebViewWidget(controller: _controller),

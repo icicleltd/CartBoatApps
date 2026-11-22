@@ -27,6 +27,7 @@ class MessagesScreen extends ConsumerWidget {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
+            tooltip: 'Back',
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
@@ -70,7 +71,12 @@ class MessagesScreen extends ConsumerWidget {
                           onRefresh: () async => ref.refresh(inboxProvider.future),
                           child: ListView.separated(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, MediaQuery.paddingOf(context).bottom + 24),
+                            padding: EdgeInsets.fromLTRB(
+                              Gap.page,
+                              8,
+                              Gap.page,
+                              MediaQuery.paddingOf(context).bottom + 24,
+                            ),
                             itemCount: inbox.items.length,
                             separatorBuilder: (_, _) => const SizedBox(height: 10),
                             itemBuilder: (context, i) => _ThreadTile(item: inbox.items[i]),
@@ -144,10 +150,16 @@ class _ThreadTile extends StatelessWidget {
                           style: context.text.titleSmall?.copyWith(fontWeight: unread ? FontWeight.w800 : null),
                         ),
                       ),
-                      if (item.lastMessageAt != null) Text(relativeTime(item.lastMessageAt!), style: context.text.bodySmall),
+                      if (item.lastMessageAt != null)
+                        Text(relativeTime(item.lastMessageAt!), style: context.text.bodySmall),
                     ],
                   ),
-                  Text(item.subject, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.labelMedium?.copyWith(color: p.muted)),
+                  Text(
+                    item.subject,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.labelMedium?.copyWith(color: p.muted),
+                  ),
                   const SizedBox(height: 2),
                   Row(
                     children: [

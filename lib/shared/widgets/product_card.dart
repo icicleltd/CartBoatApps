@@ -109,6 +109,9 @@ class _WishlistButtonState extends ConsumerState<WishlistButton> with SingleTick
 
     return Pressable(
       scale: 0.88,
+      semanticLabel: saved ? 'Remove from saved items' : 'Save for later',
+      selected: saved,
+      minTapTarget: kMinTapTarget,
       onTap: () {
         HapticFeedback.lightImpact();
         final nowSaved = ref.read(wishlistProvider.notifier).toggle(widget.product);
@@ -263,6 +266,8 @@ class _QuickAddButtonState extends ConsumerState<_QuickAddButton> {
     final enabled = widget.product.inStock && !_busy;
     return Pressable(
       scale: 0.85,
+      semanticLabel: widget.product.inStock ? 'Add to cart' : 'Out of stock',
+      minTapTarget: kMinTapTarget,
       onTap: enabled
           ? () async {
               setState(() => _busy = true);
@@ -288,6 +293,13 @@ class _QuickAddButtonState extends ConsumerState<_QuickAddButton> {
 }
 
 /// Horizontal list of product cards used by home rails and "similar" rows.
+/// Height of a horizontal product rail: the card art plus a text block that
+/// grows with the user's font size.
+double productRailHeight(BuildContext context, [double cardWidth = 164]) {
+  final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+  return cardWidth + 112 * textScale.clamp(1.0, 2.2);
+}
+
 class ProductRail extends StatelessWidget {
   const ProductRail({super.key, required this.products, required this.heroScope, this.cardWidth = 164});
 
@@ -298,7 +310,7 @@ class ProductRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: cardWidth + 112,
+      height: productRailHeight(context, cardWidth),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Gap.page),

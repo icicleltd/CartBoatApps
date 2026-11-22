@@ -14,6 +14,7 @@ abstract final class Paths {
   static const search = '/search';
   static const checkout = '/checkout';
   static const orderSuccess = '/order-success';
+  static const legal = '/legal';
   static const payment = '/payment';
   static const login = '/login';
   static const register = '/register';
@@ -34,6 +35,7 @@ abstract final class Paths {
 
   static String product(String slug) => '/product/${Uri.encodeComponent(slug)}';
   static String order(String id) => '/orders/$id';
+  static String legalPage(String kind) => '/legal/$kind';
   static String chat(String id) => '/messages/${Uri.encodeComponent(id)}';
   static String ticket(String id) => '/support/${Uri.encodeComponent(id)}';
   static String trackToken(String token) => '/track/${Uri.encodeComponent(token)}';

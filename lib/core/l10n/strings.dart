@@ -1,0 +1,133 @@
+import 'package:flutter/widgets.dart';
+
+/// Languages the app can show. English is the default and the fallback.
+enum AppLang {
+  en('English'),
+  bn('বাংলা');
+
+  const AppLang(this.label);
+
+  /// Shown in the language picker, always in its own script.
+  final String label;
+
+  static AppLang fromName(String? name) => AppLang.values.firstWhere((l) => l.name == name, orElse: () => AppLang.en);
+}
+
+/// key → [English, Bangla].
+///
+/// A deliberately small layer: the most visible strings of onboarding, sign-in,
+/// cart, checkout, orders and account. Anything not listed here (and any key
+/// missing a translation) falls back to English, so a screen is never blank.
+/// `test/strings_test.dart` fails if an entry has an empty or missing language.
+const Map<String, List<String>> kStrings = {
+  // ── onboarding
+  'onb.skip': ['Skip', 'এড়িয়ে যান'],
+  'onb.next': ['Next', 'পরবর্তী'],
+  'onb.start': ['Get started', 'শুরু করুন'],
+  'onb.s1.title': ['Every shop,\none cart', 'সব দোকান,\nএকটি কার্ট'],
+  'onb.s1.body': [
+    'Browse products from many independent sellers and check out once. We split the order per shop for you.',
+    'অনেক স্বাধীন বিক্রেতার পণ্য দেখুন এবং একবারেই চেকআউট করুন। অর্ডারটি আমরা দোকান অনুযায়ী ভাগ করে দিই।',
+  ],
+  'onb.s2.title': ['Deals that\nset sail daily', 'প্রতিদিন নতুন\nঅফারের জোয়ার'],
+  'onb.s2.body': [
+    'Flash sales, top deals and pre-owned picks, refreshed every day so there is always something new on board.',
+    'ফ্ল্যাশ সেল, সেরা অফার ও ব্যবহৃত পণ্য — প্রতিদিন নতুন করে সাজানো, তাই নতুন কিছু সবসময় থাকে।',
+  ],
+  'onb.s3.title': ['Pay your way,\ntrack every order', 'নিজের পছন্দে পেমেন্ট,\nপ্রতিটি অর্ডার ট্র্যাক'],
+  'onb.s3.body': [
+    'Cash on delivery, mobile banking or card. Follow each shipment from the shop to your doorstep.',
+    'ক্যাশ অন ডেলিভারি, মোবাইল ব্যাংকিং বা কার্ড। দোকান থেকে আপনার দরজা পর্যন্ত প্রতিটি শিপমেন্ট অনুসরণ করুন।',
+  ],
+
+  // ── sign in / sign up
+  'login.title': ['Welcome back', 'আবার স্বাগতম'],
+  'login.subtitle': [
+    'Sign in to track orders, sync your details and check out faster.',
+    'অর্ডার ট্র্যাক করতে, তথ্য সংরক্ষণ করতে ও দ্রুত চেকআউট করতে সাইন ইন করুন।',
+  ],
+  'login.button': ['Sign in', 'সাইন ইন'],
+  'login.new': ['New to CartBoat? ', 'CartBoat-এ নতুন? '],
+  'login.create': ['Create an account', 'অ্যাকাউন্ট খুলুন'],
+  'field.identifier': ['Phone number or email', 'ফোন নম্বর বা ইমেইল'],
+  'field.password': ['Password', 'পাসওয়ার্ড'],
+  'register.title': ['Create your account', 'আপনার অ্যাকাউন্ট খুলুন'],
+  'register.button': ['Send verification code', 'ভেরিফিকেশন কোড পাঠান'],
+  'register.have': ['Already have an account? ', 'আগে থেকেই অ্যাকাউন্ট আছে? '],
+  'verify.button': ['Verify account', 'অ্যাকাউন্ট ভেরিফাই করুন'],
+  'verify.resend': ['Resend code', 'কোড আবার পাঠান'],
+  'legal.agree': [
+    'I agree to CartBoat\'s Terms of Service and Privacy Policy.',
+    'আমি CartBoat-এর সেবার শর্তাবলি ও গোপনীয়তা নীতিতে সম্মত।',
+  ],
+  'legal.terms': ['Terms of Service', 'সেবার শর্তাবলি'],
+  'legal.privacy': ['Privacy Policy', 'গোপনীয়তা নীতি'],
+
+  // ── cart
+  'cart.title': ['My cart', 'আমার কার্ট'],
+  'cart.clear': ['Clear', 'মুছুন'],
+  'cart.empty.title': ['Your cart is empty', 'আপনার কার্ট খালি'],
+  'cart.empty.action': ['Start shopping', 'কেনাকাটা শুরু করুন'],
+  'cart.total': ['Total', 'মোট'],
+  'cart.checkout': ['Checkout', 'চেকআউট'],
+
+  // ── checkout
+  'checkout.title': ['Checkout', 'চেকআউট'],
+  'checkout.place': ['Place order', 'অর্ডার করুন'],
+  'checkout.empty.title': ['Nothing to check out', 'চেকআউট করার মতো কিছু নেই'],
+  'checkout.empty.message': [
+    'Your cart is empty. Add a few things and come back.',
+    'আপনার কার্ট খালি। কিছু পণ্য যোগ করে আবার আসুন।',
+  ],
+  'checkout.empty.action': ['Browse products', 'পণ্য দেখুন'],
+
+  // ── orders
+  'orders.title': ['My orders', 'আমার অর্ডার'],
+  'orders.all': ['All', 'সব'],
+  'orders.signin.title': ['Sign in to see your orders', 'অর্ডার দেখতে সাইন ইন করুন'],
+
+  // ── account
+  'acct.shopping': ['Shopping', 'কেনাকাটা'],
+  'acct.orders': ['My orders', 'আমার অর্ডার'],
+  'acct.saved': ['Saved items', 'সংরক্ষিত পণ্য'],
+  'acct.notifications': ['Notifications', 'নোটিফিকেশন'],
+  'acct.rewardsHelp': ['Rewards & help', 'রিওয়ার্ড ও সহায়তা'],
+  'acct.messages': ['Messages', 'মেসেজ'],
+  'acct.support': ['Help & support', 'সহায়তা'],
+  'acct.preferences': ['Preferences', 'পছন্দ'],
+  'acct.language': ['Language', 'ভাষা'],
+  'acct.signout': ['Sign out', 'সাইন আউট'],
+};
+
+/// Looks keys up for one language. Missing key/translation → English → the key.
+class Strings {
+  const Strings(this.lang);
+  final AppLang lang;
+
+  String t(String key) {
+    final entry = kStrings[key];
+    if (entry == null) return key;
+    final value = entry.length > lang.index ? entry[lang.index] : '';
+    return value.isEmpty ? entry[0] : value;
+  }
+
+  static const english = Strings(AppLang.en);
+}
+
+/// Put near the root (see `CartBoatApp`); screens read it through `context.tr`.
+class StringsScope extends InheritedWidget {
+  const StringsScope({super.key, required this.strings, required super.child});
+  final Strings strings;
+
+  static Strings of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<StringsScope>()?.strings ?? Strings.english;
+
+  @override
+  bool updateShouldNotify(StringsScope old) => old.strings.lang != strings.lang;
+}
+
+extension TranslateX on BuildContext {
+  /// The string for [key] in the user's language. Widgets built without a
+  /// [StringsScope] (tests, previews) get English.
+  String tr(String key) => StringsScope.of(this).t(key);
+}

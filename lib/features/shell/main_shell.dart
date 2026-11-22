@@ -215,10 +215,10 @@ class _BadgeIconState extends State<_BadgeIcon> with SingleTickerProviderStateMi
                 alignment: Alignment.center,
                 child: Text(
                   widget.count > 99 ? '99+' : '${widget.count}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
-                    color: Colors.white,
-                    fontSize: 9.5,
+                    color: p.onAccent,
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w800,
                     height: 1,
                   ),

@@ -206,6 +206,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                         ),
                         if (widget.actionLabel != null)
                           Pressable(
+                            minTapTarget: kMinTapTarget,
                             onTap: () {
                               widget.onAction?.call();
                               dismiss();

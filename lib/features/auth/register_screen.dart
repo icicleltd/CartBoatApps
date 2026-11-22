@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
+import '../../core/l10n/strings.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
@@ -12,6 +13,7 @@ import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/toast.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../state/engagement_providers.dart';
+import '../legal/legal_page_screen.dart';
 import 'auth_widgets.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -60,7 +62,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           );
       if (!mounted) return;
       setState(() => _loading = false);
-      context.push(Paths.verifySignup, extra: challenge);
+      context.push(Paths.verifySignup, extra: challenge.withPassword(_password.text));
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
@@ -72,7 +74,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AuthScaffold(
-      title: 'Create your account',
+      title: context.tr('register.title'),
       subtitle: "Use your phone number or email. We'll send a code to confirm it's you.",
       closeIcon: PhosphorIconsBold.arrowLeft,
       onClose: () => context.canPop() ? context.pop() : context.go(Paths.home),
@@ -117,9 +119,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     icon: PhosphorIconsRegular.tag,
                     capitalization: TextCapitalization.characters,
                     action: TextInputAction.done,
-                    validator: (v) => (v == null || v.trim().isEmpty || RegExp(r'^[A-Za-z0-9]{4,16}$').hasMatch(v.trim()))
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty || RegExp(r'^[A-Za-z0-9]{6,12}$').hasMatch(v.trim()))
                         ? null
-                        : 'Codes are letters and numbers only',
+                        : 'Codes are 6-12 letters or numbers',
                   ),
                 ],
               ],
@@ -127,6 +130,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
         ),
         Pressable(
+          semanticLabel: 'I agree to the Terms and Privacy Policy',
+          selected: _agreed,
+          minTapTarget: kMinTapTarget,
           onTap: () => setState(() {
             _agreed = !_agreed;
             if (_agreed) _agreeError = false;
@@ -154,7 +160,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'I agree to CartBoat\'s Terms of Service and Privacy Policy.',
+                    context.tr('legal.agree'),
                     style: context.text.bodySmall?.copyWith(color: _agreeError ? p.danger : p.inkSoft),
                   ),
                 ),
@@ -162,17 +168,34 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 22),
-        PrimaryButton(label: 'Send verification code', loading: _loading, onPressed: _submit),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 18,
+          children: [
+            for (final kind in LegalKind.values)
+              Pressable(
+                semanticLabel: context.tr(kind.titleKey),
+                minTapTarget: kMinTapTarget,
+                onTap: () => context.push(Paths.legalPage(kind.name)),
+                child: Text(
+                  context.tr(kind.titleKey),
+                  style: context.text.labelMedium?.copyWith(color: p.primary, decoration: TextDecoration.underline),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        PrimaryButton(label: context.tr('register.button'), loading: _loading, onPressed: _submit),
         const SizedBox(height: 22),
         Wrap(
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text('Already have an account? ', style: context.text.bodyMedium),
+            Text(context.tr('register.have'), style: context.text.bodyMedium),
             Pressable(
+              minTapTarget: kMinTapTarget,
               onTap: () => context.pushReplacement(Paths.login),
-              child: Text('Sign in', style: context.text.labelLarge?.copyWith(color: p.primary)),
+              child: Text(context.tr('login.button'), style: context.text.labelLarge?.copyWith(color: p.primary)),
             ),
           ],
         ),

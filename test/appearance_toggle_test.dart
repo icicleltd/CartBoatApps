@@ -26,10 +26,13 @@ void main() {
 
     for (final label in ['Auto', 'Light', 'Dark']) {
       final text = tester.getRect(find.text(label));
-      final track = tester.getRect(
-        find.ancestor(of: find.text(label), matching: find.byType(Stack)).first,
-      );
+      final track = tester.getRect(find.ancestor(of: find.text(label), matching: find.byType(Stack)).first);
       expect((text.center.dy - track.center.dy).abs(), lessThan(1.5), reason: '$label text $text in track $track');
     }
+
+    // Tear the tree down and let flutter_animate's delayed timers (created by the
+    // lazily built list tiles) fire, otherwise the test ends with a pending Timer.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
   });
 }

@@ -9,6 +9,10 @@ import 'transitions.dart';
 
 const kFontFamily = 'PlusJakartaSans';
 
+/// PlusJakartaSans is Latin-only: Bangla text and the ৳ sign fall through to these
+/// (the first one installed on the device wins; the last entry is the system default).
+const kFontFallback = ['Noto Sans Bengali', 'Hind Siliguri', 'Siyam Rupali', 'sans-serif'];
+
 abstract final class AppTheme {
   static ThemeData light() => _build(Brightness.light, AppPalette.light);
   static ThemeData dark() => _build(Brightness.dark, AppPalette.dark);
@@ -16,6 +20,7 @@ abstract final class AppTheme {
   static TextTheme _textTheme(AppPalette p) {
     TextStyle s(double size, FontWeight w, {double ls = 0, double h = 1.3, Color? c}) => TextStyle(
       fontFamily: kFontFamily,
+      fontFamilyFallback: kFontFallback,
       fontSize: size,
       fontWeight: w,
       letterSpacing: ls,
@@ -51,7 +56,7 @@ abstract final class AppTheme {
       primaryContainer: p.primarySoft,
       onPrimaryContainer: p.primary,
       secondary: p.accent,
-      onSecondary: Colors.white,
+      onSecondary: p.onAccent,
       secondaryContainer: p.accentSoft,
       onSecondaryContainer: p.accentInk,
       tertiary: p.seafoam,
@@ -75,7 +80,7 @@ abstract final class AppTheme {
 
     final fieldBorder = OutlineInputBorder(
       borderRadius: Radii.field,
-      borderSide: BorderSide(color: p.line),
+      borderSide: BorderSide(color: p.fieldLine),
     );
 
     return ThemeData(
@@ -83,6 +88,7 @@ abstract final class AppTheme {
       brightness: brightness,
       colorScheme: scheme,
       fontFamily: kFontFamily,
+      fontFamilyFallback: kFontFallback,
       textTheme: text,
       scaffoldBackgroundColor: p.background,
       canvasColor: p.background,
@@ -144,7 +150,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: p.ink,
           minimumSize: const Size(64, 54),
-          side: BorderSide(color: p.line, width: 1.4),
+          side: BorderSide(color: p.fieldLine, width: 1.4),
           shape: const RoundedRectangleBorder(borderRadius: Radii.button),
           textStyle: text.labelLarge,
         ),
@@ -158,7 +164,7 @@ abstract final class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: p.surface,
         selectedColor: p.primary,
-        side: BorderSide(color: p.line),
+        side: BorderSide(color: p.fieldLine),
         labelStyle: text.labelMedium,
         shape: const StadiumBorder(),
         showCheckmark: false,

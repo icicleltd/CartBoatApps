@@ -21,7 +21,7 @@ class Pill extends StatelessWidget {
 
   factory Pill.accent(BuildContext context, String label, {IconData? icon}) {
     final p = context.palette;
-    return Pill(label, color: Colors.white, background: p.accent, icon: icon, dense: true);
+    return Pill(label, color: p.onAccent, background: p.accent, icon: icon, dense: true);
   }
 
   @override
@@ -38,15 +38,19 @@ class Pill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[AppIcon(icon, size: dense ? 11 : 13, color: fg), const SizedBox(width: 4)],
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: dense ? 10.5 : 11.5,
-              fontWeight: FontWeight.w700,
-              color: fg,
-              height: 1.2,
-              letterSpacing: 0.1,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: dense ? 10.5 : 11.5,
+                fontWeight: FontWeight.w700,
+                color: fg,
+                height: 1.2,
+                letterSpacing: 0.1,
+              ),
             ),
           ),
         ],
@@ -66,7 +70,7 @@ class CircleIconButton extends StatelessWidget {
     this.background,
     this.color,
     this.border = true,
-    this.tooltip,
+    required this.tooltip,
   });
 
   final IconData icon;
@@ -76,7 +80,9 @@ class CircleIconButton extends StatelessWidget {
   final Color? background;
   final Color? color;
   final bool border;
-  final String? tooltip;
+
+  /// Required: icon-only buttons are unreadable to screen readers without it.
+  final String tooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -84,18 +90,22 @@ class CircleIconButton extends StatelessWidget {
     final child = Pressable(
       onTap: onTap,
       scale: 0.9,
+      semanticLabel: tooltip,
+      minTapTarget: kMinTapTarget,
       child: Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
           color: background ?? p.surface,
           shape: BoxShape.circle,
-          border: border ? Border.all(color: p.line) : null,
+          border: border ? Border.all(color: p.fieldLine) : null,
         ),
         child: AppIcon(icon, size: iconSize, color: color ?? p.ink),
       ),
     );
-    return tooltip == null ? child : Tooltip(message: tooltip!, child: child);
+    // ExcludeSemantics: the Pressable already carries the label; the tooltip
+    // is for long-press / hover only, so it must not announce twice.
+    return Tooltip(message: tooltip, excludeFromSemantics: true, child: child);
   }
 }
 
@@ -129,6 +139,8 @@ class SectionHeader extends StatelessWidget {
           if (action != null)
             Pressable(
               onTap: onAction,
+              semanticLabel: action,
+              minTapTarget: kMinTapTarget,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                 child: Row(
@@ -186,6 +198,7 @@ class PrimaryButton extends StatelessWidget {
             }
           : null,
       scale: 0.97,
+      semanticLabel: loading ? '$label, loading' : label,
       child: AnimatedContainer(
         duration: Motion.medium,
         curve: Motion.standard,
@@ -251,13 +264,14 @@ class SecondaryButton extends StatelessWidget {
     return Pressable(
       onTap: onPressed,
       scale: 0.97,
+      semanticLabel: label,
       child: Container(
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: 18),
         decoration: BoxDecoration(
           color: p.surface,
           borderRadius: Radii.button,
-          border: Border.all(color: p.line, width: 1.4),
+          border: Border.all(color: p.fieldLine, width: 1.4),
         ),
         alignment: Alignment.center,
         child: Row(
@@ -294,7 +308,9 @@ class QuantityStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final h = compact ? 34.0 : 44.0;
-    Widget btn(IconData icon, bool enabled, VoidCallback onTap) => Pressable(
+    Widget btn(IconData icon, String label, bool enabled, VoidCallback onTap) => Pressable(
+      semanticLabel: label,
+      minTapTarget: kMinTapTarget,
       onTap: enabled
           ? () {
               HapticFeedback.selectionClick();
@@ -314,27 +330,32 @@ class QuantityStepper extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          btn(PhosphorIconsBold.minus, value > min, () => onChanged(value - 1)),
-          SizedBox(
-            width: compact ? 22 : 30,
-            child: AnimatedSwitcher(
-              duration: Motion.fast,
-              transitionBuilder: (child, a) => ScaleTransition(
-                scale: a,
-                child: FadeTransition(opacity: a, child: child),
-              ),
-              child: Text(
-                '$value',
-                key: ValueKey(value),
-                textAlign: TextAlign.center,
-                style: (compact ? context.text.labelMedium : context.text.titleSmall)?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  fontWeight: FontWeight.w800,
+          btn(PhosphorIconsBold.minus, 'Decrease quantity', value > min, () => onChanged(value - 1)),
+          Semantics(
+            label: 'Quantity',
+            value: '$value',
+            excludeSemantics: true,
+            child: SizedBox(
+              width: compact ? 22 : 30,
+              child: AnimatedSwitcher(
+                duration: Motion.fast,
+                transitionBuilder: (child, a) => ScaleTransition(
+                  scale: a,
+                  child: FadeTransition(opacity: a, child: child),
+                ),
+                child: Text(
+                  '$value',
+                  key: ValueKey(value),
+                  textAlign: TextAlign.center,
+                  style: (compact ? context.text.labelMedium : context.text.titleSmall)?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
           ),
-          btn(PhosphorIconsBold.plus, value < max, () => onChanged(value + 1)),
+          btn(PhosphorIconsBold.plus, 'Increase quantity', value < max, () => onChanged(value + 1)),
         ],
       ),
     );
@@ -363,48 +384,63 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Center(
+    // With a large system font the copy needs the room: shrink the artwork and
+    // the padding instead of overflowing (no scroll view here, because callers
+    // such as SliverFillRemaining need intrinsic sizes).
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final art = textScale >= 1.4 ? 64.0 : (compact ? 96.0 : 132.0);
+    final gap = textScale >= 1.4 ? 12.0 : 22.0;
+    final body = Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-                  width: compact ? 96 : 132,
-                  height: compact ? 96 : 132,
-                  decoration: BoxDecoration(color: p.primarySoft, shape: BoxShape.circle),
-                  alignment: Alignment.center,
-                  child: icon != null
-                      ? AppIcon(icon, size: compact ? 38 : 52, color: p.primary)
-                      : CartBoatMark(size: compact ? 70 : 96, colors: MarkColors.onSurface(p)),
-                )
-                .animate()
-                .scale(begin: const Offset(0.85, 0.85), duration: 500.ms, curve: Curves.easeOutBack)
-                .fadeIn(duration: 300.ms),
-            const SizedBox(height: 22),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: context.text.titleLarge,
-            ).animate().fadeIn(delay: 80.ms, duration: 300.ms).slideY(begin: 0.3, curve: Motion.emphasized),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: context.text.bodyMedium?.copyWith(color: p.muted),
-            ).animate().fadeIn(delay: 140.ms, duration: 300.ms).slideY(begin: 0.3, curve: Motion.emphasized),
-            if (actionLabel != null) ...[
-              const SizedBox(height: 24),
-              PrimaryButton(
-                label: actionLabel!,
-                onPressed: onAction,
-                expand: false,
-              ).animate().fadeIn(delay: 200.ms, duration: 300.ms).slideY(begin: 0.3, curve: Motion.emphasized),
-            ],
-          ],
+        padding: EdgeInsets.symmetric(horizontal: 28, vertical: textScale >= 1.4 ? 8 : 24),
+        // Too tall for the space (big fonts, small phone)? Scale the block down
+        // uniformly rather than overflow. FittedBox keeps intrinsic sizes valid.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: (MediaQuery.sizeOf(context).width - 56).clamp(200.0, 440.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                      width: art,
+                      height: art,
+                      decoration: BoxDecoration(color: p.primarySoft, shape: BoxShape.circle),
+                      alignment: Alignment.center,
+                      child: icon != null
+                          ? AppIcon(icon, size: art * 0.4, color: p.primary)
+                          : CartBoatMark(size: art * 0.72, colors: MarkColors.onSurface(p)),
+                    )
+                    .animate()
+                    .scale(begin: const Offset(0.85, 0.85), duration: 500.ms, curve: Curves.easeOutBack)
+                    .fadeIn(duration: 300.ms),
+                SizedBox(height: gap),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: context.text.titleLarge,
+                ).animate().fadeIn(delay: 80.ms, duration: 300.ms).slideY(begin: 0.3, curve: Motion.emphasized),
+                const SizedBox(height: 8),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: context.text.bodyMedium?.copyWith(color: p.muted),
+                ).animate().fadeIn(delay: 140.ms, duration: 300.ms).slideY(begin: 0.3, curve: Motion.emphasized),
+                if (actionLabel != null) ...[
+                  const SizedBox(height: 24),
+                  PrimaryButton(
+                    label: actionLabel!,
+                    onPressed: onAction,
+                    expand: false,
+                  ).animate().fadeIn(delay: 200.ms, duration: 300.ms).slideY(begin: 0.3, curve: Motion.emphasized),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
+    return body;
   }
 }
 
@@ -421,7 +457,9 @@ class ErrorState extends StatelessWidget {
     return EmptyState(
       compact: compact,
       icon: e.isNetwork ? PhosphorIconsDuotone.wifiSlash : PhosphorIconsDuotone.warningCircle,
-      title: e.isNetwork ? 'No connection' : 'Something went off course',
+      title: e.isNetwork
+          ? 'No connection'
+          : (const {502, 503, 504}.contains(e.statusCode) ? 'Servers are busy' : 'Something went off course'),
       message: e.message,
       actionLabel: onRetry == null ? null : 'Try again',
       onAction: onRetry,

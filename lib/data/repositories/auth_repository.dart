@@ -15,12 +15,19 @@ class LoginResult {
 
 /// Returned by signup/resend: tells the OTP screen where the code went.
 class SignupChallenge {
-  const SignupChallenge({
-    required this.identifier,
-    required this.channel,
-    this.resendAfterSeconds = 60,
-  });
+  const SignupChallenge({required this.identifier, required this.channel, this.resendAfterSeconds = 60, this.password});
   final String identifier;
+
+  /// Kept in memory only, so the OTP screen can sign the person in right after
+  /// verification. Never written to storage or logs.
+  final String? password;
+
+  SignupChallenge withPassword(String value) => SignupChallenge(
+    identifier: identifier,
+    channel: channel,
+    resendAfterSeconds: resendAfterSeconds,
+    password: value,
+  );
 
   /// `sms` or `email`.
   final String channel;

@@ -13,6 +13,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/models/chat.dart';
 import '../../data/repositories/chat_repository.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/content_width.dart';
 import '../../shared/widgets/net_image.dart';
 import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/skeleton.dart';
@@ -115,6 +116,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             leadingWidth: 64,
             leading: Center(
               child: CircleIconButton(
+                tooltip: 'Back',
                 icon: PhosphorIconsBold.arrowLeft,
                 size: 40,
                 iconSize: 18,
@@ -156,7 +158,13 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               if (c.live)
                 Padding(
                   padding: const EdgeInsets.only(right: 16),
-                  child: Pill('Live', icon: PhosphorIconsFill.circle, color: p.success, background: p.successSoft, dense: true),
+                  child: Pill(
+                    'Live',
+                    icon: PhosphorIconsFill.circle,
+                    color: p.success,
+                    background: p.successSoft,
+                    dense: true,
+                  ),
                 ),
               if (widget.kind == ChatKind.support && header != null && !c.closed)
                 PopupMenuButton<String>(
@@ -165,14 +173,22 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 ),
             ],
           ),
-          body: Column(
-            children: [
-              Expanded(child: _body(context, c)),
-              if (header != null && c.closed)
-                _ClosedBanner()
-              else if (header != null)
-                _Composer(controller: _text, focus: _focus, sending: c.sending, onSend: _send, onChanged: c.onComposerChanged),
-            ],
+          body: ContentWidth(
+            child: Column(
+              children: [
+                Expanded(child: _body(context, c)),
+                if (header != null && c.closed)
+                  _ClosedBanner()
+                else if (header != null)
+                  _Composer(
+                    controller: _text,
+                    focus: _focus,
+                    sending: c.sending,
+                    onSend: _send,
+                    onChanged: c.onComposerChanged,
+                  ),
+              ],
+            ),
           ),
         );
       },
@@ -243,7 +259,9 @@ class _DayLabel extends StatelessWidget {
     final label = (d.year == now.year && d.month == now.month && d.day == now.day) ? 'Today' : shortDate(date);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Center(child: Text(label, style: context.text.labelSmall?.copyWith(color: context.palette.muted))),
+      child: Center(
+        child: Text(label, style: context.text.labelSmall?.copyWith(color: context.palette.muted)),
+      ),
     );
   }
 }
@@ -349,6 +367,7 @@ class _Composer extends StatelessWidget {
           Pressable(
             onTap: sending ? null : onSend,
             scale: 0.9,
+            semanticLabel: sending ? 'Sending message' : 'Send message',
             child: Container(
               width: 50,
               height: 50,
@@ -384,7 +403,9 @@ class _ClosedBanner extends StatelessWidget {
         children: [
           AppIcon(PhosphorIconsFill.lockSimple, size: 16, color: p.muted),
           const SizedBox(width: 8),
-          Expanded(child: Text('This conversation is closed.', style: context.text.bodyMedium?.copyWith(color: p.muted))),
+          Expanded(
+            child: Text('This conversation is closed.', style: context.text.bodyMedium?.copyWith(color: p.muted)),
+          ),
         ],
       ),
     );

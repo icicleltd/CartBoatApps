@@ -169,6 +169,7 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
                     style: context.text.bodyMedium?.copyWith(color: p.muted),
                   )
                 : Pressable(
+                    minTapTarget: kMinTapTarget,
                     key: const ValueKey('resend'),
                     onTap: _resend,
                     child: Text('Resend code', style: context.text.labelLarge?.copyWith(color: p.primary)),

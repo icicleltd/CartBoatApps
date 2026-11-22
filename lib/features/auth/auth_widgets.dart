@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/cartboat_logo.dart';
 import '../../shared/widgets/common.dart';
+import '../../shared/widgets/content_width.dart';
 
 /// Shared chrome for auth & seller flows: brand header, scrollable form.
 class AuthScaffold extends StatelessWidget {
@@ -31,48 +32,51 @@ class AuthScaffold extends StatelessWidget {
     final p = context.palette;
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, 32),
-          children: [
-            Row(
-              children: [
-                CircleIconButton(
-                  icon: closeIcon,
-                  size: 42,
-                  iconSize: 18,
-                  onTap: onClose ?? () => Navigator.of(context).maybePop(),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: headerIcon == null
-                  ? const CartBoatMark(size: 60)
-                  : Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(18)),
-                      child: AppIcon(headerIcon, color: p.primary, size: 30),
-                    ),
-            ).animate().scale(begin: const Offset(0.7, 0.7), duration: 500.ms, curve: Curves.easeOutBack).fadeIn(),
-            const SizedBox(height: 22),
-            Text(
-              title,
-              style: context.text.headlineLarge,
-            ).animate().fadeIn(delay: 80.ms, duration: 360.ms).slideY(begin: 0.25, curve: Motion.emphasized),
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              style: context.text.bodyLarge?.copyWith(color: p.muted),
-            ).animate().fadeIn(delay: 140.ms, duration: 360.ms).slideY(begin: 0.25, curve: Motion.emphasized),
-            const SizedBox(height: 30),
-            ...children
-                .animate(interval: 50.ms, delay: 200.ms)
-                .fadeIn(duration: 360.ms)
-                .slideY(begin: 0.15, curve: Motion.emphasized),
-          ],
+        child: ContentWidth(
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, 32),
+            children: [
+              Row(
+                children: [
+                  CircleIconButton(
+                    tooltip: 'Close',
+                    icon: closeIcon,
+                    size: 42,
+                    iconSize: 18,
+                    onTap: onClose ?? () => Navigator.of(context).maybePop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: headerIcon == null
+                    ? const CartBoatMark(size: 60)
+                    : Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(18)),
+                        child: AppIcon(headerIcon, color: p.primary, size: 30),
+                      ),
+              ).animate().scale(begin: const Offset(0.7, 0.7), duration: 500.ms, curve: Curves.easeOutBack).fadeIn(),
+              const SizedBox(height: 22),
+              Text(
+                title,
+                style: context.text.headlineLarge,
+              ).animate().fadeIn(delay: 80.ms, duration: 360.ms).slideY(begin: 0.25, curve: Motion.emphasized),
+              const SizedBox(height: 8),
+              Text(
+                subtitle,
+                style: context.text.bodyLarge?.copyWith(color: p.muted),
+              ).animate().fadeIn(delay: 140.ms, duration: 360.ms).slideY(begin: 0.25, curve: Motion.emphasized),
+              const SizedBox(height: 30),
+              ...children
+                  .animate(interval: 50.ms, delay: 200.ms)
+                  .fadeIn(duration: 360.ms)
+                  .slideY(begin: 0.15, curve: Motion.emphasized),
+            ],
+          ),
         ),
       ),
     );

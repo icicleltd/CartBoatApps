@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
+import '../../core/l10n/strings.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
@@ -34,18 +35,19 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         leadingWidth: 64,
         leading: Center(
           child: CircleIconButton(
+            tooltip: 'Back',
             icon: PhosphorIconsBold.arrowLeft,
             size: 40,
             iconSize: 18,
             onTap: () => context.popOrHome(),
           ),
         ),
-        title: const Text('My orders'),
+        title: Text(context.tr('orders.title')),
       ),
       body: !signedIn
-          ? const SignInPrompt(
+          ? SignInPrompt(
               icon: PhosphorIconsDuotone.package,
-              title: 'Sign in to see your orders',
+              title: context.tr('orders.signin.title'),
               message: 'Orders you place while signed in show up here, with live status from each shop.',
             )
           : Column(
@@ -56,7 +58,11 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: Gap.page, vertical: 6),
                     children: [
-                      _FilterChip(label: 'All', selected: _status == null, onTap: () => setState(() => _status = null)),
+                      _FilterChip(
+                        label: context.tr('orders.all'),
+                        selected: _status == null,
+                        onTap: () => setState(() => _status = null),
+                      ),
                       for (final s in OrderStage.filters)
                         _FilterChip(
                           label: s.label,
@@ -100,7 +106,10 @@ class _OrdersList extends ConsumerWidget {
       );
     } else if (st.error != null && st.items.isEmpty) {
       body = ListView(
-        children: [const SizedBox(height: 60), ErrorState(error: st.error!, onRetry: ctrl.refresh)],
+        children: [
+          const SizedBox(height: 60),
+          ErrorState(error: st.error!, onRetry: ctrl.refresh),
+        ],
       );
     } else if (st.items.isEmpty) {
       body = ListView(
@@ -175,6 +184,9 @@ class _FilterChip extends StatelessWidget {
       padding: const EdgeInsets.only(right: 8),
       child: Pressable(
         scale: 0.94,
+        semanticLabel: label,
+        selected: selected,
+        minTapTarget: kMinTapTarget,
         onTap: () {
           HapticFeedback.selectionClick();
           onTap();

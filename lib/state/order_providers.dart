@@ -66,7 +66,14 @@ class OrdersController extends Notifier<OrdersState> {
       state = OrdersState(items: page.items, page: 1, hasNext: page.hasNext, loading: false);
     } catch (e) {
       if (!ref.mounted) return;
-      state = state.copyWith(loading: false, error: ApiException.from(e));
+      final err = ApiException.from(e);
+      // A brand-new customer has no Customer record until the first order, and the
+      // API answers 403 "Customer profile not found". That is "no orders yet".
+      if (err.statusCode == 403 && err.message.toLowerCase().contains('profile not found')) {
+        state = const OrdersState(loading: false);
+        return;
+      }
+      state = state.copyWith(loading: false, error: err);
     }
   }
 

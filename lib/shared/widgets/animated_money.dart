@@ -17,9 +17,15 @@ class AnimatedMoney extends StatelessWidget {
       tween: Tween(end: value),
       duration: Motion.slow,
       curve: Motion.emphasized,
-      builder: (context, v, _) => Text(
-        '$prefix${money(v.roundToDouble())}',
-        style: (style ?? const TextStyle()).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+      // scaleDown: a big number at a large font size shrinks to fit instead of overflowing.
+      builder: (context, v, _) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          '$prefix${money(v.roundToDouble())}',
+          maxLines: 1,
+          style: (style ?? const TextStyle()).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        ),
       ),
     );
   }

@@ -12,26 +12,18 @@ import '../../shared/widgets/pressable.dart';
 
 ({Color fg, Color bg, IconData icon}) statusStyle(BuildContext context, String status) {
   final p = context.palette;
+  // Blue / violet are not palette tokens: pick a variant that keeps >= 4.5:1 on
+  // its own 12% tint in each theme (the brand blue/violet were ~3.5:1).
+  final info = context.isDark ? const Color(0xFF8DBBFF) : const Color(0xFF1D63C4);
+  final violet = context.isDark ? const Color(0xFFB9ADFF) : const Color(0xFF5A3FD6);
   return switch (OrderStage.fromApi(status)) {
     OrderStage.pending => (fg: p.warning, bg: p.warningSoft, icon: PhosphorIconsFill.hourglassMedium),
-    OrderStage.processing => (
-      fg: BrandColors.info,
-      bg: BrandColors.info.withValues(alpha: 0.12),
-      icon: PhosphorIconsFill.gearSix,
-    ),
-    OrderStage.shipped => (
-      fg: const Color(0xFF7B61FF),
-      bg: const Color(0xFF7B61FF).withValues(alpha: 0.12),
-      icon: PhosphorIconsFill.truck,
-    ),
+    OrderStage.processing => (fg: info, bg: info.withValues(alpha: 0.12), icon: PhosphorIconsFill.gearSix),
+    OrderStage.shipped => (fg: violet, bg: violet.withValues(alpha: 0.12), icon: PhosphorIconsFill.truck),
     OrderStage.delivered => (fg: p.success, bg: p.successSoft, icon: PhosphorIconsFill.package),
     OrderStage.cancelled => (fg: p.danger, bg: p.dangerSoft, icon: PhosphorIconsFill.xCircle),
     OrderStage.returned => (fg: p.warning, bg: p.warningSoft, icon: PhosphorIconsFill.warningCircle),
-    OrderStage.partiallyShipped => (
-      fg: const Color(0xFF7B61FF),
-      bg: const Color(0xFF7B61FF).withValues(alpha: 0.12),
-      icon: PhosphorIconsFill.truck,
-    ),
+    OrderStage.partiallyShipped => (fg: violet, bg: violet.withValues(alpha: 0.12), icon: PhosphorIconsFill.truck),
     OrderStage.partiallyDelivered => (fg: p.success, bg: p.successSoft, icon: PhosphorIconsFill.package),
     null => (fg: p.inkSoft, bg: p.surfaceAlt, icon: PhosphorIconsFill.circle),
   };
