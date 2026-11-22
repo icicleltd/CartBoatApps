@@ -66,6 +66,7 @@ class AuthController extends AsyncNotifier<AppUser?> {
   Future<AppUser?> login(String identifier, String password) async {
     final result = await _repo.login(identifier: identifier.trim(), password: password);
     await _tokens.save(result.token, refreshToken: result.refreshToken);
+    await _tokens.saveDevice(result.deviceToken);
     AppUser? user = result.user;
     try {
       user = await _repo.me();

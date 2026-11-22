@@ -10,6 +10,7 @@ import 'package:cartboat/data/models/user.dart';
 import 'package:cartboat/state/auth_controller.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,9 +42,17 @@ ResponseBody json(int status, Object body) => ResponseBody.fromString(
 
 /// In-memory token store (the real one needs the platform keystore).
 class MemoryTokenStore extends TokenStore {
-  MemoryTokenStore({String? access, String? refresh}) : _a = access, _r = refresh;
+  MemoryTokenStore({String? access, String? refresh, String? device}) : _a = access, _r = refresh, _d = device;
   String? _a;
   String? _r;
+  String? _d;
+
+  @override
+  String? get cachedDevice => _d;
+  @override
+  Future<void> saveDevice(String? deviceToken) async {
+    if (deviceToken != null && deviceToken.isNotEmpty) _d = deviceToken;
+  }
 
   @override
   String? get cached => _a;
@@ -60,7 +69,7 @@ class MemoryTokenStore extends TokenStore {
   @override
   Future<void> clear() async {
     _a = null;
-    _r = null;
+    _r = null; // like the real store, the device token is kept
   }
 }
 
@@ -233,6 +242,126 @@ void main() {
 
       expect(user, isNull);
       expect(tokens.cached, isNull);
+    });
+  });
+
+  group('device id + refresh rotation', () {
+    test('X-Device-Id is sent on normal requests AND on /auth/refresh once the server issued one', () async {
+      final adapter = ScriptedAdapter((o) async {
+        if (o.path == '/auth/refresh') {
+          return json(200, {
+            'success': true,
+            'data': {'accessToken': 'new-access', 'refreshToken': 'new-refresh'},
+          });
+        }
+        if (o.headers['Authorization'] == 'Bearer old-access') return json(401, {'success': false, 'message': 'expired'});
+        return json(200, {'success': true, 'data': {}});
+      });
+      final tokens = MemoryTokenStore(access: 'old-access', refresh: 'old-refresh', device: 'dev-123');
+      final c = makeContainer(adapter, tokens);
+
+      await c.read(apiClientProvider).get('/loyalty/me');
+
+      expect(adapter.seen, isNotEmpty);
+      for (final r in adapter.seen) {
+        expect(r.headers['X-Device-Id'], 'dev-123', reason: '${r.path} must carry the device id');
+        expect(r.headers['X-Client'], 'mobile');
+      }
+      expect(adapter.count('/auth/refresh'), 1);
+    });
+
+    test('no device id yet (never logged in): the header is simply absent', () async {
+      final adapter = ScriptedAdapter((o) async => json(200, {'success': true, 'data': {}}));
+      final c = makeContainer(adapter, MemoryTokenStore());
+
+      await c.read(apiClientProvider).get('/settings/public');
+
+      expect(adapter.seen.single.headers.containsKey('X-Device-Id'), isFalse);
+    });
+
+    test('a rotated refresh token REPLACES the stored one', () async {
+      final adapter = ScriptedAdapter((o) async {
+        if (o.path == '/auth/refresh') {
+          return json(200, {
+            'success': true,
+            'data': {'accessToken': 'a2', 'refreshToken': 'r2'},
+          });
+        }
+        if (o.headers['Authorization'] == 'Bearer a1') return json(401, {'success': false, 'message': 'expired'});
+        return json(200, {'success': true, 'data': {}});
+      });
+      final tokens = MemoryTokenStore(access: 'a1', refresh: 'r1');
+      final c = makeContainer(adapter, tokens);
+
+      await c.read(apiClientProvider).get('/orders/my');
+
+      expect(tokens.cached, 'a2');
+      expect(tokens.cachedRefresh, 'r2');
+    });
+
+    test('grace-window refresh answers with ONLY an access token: the stored refresh token is kept', () async {
+      final adapter = ScriptedAdapter((o) async {
+        if (o.path == '/auth/refresh') {
+          return json(200, {
+            'success': true,
+            'data': {'accessToken': 'a2'}, // no refreshToken field
+          });
+        }
+        if (o.headers['Authorization'] == 'Bearer a1') return json(401, {'success': false, 'message': 'expired'});
+        return json(200, {'success': true, 'data': {}});
+      });
+      final tokens = MemoryTokenStore(access: 'a1', refresh: 'r1');
+      final c = makeContainer(adapter, tokens);
+
+      await c.read(apiClientProvider).get('/orders/my');
+
+      expect(tokens.cached, 'a2');
+      expect(tokens.cachedRefresh, 'r1', reason: 'without a new refresh token the old one stays valid');
+    });
+
+    test('login saves data.deviceToken, and it is sent on the next request', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final adapter = ScriptedAdapter((o) async {
+        if (o.path == '/auth/login') {
+          return json(200, {
+            'success': true,
+            'data': {'accessToken': 'acc', 'refreshToken': 'ref', 'deviceToken': 'dev-9', 'user': _userJson},
+          });
+        }
+        if (o.path == '/auth/me') return json(200, {'success': true, 'data': _userJson});
+        return json(200, {'success': true, 'data': {}});
+      });
+      final tokens = MemoryTokenStore();
+      final c = makeContainer(adapter, tokens, prefs: prefs);
+
+      await c.read(authControllerProvider.notifier).login('01712345678', 'Passw0rd!');
+
+      expect(tokens.cached, 'acc');
+      expect(tokens.cachedRefresh, 'ref');
+      expect(tokens.cachedDevice, 'dev-9');
+      final me = adapter.seen.firstWhere((r) => r.path == '/auth/me');
+      expect(me.headers['X-Device-Id'], 'dev-9');
+      final loginReq = adapter.seen.firstWhere((r) => r.path == '/auth/login');
+      expect(loginReq.headers.containsKey('X-Device-Id'), isFalse, reason: 'first login on a new device has none yet');
+    });
+
+    test('logout (token clear) KEEPS the device token so the phone stays a known device', () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final store = TokenStore();
+      await store.save('acc', refreshToken: 'ref');
+      await store.saveDevice('dev-keep');
+
+      await store.clear();
+
+      expect(store.cached, isNull);
+      expect(store.cachedRefresh, isNull);
+      expect(store.cachedDevice, 'dev-keep');
+      // and it survives an app restart (fresh store reading the same keystore)
+      final reloaded = TokenStore();
+      await reloaded.load();
+      expect(reloaded.cached, isNull);
+      expect(reloaded.cachedDevice, 'dev-keep');
     });
   });
 }

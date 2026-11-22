@@ -125,6 +125,11 @@ class ApiClient {
 
 const _mobileHeaders = {'Accept': 'application/json', 'X-Client': 'mobile'};
 
+/// `X-Device-Id` marks this phone as a known device for the backend's login
+/// lockout. Sent on every request once the server has issued one at login.
+Map<String, String> _deviceHeader(String? deviceToken) =>
+    (deviceToken == null || deviceToken.isEmpty) ? const {} : {'X-Device-Id': deviceToken};
+
 /// Calls whose 401 is a real answer (wrong password, bad OTP, dead refresh
 /// token) and must never trigger a refresh. `/auth/me` is NOT in this list: an
 /// expired access token on a cold start has to be refreshed, not end the session.
@@ -170,11 +175,18 @@ final dioProvider = Provider<Dio>((ref) {
       final refresh = tokens.cachedRefresh;
       if (refresh == null || refresh.isEmpty) return _RefreshOutcome.rejected;
       try {
-        final res = await refreshDio.post('/auth/refresh', data: {'refreshToken': refresh});
+        final res = await refreshDio.post(
+          '/auth/refresh',
+          data: {'refreshToken': refresh},
+          options: Options(headers: _deviceHeader(tokens.cachedDevice)),
+        );
         final body = res.data;
         final data = body is Map ? body['data'] : null;
         final access = data is Map ? data['accessToken']?.toString() : null;
         if (access == null || access.isEmpty) return _RefreshOutcome.rejected;
+        // Rotated token: replace the stored one. A grace-window answer carries only
+        // the access token, so the stored refresh token must stay as it is (save()
+        // ignores a null/empty refreshToken).
         final newRefresh = data is Map ? data['refreshToken']?.toString() : null;
         await tokens.save(access, refreshToken: newRefresh);
         ref.read(tokenRefreshedProvider.notifier).fire(); // socket re-authenticates
@@ -193,10 +205,12 @@ final dioProvider = Provider<Dio>((ref) {
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) {
-        final token = ref.read(tokenStoreProvider).cached;
+        final store = ref.read(tokenStoreProvider);
+        final token = store.cached;
         if (token != null && token.isNotEmpty) {
           options.headers['Authorization'] = 'Bearer $token';
         }
+        options.headers.addAll(_deviceHeader(store.cachedDevice));
         handler.next(options);
       },
       onError: (err, handler) async {

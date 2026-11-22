@@ -71,11 +71,13 @@ python tool/dev_web_proxy.py     # http://localhost:3100  (BACKEND=... to change
 | Tracking | Public tracking by order number + phone or by link, no sign-in needed |
 | Account | Sign up with phone or email + OTP, sign in, notifications, saved items, rewards (points, referral code, Facebook bonus), reviews, messages, support tickets, become a seller, light / dark / auto theme, English / বাংলা |
 
-Cart, saved items, recent searches, theme and language live on the device. Access and refresh tokens live in the platform keystore (`flutter_secure_storage`). Android backup is turned off, so none of it is copied off the phone.
+Cart, saved items, recent searches, theme and language live on the device. Access token, refresh token and device id live in the platform keystore (`flutter_secure_storage`). Android backup is turned off, so none of it is copied off the phone.
 
 ## How it talks to the backend
 
 Every request sends `X-Client: mobile`. The backend then returns a refresh token in the login response body (the web uses an HTTP-only cookie instead).
+
+**Device id.** The first login on a phone also returns `data.deviceToken`, a signed id the backend uses for its "known device" login-lockout rule. The app keeps it in the keystore and sends it as `X-Device-Id` on every request. Signing out removes the access and refresh tokens but **keeps** the device token, so the phone stays a known device. **Refresh rotation:** `POST /auth/refresh` returns a new `refreshToken` (replace the stored one). A call made within the backend's ~10 s grace window returns only `accessToken`; the stored refresh token is then kept as it is.
 
 | Endpoint | Used for |
 | --- | --- |
@@ -131,7 +133,7 @@ Guards: `test/strings_test.dart` (every key unique across the four tables, non-e
 - The app content is capped at 720 dp wide on tablets/web (`AppFrame`, `ContentWidth`).
 - `flutter analyze` and `flutter test` must both be clean.
 
-**Tested:** token refresh (single flight, session-expired once, outage keeps the session), payment verification polling and its dialog states, sign-up/forgot-password/seller OTP flows with a fake repository, notifications paging (first page, load more, retry after a failed page, load all), strings and l10n lint, contrast, text scale (Ahem font on the main screens, the real font on Home/Explore/product rail), order/review/tracking models, router redirects, error log.
+**Tested:** token refresh (single flight, session-expired once, outage keeps the session, rotated vs grace-window refresh token), `X-Device-Id` on every request, device token kept across sign-out, payment verification polling and its dialog states, sign-up/forgot-password/seller OTP flows with a fake repository, notifications paging (first page, load more, retry after a failed page, load all), strings and l10n lint, contrast, text scale (Ahem font on the main screens, the real font on Home/Explore/product rail), order/review/tracking models, router redirects, error log.
 **Not tested automatically:** the SSLCommerz WebView itself, Socket.IO realtime, push/background behaviour, image loading, real screen-reader behaviour on devices (TalkBack/VoiceOver), and the Bangla glyph rendering on real devices. Check these by hand before a release.
 
 **Diagnostics.** `FlutterError.onError` and `PlatformDispatcher.onError` write to a local ring buffer (`lib/core/diagnostics/error_log.dart`, last 30 entries, kept in `shared_preferences`). Nothing is sent over the network; add a crash-reporting SDK later if you want remote reports.

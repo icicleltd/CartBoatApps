@@ -6,12 +6,15 @@ import '../../core/utils/json.dart';
 import '../models/user.dart';
 
 class LoginResult {
-  const LoginResult(this.user, this.token, {this.refreshToken});
+  const LoginResult(this.user, this.token, {this.refreshToken, this.deviceToken});
   final AppUser? user;
   final String token;
 
   /// Returned in the body for mobile clients (`X-Client: mobile`).
   final String? refreshToken;
+
+  /// Server-issued id of this device (mobile only); sent back as `X-Device-Id`.
+  final String? deviceToken;
 }
 
 /// Returned by signup/resend: tells the OTP screen where the code went.
@@ -51,6 +54,7 @@ class AuthRepository {
       userJson.isEmpty ? null : AppUser.fromJson(userJson),
       token,
       refreshToken: strOrNull(data['refreshToken']),
+      deviceToken: strOrNull(data['deviceToken']),
     );
   }
 
