@@ -123,14 +123,19 @@ class AuthRepository {
   Future<String> becomeSeller({
     required String name,
     required String email,
+    required String phone,
     required String shopName,
     required String password,
   }) async {
+    // The verification code is sent to this number by SMS. The server accepts 01XXXXXXXXX or
+    // +8801XXXXXXXXX, so spaces/dashes are dropped and a bare 8801... gets its "+".
+    var clean = phone.replaceAll(RegExp(r'[\s-]'), '');
+    if (clean.startsWith('8801')) clean = '+$clean';
     final res = await _api.post(
       '/auth/be-seller',
-      body: {'name': name, 'email': email, 'shopName': shopName, 'password': password},
+      body: {'name': name, 'email': email, 'phone': clean, 'shopName': shopName, 'password': password},
     );
-    return str(res['message'], Strings.active.t('g.otp.sent_email'));
+    return str(res['message'], Strings.active.t('g.otp.sent_sms'));
   }
 
   /// Returns the shop's status after verification: `pending` (an admin still has

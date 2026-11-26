@@ -542,8 +542,8 @@ const Map<String, List<String>> kStringsFeatures = {
     'এই অর্ডারের অনলাইন পেমেন্ট এখনো আমরা পাইনি। আপনি টাকা দিয়ে থাকলে দেখাতে কয়েক মিনিট লাগতে পারে। অপরিশোধিত অনলাইন অর্ডার নিজে থেকেই ছেড়ে দেওয়া হয়।',
   ],
   'f.we_ll_email_a_6_digit': [
-    'We\'ll email a 6-digit code to confirm it\'s you.',
-    'আপনি যে আপনিই, তা নিশ্চিত করতে আমরা ইমেইলে ৬ সংখ্যার একটি কোড পাঠাব।',
+    'We\'ll text a 6-digit code to your phone to confirm it\'s you.',
+    'আপনি যে আপনিই, তা নিশ্চিত করতে আমরা আপনার ফোনে ৬ সংখ্যার একটি কোড এসএমএস করব।',
   ],
   'f.we_re_here_to_help': ['We\'re here to help', 'আমরা সাহায্যের জন্য আছি'],
   'f.welcome_aboard': ['Welcome aboard', 'স্বাগতম'],

@@ -37,7 +37,7 @@ const Map<String, List<String>> kStringsGaps = {
   'g.err.title_busy': ['Servers are busy', 'সার্ভার এখন ব্যস্ত'],
   'g.err.title_off_course': ['Something went off course', 'কিছু একটা ভুল পথে গেছে'],
   'g.err.section': ['Couldn\'t load this section', 'এই অংশটি লোড করা যায়নি'],
-  'g.otp.sent_email': ['We sent a verification code to your email', 'আমরা আপনার ইমেইলে একটি ভেরিফিকেশন কোড পাঠিয়েছি'],
+  'g.otp.sent_sms': ['We sent a verification code to your phone by SMS', 'আমরা আপনার ফোনে এসএমএসে একটি ভেরিফিকেশন কোড পাঠিয়েছি'],
   'g.otp.new_code': ['A new code is on its way', 'নতুন কোড পাঠানো হচ্ছে'],
 
   // ── shared accessibility labels

@@ -23,13 +23,14 @@ class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
+  final _phone = TextEditingController();
   final _shop = TextEditingController();
   final _password = TextEditingController();
   bool _loading = false;
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _shop, _password]) {
+    for (final c in [_name, _email, _phone, _shop, _password]) {
       c.dispose();
     }
     super.dispose();
@@ -48,6 +49,7 @@ class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
           .becomeSeller(
             name: _name.text.trim(),
             email: _email.text.trim(),
+            phone: _phone.text,
             shopName: _shop.text.trim(),
             password: _password.text,
           );
@@ -141,6 +143,18 @@ class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
                   keyboard: TextInputType.emailAddress,
                   autofill: const [AutofillHints.email],
                   validator: emailValidator,
+                ),
+                AuthField(
+                  controller: _phone,
+                  label: context.tr('f.phone_number'),
+                  icon: PhosphorIconsRegular.phone,
+                  keyboard: TextInputType.phone,
+                  autofill: const [AutofillHints.telephoneNumber],
+                  validator: (v) {
+                    final s = (v ?? '').replaceAll(RegExp(r'[\s-]'), '');
+                    if (s.isEmpty) return context.tr('val.phoneRequired');
+                    return RegExp(r'^(?:\+?88)?01[3-9]\d{8}$').hasMatch(s) ? null : context.tr('val.phoneInvalid');
+                  },
                 ),
                 AuthField(
                   controller: _shop,

@@ -51,16 +51,15 @@ const Map<String, List<String>> kStringsMore = {
   'forgot.backToSignIn': ['Back to sign in', 'সাইন ইনে ফিরে যান'],
 
   // ── seller sign-up verification
-  'seller.otp.title': ['Check your inbox', 'আপনার ইনবক্স দেখুন'],
-  'seller.otp.subtitle': ['Enter the 6-digit code we sent to {email}.', '{email}-এ পাঠানো ৬ সংখ্যার কোডটি দিন।'],
-  'seller.otp.yourEmail': ['your email', 'আপনার ইমেইল'],
-  'seller.otp.verify': ['Verify email', 'ইমেইল ভেরিফাই করুন'],
+  'seller.otp.title': ['Check your phone', 'আপনার ফোন দেখুন'],
+  'seller.otp.subtitle': ['Enter the 6-digit code we sent to your phone by SMS.', 'এসএমএসে আপনার ফোনে পাঠানো ৬ সংখ্যার কোডটি দিন।'],
+  'seller.otp.verify': ['Verify phone', 'ফোন ভেরিফাই করুন'],
   'seller.otp.readyTitle': ['Your shop is ready!', 'আপনার দোকান প্রস্তুত!'],
   'seller.otp.readyBody': [
     'Sign in with {email} to start listing products. Manage inventory, orders and POS sales from the seller dashboard.',
     'পণ্য যোগ করতে {email} দিয়ে সাইন ইন করুন। সেলার ড্যাশবোর্ড থেকে ইনভেন্টরি, অর্ডার ও POS বিক্রি সামলান।',
   ],
-  'seller.otp.pendingTitle': ['Email verified. Awaiting approval', 'ইমেইল ভেরিফাইড। অনুমোদনের অপেক্ষায়'],
+  'seller.otp.pendingTitle': ['Phone verified. Awaiting approval', 'ফোন ভেরিফাইড। অনুমোদনের অপেক্ষায়'],
   'seller.otp.pendingBody': [
     'Thanks! Our team reviews every new shop before it goes live. We will email {email} as soon as it is approved, and you can sign in then.',
     'ধন্যবাদ! নতুন প্রতিটি দোকান চালু হওয়ার আগে আমাদের টিম যাচাই করে। অনুমোদন হলেই {email}-এ ইমেইল পাবেন, তখন সাইন ইন করতে পারবেন।',

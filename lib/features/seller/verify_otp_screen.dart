@@ -151,10 +151,8 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
 
     return AuthScaffold(
       title: context.tr('seller.otp.title'),
-      subtitle: context.tr('seller.otp.subtitle', {
-        'email': widget.email.isEmpty ? context.tr('seller.otp.yourEmail') : widget.email,
-      }),
-      headerIcon: PhosphorIconsDuotone.envelopeOpen,
+      subtitle: context.tr('seller.otp.subtitle'),
+      headerIcon: PhosphorIconsDuotone.deviceMobile,
       closeIcon: PhosphorIconsBold.arrowLeft,
       closeTooltip: context.tr('a11y.back'),
       onClose: () => context.popOrHome(),
