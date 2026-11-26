@@ -69,7 +69,7 @@ const Map<String, List<String>> kStringsGaps = {
   'g.field.address': ['Address', 'ঠিকানা'],
   'g.pay.visa': ['Visa, Mastercard', 'ভিসা, মাস্টারকার্ড'],
 
-  // ── password strength (sign up)
+  // ── password strength bar (the requirement rows are 'pw.req.*')
   'g.pw.too_short': ['Too short', 'খুব ছোট'],
   'g.pw.weak': ['Weak', 'দুর্বল'],
   'g.pw.okay': ['Okay', 'মোটামুটি'],

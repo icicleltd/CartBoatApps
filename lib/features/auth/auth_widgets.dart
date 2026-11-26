@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
@@ -8,6 +9,9 @@ import '../../core/theme/tokens.dart';
 import '../../shared/widgets/cartboat_logo.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/content_width.dart';
+import 'password_rules.dart';
+
+export 'password_rules.dart';
 
 /// Shared chrome for auth & seller flows: brand header, scrollable form.
 class AuthScaffold extends StatelessWidget {
@@ -39,6 +43,9 @@ class AuthScaffold extends StatelessWidget {
       body: SafeArea(
         child: ContentWidth(
           child: ListView(
+            // keep every form field mounted while scrolled: Form.validate() skips fields the lazy list
+            // has dropped, and the password checklist makes these forms long enough for that to happen
+            scrollCacheExtent: const ScrollCacheExtent.pixels(4000),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, 32),
             children: [
@@ -102,6 +109,7 @@ class AuthField extends StatefulWidget {
     this.onSubmitted,
     this.capitalization = TextCapitalization.none,
     this.onChanged,
+    this.autovalidateMode,
   });
 
   final TextEditingController controller;
@@ -115,6 +123,7 @@ class AuthField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final TextCapitalization capitalization;
   final ValueChanged<String>? onChanged;
+  final AutovalidateMode? autovalidateMode;
 
   @override
   State<AuthField> createState() => _AuthFieldState();
@@ -142,6 +151,7 @@ class _AuthFieldState extends State<AuthField> {
         textInputAction: widget.action,
         onFieldSubmitted: widget.onSubmitted,
         onChanged: widget.onChanged,
+        autovalidateMode: widget.autovalidateMode,
         textCapitalization: widget.capitalization,
         autocorrect: !widget.password,
         enableSuggestions: !widget.password,
@@ -185,23 +195,9 @@ String? identifierValidator(String? v) {
   return RegExp(r'^(?:\+?88)?01[3-9]\d{8}$').hasMatch(digits) ? null : 'Enter a valid phone number or email';
 }
 
-/// Matches the web store's rule: 8+ characters with a special character.
-String? strongPasswordValidator(String? v) {
-  if (v == null || v.isEmpty) return 'Password is required';
-  if (v.length < 8) return 'Use at least 8 characters';
-  if (!RegExp(r'[^A-Za-z0-9]').hasMatch(v)) return 'Add at least one special character';
-  return null;
-}
-
-int passwordScore(String v) {
-  var s = 0;
-  if (v.length >= 8) s++;
-  if (RegExp(r'[A-Z]').hasMatch(v) && RegExp(r'[a-z]').hasMatch(v)) s++;
-  if (RegExp(r'\d').hasMatch(v)) s++;
-  if (RegExp(r'[^A-Za-z0-9]').hasMatch(v)) s++;
-  return s;
-}
-
+/// Live checklist for a NEW password: one row per requirement (a green check once it is met,
+/// an empty circle until then) plus a strength bar. Rules live in `password_rules.dart`, shared
+/// with [strongPasswordValidator].
 class PasswordStrength extends StatelessWidget {
   const PasswordStrength({super.key, required this.password});
   final String password;
@@ -209,6 +205,7 @@ class PasswordStrength extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final checks = passwordChecks(password);
     final score = passwordScore(password);
     final colors = [p.danger, p.danger, p.warning, BrandColors.tide500, p.success];
     final labels = [
@@ -218,33 +215,107 @@ class PasswordStrength extends StatelessWidget {
       context.tr('g.pw.good'),
       context.tr('g.pw.strong'),
     ];
-    return AnimatedOpacity(
-      duration: Motion.medium,
-      opacity: password.isEmpty ? 0 : 1,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 16, left: 4, right: 4),
-        child: Row(
-          children: [
-            for (var i = 0; i < 4; i++)
-              Expanded(
-                child: AnimatedContainer(
-                  duration: Motion.medium,
-                  curve: Motion.emphasized,
-                  height: 5,
-                  margin: const EdgeInsets.only(right: 5),
-                  decoration: BoxDecoration(
-                    color: i < score ? colors[score] : p.line,
-                    borderRadius: BorderRadius.circular(3),
+    final requirements = [
+      context.tr('pw.req.length'),
+      context.tr('pw.req.lower'),
+      context.tr('pw.req.upper'),
+      context.tr('pw.req.digit'),
+      context.tr('pw.req.special'),
+    ];
+    final met = checks.all;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16, left: 4, right: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AnimatedOpacity(
+            duration: Motion.medium,
+            opacity: password.isEmpty ? 0 : 1,
+            child: ExcludeSemantics(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < 4; i++)
+                          Expanded(
+                            child: AnimatedContainer(
+                              duration: Motion.medium,
+                              curve: Motion.emphasized,
+                              height: 5,
+                              margin: const EdgeInsets.only(right: 5),
+                              decoration: BoxDecoration(
+                                color: i < score ? colors[score] : p.line,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      labels[score],
+                      textAlign: TextAlign.end,
+                      style: context.text.labelSmall?.copyWith(color: colors[score]),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (var i = 0; i < requirements.length; i++)
+            Semantics(
+              container: true,
+              excludeSemantics: true,
+              label: context.tr(met[i] ? 'pw.req.met' : 'pw.req.unmet', {'req': requirements[i]}),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: Center(
+                        child: AnimatedSwitcher(
+                          duration: Motion.fast,
+                          child: met[i]
+                              ? AppIcon(
+                                  PhosphorIconsFill.checkCircle,
+                                  key: const ValueKey('met'),
+                                  size: 18,
+                                  color: p.success,
+                                )
+                              : Container(
+                                  key: const ValueKey('unmet'),
+                                  width: 16,
+                                  height: 16,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: p.muted, width: 1.5),
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AnimatedDefaultTextStyle(
+                        duration: Motion.fast,
+                        style: (context.text.bodySmall ?? const TextStyle()).copyWith(
+                          color: met[i] ? p.success : p.muted,
+                        ),
+                        child: Text(requirements[i]),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 64,
-              child: Text(labels[score], style: context.text.labelSmall?.copyWith(color: colors[score])),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

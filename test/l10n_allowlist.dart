@@ -60,7 +60,6 @@ const Set<String> kProseAllowlist = {
   r'[error:$source] $message',
   'prefsProvider must be overridden at startup',
   // regexes and route patterns
-  '[^A-Za-z0-9]',
   r'^[A-Za-z0-9]{6,12}$',
   r'^https?://[^/]+/api/v1/payments/sslcommerz/result/(success|fail|cancel)(?:[/?#]|$)',
   r'${room.substring(0, i)}:join',

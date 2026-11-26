@@ -28,6 +28,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _name = TextEditingController();
   final _identifier = TextEditingController();
   final _password = TextEditingController();
+  final _confirm = TextEditingController();
   final _referral = TextEditingController();
   bool _agreed = false;
   bool _loading = false;
@@ -38,6 +39,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _name.dispose();
     _identifier.dispose();
     _password.dispose();
+    _confirm.dispose();
     _referral.dispose();
     super.dispose();
   }
@@ -106,11 +108,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   icon: PhosphorIconsRegular.lockSimple,
                   password: true,
                   autofill: const [AutofillHints.newPassword],
-                  action: TextInputAction.done,
                   onChanged: (_) => setState(() {}),
                   validator: strongPasswordValidator,
                 ),
                 PasswordStrength(password: _password.text),
+                AuthField(
+                  controller: _confirm,
+                  label: context.tr('f.confirm_password'),
+                  icon: PhosphorIconsRegular.lockSimple,
+                  password: true,
+                  autofill: const [AutofillHints.newPassword],
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  validator: confirmPasswordValidator(() => _password.text),
+                ),
                 if (ref.watch(programSettingsProvider).value?.referralEnabled ?? true) ...[
                   const SizedBox(height: 14),
                   AuthField(

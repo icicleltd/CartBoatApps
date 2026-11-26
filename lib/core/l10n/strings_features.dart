@@ -295,6 +295,7 @@ const Map<String, List<String>> kStringsFeatures = {
   ],
   'f.palette': ['Palette', 'রঙের প্যালেট'],
   'f.password': ['Password', 'পাসওয়ার্ড'],
+  'f.confirm_password': ['Confirm password', 'পাসওয়ার্ড আবার দিন'],
   'f.paste_the_link_to_your_like': [
     'Paste the link to your like, comment or share. One pending proof per type.',
     'আপনার লাইক, কমেন্ট বা শেয়ারের লিংক পেস্ট করুন। প্রতিটি ধরনের একটি করে প্রমাণ অপেক্ষমাণ থাকতে পারে।',

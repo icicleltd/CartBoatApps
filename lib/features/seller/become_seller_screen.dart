@@ -26,11 +26,12 @@ class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
   final _phone = TextEditingController();
   final _shop = TextEditingController();
   final _password = TextEditingController();
+  final _confirm = TextEditingController();
   bool _loading = false;
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _phone, _shop, _password]) {
+    for (final c in [_name, _email, _phone, _shop, _password, _confirm]) {
       c.dispose();
     }
     super.dispose();
@@ -169,11 +170,20 @@ class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
                   icon: PhosphorIconsRegular.lockSimple,
                   password: true,
                   autofill: const [AutofillHints.newPassword],
-                  action: TextInputAction.done,
                   onChanged: (_) => setState(() {}),
-                  validator: (v) => (v == null || v.length < 8) ? context.tr('val.pwLength') : null,
+                  validator: strongPasswordValidator,
                 ),
                 PasswordStrength(password: _password.text),
+                AuthField(
+                  controller: _confirm,
+                  label: context.tr('f.confirm_password'),
+                  icon: PhosphorIconsRegular.lockSimple,
+                  password: true,
+                  autofill: const [AutofillHints.newPassword],
+                  action: TextInputAction.done,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  validator: confirmPasswordValidator(() => _password.text),
+                ),
               ],
             ),
           ),

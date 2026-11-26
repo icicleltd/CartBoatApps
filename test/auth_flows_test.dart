@@ -149,7 +149,11 @@ void main() {
 
       expect(repo.calls, ['forgot:01712345678']);
       expect(find.text('Enter the code'), findsOneWidget, reason: 'second step');
+      await tester.drag(find.byType(ListView).first, const Offset(0, -600)); // the resend line is below the fold
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.textContaining('Resend code in'), findsOneWidget, reason: 'resend is on a cooldown');
+      await tester.drag(find.byType(ListView).first, const Offset(0, 600));
+      await tester.pump(const Duration(milliseconds: 400));
 
       await tester.enterText(otpField(), '123456');
       await tester.enterText(find.widgetWithText(TextFormField, 'New password'), 'Str0ng!pass');

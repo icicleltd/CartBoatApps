@@ -18,6 +18,7 @@ import 'package:cartboat/features/checkout/checkout_screen.dart';
 import 'package:cartboat/features/chat/messages_screen.dart';
 import 'package:cartboat/features/onboarding/onboarding_screen.dart';
 import 'package:cartboat/features/rewards/rewards_screen.dart';
+import 'package:cartboat/features/seller/become_seller_screen.dart';
 import 'package:cartboat/features/support/support_screens.dart';
 import 'package:cartboat/data/models/product.dart';
 import 'package:cartboat/features/wishlist/wishlist_screen.dart';
@@ -77,6 +78,7 @@ void main() {
     'onboarding': () => const OnboardingScreen(),
     'login': () => const LoginScreen(),
     'register': () => const RegisterScreen(),
+    'become seller': () => const BecomeSellerScreen(),
     'cart': () => const CartScreen(),
     'checkout': () => const CheckoutScreen(),
     'account': () => const AccountScreen(),

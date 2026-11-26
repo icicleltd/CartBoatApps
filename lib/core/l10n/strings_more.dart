@@ -41,7 +41,6 @@ const Map<String, List<String>> kStringsMore = {
   'forgot.codeNeeded': ['Enter the 6-digit code first.', 'আগে ৬ সংখ্যার কোডটি দিন।'],
   'forgot.newPassword': ['New password', 'নতুন পাসওয়ার্ড'],
   'forgot.confirm': ['Confirm new password', 'নতুন পাসওয়ার্ড আবার দিন'],
-  'forgot.mismatch': ['Passwords do not match', 'পাসওয়ার্ড দুটি মেলেনি'],
   'forgot.reset': ['Reset password', 'পাসওয়ার্ড রিসেট করুন'],
   'forgot.done': [
     'Password updated. Sign in with your new password.',
@@ -50,9 +49,21 @@ const Map<String, List<String>> kStringsMore = {
   'forgot.resendIn': ['Resend code in {time}', '{time} পরে কোড আবার পাঠান'],
   'forgot.backToSignIn': ['Back to sign in', 'সাইন ইনে ফিরে যান'],
 
+  // ── password requirements checklist (sign up, become a seller, reset password)
+  'pw.req.length': ['At least 8 characters', 'কমপক্ষে ৮টি অক্ষর'],
+  'pw.req.lower': ['A lowercase letter (a-z)', 'একটি ছোট হাতের অক্ষর (a-z)'],
+  'pw.req.upper': ['An uppercase letter (A-Z)', 'একটি বড় হাতের অক্ষর (A-Z)'],
+  'pw.req.digit': ['A number (0-9)', 'একটি সংখ্যা (0-9)'],
+  'pw.req.special': ['A special character, like ! @ # or a space', 'একটি বিশেষ চিহ্ন, যেমন ! @ # বা ফাঁকা স্থান'],
+  'pw.req.met': ['{req}, met', '{req}, পূরণ হয়েছে'],
+  'pw.req.unmet': ['{req}, not met', '{req}, পূরণ হয়নি'],
+
   // ── seller sign-up verification
   'seller.otp.title': ['Check your phone', 'আপনার ফোন দেখুন'],
-  'seller.otp.subtitle': ['Enter the 6-digit code we sent to your phone by SMS.', 'এসএমএসে আপনার ফোনে পাঠানো ৬ সংখ্যার কোডটি দিন।'],
+  'seller.otp.subtitle': [
+    'Enter the 6-digit code we sent to your phone by SMS.',
+    'এসএমএসে আপনার ফোনে পাঠানো ৬ সংখ্যার কোডটি দিন।',
+  ],
   'seller.otp.verify': ['Verify phone', 'ফোন ভেরিফাই করুন'],
   'seller.otp.readyTitle': ['Your shop is ready!', 'আপনার দোকান প্রস্তুত!'],
   'seller.otp.readyBody': [
@@ -175,7 +186,13 @@ const Map<String, List<String>> kStringsMore = {
   'val.idRequired': ['Phone number or email is required', 'ফোন নম্বর বা ইমেইল দিন'],
   'val.idInvalid': ['Enter a valid phone number or email', 'সঠিক ফোন নম্বর বা ইমেইল দিন'],
   'val.pwLength': ['Use at least 8 characters', 'কমপক্ষে ৮টি অক্ষর দিন'],
+  'val.pwMax': ['Use at most 72 characters', 'সর্বোচ্চ ৭২টি অক্ষর দিন'],
+  'val.pwLower': ['Add at least one lowercase letter', 'কমপক্ষে একটি ইংরেজি ছোট হাতের অক্ষর (a-z) যোগ করুন'],
+  'val.pwUpper': ['Add at least one uppercase letter', 'কমপক্ষে একটি ইংরেজি বড় হাতের অক্ষর (A-Z) যোগ করুন'],
+  'val.pwDigit': ['Add at least one number', 'কমপক্ষে একটি সংখ্যা (0-9) যোগ করুন'],
   'val.pwSpecial': ['Add at least one special character', 'কমপক্ষে একটি বিশেষ চিহ্ন যোগ করুন'],
+  'val.pwConfirm': ['Confirm your password', 'পাসওয়ার্ডটি আবার দিন'],
+  'val.pwMismatch': ['Passwords do not match', 'পাসওয়ার্ড দুটি মেলেনি'],
   'val.nameTell': ['Tell us your name', 'আপনার নাম বলুন'],
   'val.nameRequired': ['Name is required', 'নাম দিন'],
   'val.shopName': ['Give your shop a name', 'আপনার দোকানের একটি নাম দিন'],
