@@ -21,6 +21,13 @@ const Set<String> kSameInBangla = {'"{term}"', 'SKU  {sku}', 'https://facebook.c
 /// user-visible text: font family names, the brand, comparison constants against
 /// server wording, regular expressions, HTTP headers and colour/brand-sheet names.
 const Set<String> kProseAllowlist = {
+  // the server replaces a moderated chat message's text with this marker; the app compares
+  // against it and shows the translated 's.chat.removed' instead
+  '[message removed]',
+  // the typed confirmation word for account deletion (kept identical in both languages so it
+  // is easy to type) and the website's delete-account page that sits next to it
+  'DELETE',
+  r'${Env.webBaseUrl}/delete-account',
   // fonts
   'PlusJakartaSans',
   'PhosphorDuotone',

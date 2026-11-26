@@ -92,6 +92,7 @@ class ChatThreadController extends ChangeNotifier {
         subtitle: snap.subtitle,
         status: snap.status,
         image: snap.image ?? header?.image,
+        sellerId: snap.sellerId ?? header?.sellerId,
         messages: const [],
       );
       _merge(snap.messages);
@@ -148,7 +149,14 @@ class ChatThreadController extends ChangeNotifier {
   void _setStatus(String status) {
     final h = header;
     if (h == null) return;
-    header = ThreadSnapshot(title: h.title, subtitle: h.subtitle, status: status, image: h.image, messages: const []);
+    header = ThreadSnapshot(
+      title: h.title,
+      subtitle: h.subtitle,
+      status: status,
+      image: h.image,
+      sellerId: h.sellerId,
+      messages: const [],
+    );
     _notify();
   }
 

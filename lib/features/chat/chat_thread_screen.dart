@@ -11,7 +11,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/chat.dart';
+import '../../data/models/safety.dart';
 import '../../data/repositories/chat_repository.dart';
+import '../../data/repositories/safety_repository.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/content_width.dart';
 import '../../shared/widgets/net_image.dart';
@@ -20,6 +22,8 @@ import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/toast.dart';
 import '../../state/auth_controller.dart';
 import '../../state/engagement_providers.dart';
+import '../../state/safety_providers.dart';
+import '../safety/report_sheet.dart';
 import 'chat_thread_controller.dart';
 import '../../core/l10n/strings.dart';
 
@@ -104,14 +108,58 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     }
   }
 
+  /// Blocks (or unblocks) the shop on the other side of this chat.
+  Future<void> _toggleBlock({required String sellerId, required String shopName, required bool blocked}) async {
+    final repo = ref.read(safetyRepositoryProvider);
+    if (!blocked) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.tr('s.blk.confirm_title', {'shop': shopName})),
+          content: Text(context.tr('s.blk.confirm_body')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.tr('f.cancel'))),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: TextButton.styleFrom(foregroundColor: context.palette.danger),
+              child: Text(context.tr('s.blk.block')),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    try {
+      if (blocked) {
+        await repo.unblock(sellerId);
+      } else {
+        await repo.block(sellerId);
+      }
+      ref.invalidate(blockedShopsProvider);
+      if (mounted) AppToast.success(context, context.tr(blocked ? 's.blk.unblocked_toast' : 's.blk.blocked_toast'));
+    } catch (e) {
+      if (mounted) AppToast.error(context, e);
+    }
+  }
+
+  Future<void> _report(ChatMessage m) => showReportSheet(
+    context,
+    target: ReportTarget.inquiryMessage,
+    targetId: m.id,
+    inquiryId: widget.id,
+  );
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final blockedShops = ref.watch(blockedShopsProvider).value ?? const <BlockedShop>[];
     return ListenableBuilder(
       listenable: Listenable.merge([_controller, _controller.socket.connected]),
       builder: (context, _) {
         final c = _controller;
         final header = c.header;
+        final sellerId = widget.kind == ChatKind.inquiry ? header?.sellerId : null;
+        final isBlocked = sellerId != null && blockedShops.any((b) => b.sellerId == sellerId);
         return Scaffold(
           appBar: AppBar(
             leadingWidth: 64,
@@ -172,6 +220,18 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 PopupMenuButton<String>(
                   onSelected: (_) => _closeTicket(),
                   itemBuilder: (_) => [PopupMenuItem(value: 'close', child: Text(context.tr('f.close_request')))],
+                ),
+              if (widget.kind == ChatKind.inquiry && header != null && header.sellerId != null)
+                PopupMenuButton<String>(
+                  tooltip: context.tr('s.blk.menu'),
+                  onSelected: (_) =>
+                      _toggleBlock(sellerId: header.sellerId!, shopName: header.title, blocked: isBlocked),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'block',
+                      child: Text(context.tr(isBlocked ? 's.blk.unblock' : 's.blk.block')),
+                    ),
+                  ],
                 ),
             ],
           ),
@@ -236,7 +296,11 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         return Column(
           children: [
             if (newDay) _DayLabel(m.createdAt),
-            _Bubble(message: m),
+            _Bubble(
+              message: m,
+              // only the other party's visible messages can be reported, and only in shop chats
+              onReport: (widget.kind == ChatKind.inquiry && !m.mine && !m.removed) ? () => _report(m) : null,
+            ),
           ],
         );
       },
@@ -271,44 +335,57 @@ class _DayLabel extends StatelessWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message});
+  const _Bubble({required this.message, this.onReport});
   final ChatMessage message;
+
+  /// Opens the report sheet (long-press on the bubble or the flag button beside it).
+  final VoidCallback? onReport;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final mine = message.mine;
-    final fg = mine ? p.onPrimary : p.ink;
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
+    final removed = message.removed;
+    final fg = removed ? p.muted : (mine ? p.onPrimary : p.ink);
+    final content = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * (onReport == null ? 0.78 : 0.68)),
+      child: GestureDetector(
+        onLongPress: onReport,
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 3),
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
           decoration: BoxDecoration(
-            color: mine ? p.primary : p.surface,
+            color: removed ? p.surfaceAlt : (mine ? p.primary : p.surface),
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(18),
               topRight: const Radius.circular(18),
               bottomLeft: Radius.circular(mine ? 18 : 4),
               bottomRight: Radius.circular(mine ? 4 : 18),
             ),
-            border: mine ? null : Border.all(color: p.line),
+            border: (mine && !removed) ? null : Border.all(color: p.line),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final url in message.attachments)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: SizedBox(width: 200, height: 150, child: NetImage(url, decodeWidth: 400)),
+              if (!removed)
+                for (final url in message.attachments)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(width: 200, height: 150, child: NetImage(url, decodeWidth: 400)),
+                    ),
                   ),
-                ),
-              if (message.body.isNotEmpty)
+              if (removed)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    context.tr('s.chat.removed'),
+                    style: context.text.bodyMedium?.copyWith(color: fg, fontStyle: FontStyle.italic),
+                  ),
+                )
+              else if (message.body.isNotEmpty)
                 Align(
                   alignment: Alignment.centerLeft,
                   child: SelectableText(message.body, style: context.text.bodyMedium?.copyWith(color: fg)),
@@ -322,6 +399,27 @@ class _Bubble extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: onReport == null
+          ? content
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: content),
+                Pressable(
+                  onTap: onReport,
+                  semanticLabel: context.tr('s.rep.a11y_message'),
+                  minTapTarget: kMinTapTarget,
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(Icons.outlined_flag_rounded, size: 18, color: p.muted),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

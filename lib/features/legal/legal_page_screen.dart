@@ -8,7 +8,10 @@ import '../../core/l10n/strings.dart';
 /// The two policy pages every store listing and sign-up flow needs.
 enum LegalKind {
   terms('/terms', 'legal.terms'),
-  privacy('/privacy-policy', 'legal.privacy');
+  privacy('/privacy-policy', 'legal.privacy'),
+
+  /// Web fallback for deleting an account without the app (Play Store requirement).
+  deleteAccount('/delete-account', 's.del.web_title');
 
   const LegalKind(this.path, this.titleKey);
 

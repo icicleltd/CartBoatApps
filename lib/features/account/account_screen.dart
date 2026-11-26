@@ -214,6 +214,29 @@ class AccountScreen extends ConsumerWidget {
       if (user == null || !user.isSeller) const SizedBox(height: 16),
       _Group(title: context.tr('acct.preferences'), children: [const _AppearanceTile(), const _LanguageTile()]),
       const SizedBox(height: 16),
+      if (user != null) ...[
+        _Group(
+          title: context.tr('s.acct.privacy'),
+          children: [
+            _MenuTile(
+              icon: PhosphorIconsDuotone.storefront,
+              title: context.tr('s.acct.blocked'),
+              subtitle: context.tr('s.acct.blocked_sub'),
+              onTap: () => context.push(Paths.blockedShops),
+            ),
+            // shop and staff accounts are managed from the seller dashboard, not deleted here
+            if (!user.isSeller)
+              _MenuTile(
+                icon: Icons.delete_outline_rounded,
+                title: context.tr('s.del.title'),
+                subtitle: context.tr('s.acct.del_sub'),
+                danger: true,
+                onTap: () => context.push(Paths.deleteAccount),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+      ],
       _Group(
         title: context.tr('f.about'),
         children: [

@@ -28,6 +28,8 @@ abstract final class Paths {
   static const notifications = '/notifications';
   static const wishlist = '/wishlist';
   static const about = '/about';
+  static const deleteAccount = '/account/delete';
+  static const blockedShops = '/account/blocked';
   static const rewards = '/rewards';
   static const reviewPurchases = '/review-purchases';
   static const messages = '/messages';

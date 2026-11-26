@@ -125,6 +125,7 @@ class _InquiryBackend implements ChatBackend {
       subtitle: strOrNull(d['subject']),
       status: str(d['status'], 'open'),
       image: usableImageUrl(snap['image']),
+      sellerId: strOrNull(pick(shop, ['_id', 'id', 'sellerId'])) ?? strOrNull(d['sellerId']),
       messages: asJsonList(d['messages']).map((m) => ChatMessage.fromJson(m)).toList(),
     );
   }

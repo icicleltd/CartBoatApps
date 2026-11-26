@@ -8,6 +8,8 @@ import '../core/storage/prefs.dart';
 import '../core/storage/token_store.dart';
 import '../data/models/user.dart';
 import '../data/repositories/auth_repository.dart';
+import '../data/repositories/safety_repository.dart';
+import 'cart_controller.dart';
 import 'preferences.dart';
 
 /// Signed-in user, or `null` for guests.
@@ -102,6 +104,17 @@ class AuthController extends AsyncNotifier<AppUser?> {
     await ref.read(prefsProvider).remove(PrefKeys.lastCheckout);
     ref.invalidate(lastCheckoutProvider);
     state = const AsyncData(null);
+  }
+
+  /// Deletes the account on the server (password re-checked there), then wipes
+  /// everything this device kept for the person: tokens, cached user, checkout
+  /// details, cart and saved items. Throws the server's message on failure
+  /// (wrong password, shop / staff account) and leaves the session untouched.
+  Future<void> deleteAccount(String password) async {
+    await ref.read(safetyRepositoryProvider).deleteAccount(password);
+    ref.read(cartProvider.notifier).clear();
+    ref.read(wishlistProvider.notifier).clear();
+    await _clearLocal();
   }
 
   /// Called when the HTTP layer says the session expired.

@@ -1,5 +1,6 @@
 import '../../core/l10n/strings.dart';
 import '../../core/utils/json.dart';
+import 'safety.dart';
 
 /// One bubble in a merchant chat or a support ticket.
 class ChatMessage {
@@ -18,6 +19,9 @@ class ChatMessage {
   final DateTime createdAt;
   final List<String> attachments;
   final String senderRole;
+
+  /// Moderation hid this message: the server keeps the row but replaces the text.
+  bool get removed => body.trim() == kRemovedMessageBody;
 
   /// [myRole] is the role the app speaks as (always `customer`). Realtime
   /// payloads carry no `isMine`, so it is derived from the sender role.
@@ -118,13 +122,24 @@ class SupportTicket {
 
 /// What a thread screen needs to render its header + composer state.
 class ThreadSnapshot {
-  const ThreadSnapshot({required this.title, required this.status, required this.messages, this.subtitle, this.image});
+  const ThreadSnapshot({
+    required this.title,
+    required this.status,
+    required this.messages,
+    this.subtitle,
+    this.image,
+    this.sellerId,
+  });
 
   final String title;
   final String? subtitle;
   final String status;
   final String? image;
   final List<ChatMessage> messages;
+
+  /// The shop on the other side of a merchant chat (null for support tickets).
+  /// Needed to block the shop.
+  final String? sellerId;
 
   bool get closed => status == 'closed';
 }

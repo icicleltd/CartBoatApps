@@ -5,6 +5,8 @@ import 'package:cartboat/core/storage/prefs.dart';
 import 'package:cartboat/core/theme/app_theme.dart';
 import 'package:cartboat/data/models/category.dart';
 import 'package:cartboat/features/account/account_screen.dart';
+import 'package:cartboat/features/account/delete_account_screen.dart';
+import 'package:cartboat/features/safety/blocked_shops_screen.dart';
 import 'package:cartboat/features/categories/explore_screen.dart';
 import 'package:cartboat/features/home/home_screen.dart';
 import 'package:cartboat/state/catalog_providers.dart';
@@ -78,6 +80,8 @@ void main() {
     'cart': () => const CartScreen(),
     'checkout': () => const CheckoutScreen(),
     'account': () => const AccountScreen(),
+    'delete account': () => const DeleteAccountScreen(),
+    'blocked shops (guest empty state)': () => const BlockedShopsScreen(),
     'wishlist (empty state)': () => const WishlistScreen(),
     'rewards (guest empty state)': () => const RewardsScreen(),
     'messages (guest empty state)': () => const MessagesScreen(),

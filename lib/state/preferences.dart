@@ -45,6 +45,12 @@ class WishlistController extends Notifier<List<ProductSummary>> {
 
   bool contains(String productId) => state.any((p) => p.id == productId);
 
+  /// Removes every saved item (used when an account is deleted).
+  void clear() {
+    state = const [];
+    ref.read(prefsProvider).writeJsonList(PrefKeys.wishlist, const []);
+  }
+
   /// Returns true when the product is now saved.
   bool toggle(ProductSummary product) {
     final saved = contains(product.id);

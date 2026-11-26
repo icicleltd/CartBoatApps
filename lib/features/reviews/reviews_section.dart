@@ -1,3 +1,5 @@
+import '../safety/report_sheet.dart';
+import '../../data/models/safety.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -127,6 +129,14 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
     return me != null && r.reviewerName == maskReviewerName(me.name);
   }
 
+  Future<void> _report(Review r) async {
+    if (ref.read(currentUserProvider) == null) {
+      context.push(Paths.login);
+      return;
+    }
+    await showReportSheet(context, target: ReportTarget.review, targetId: r.id);
+  }
+
   void _write() {
     if (ref.read(currentUserProvider) == null) {
       context.push(Paths.login);
@@ -187,7 +197,14 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
             ),
           ),
           const SizedBox(height: 10),
-          for (final r in _reviews) _ReviewCard(review: r, canVote: !_isOwn(r), onHelpful: () => _toggleHelpful(r)),
+          for (final r in _reviews)
+            _ReviewCard(
+              review: r,
+              canVote: !_isOwn(r),
+              onHelpful: () => _toggleHelpful(r),
+              // your own review is not reported
+              onReport: _isOwn(r) ? null : () => _report(r),
+            ),
           if (_hasNext)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -270,9 +287,12 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.review, required this.onHelpful, this.canVote = true});
+  const _ReviewCard({required this.review, required this.onHelpful, this.onReport, this.canVote = true});
   final Review review;
   final VoidCallback onHelpful;
+
+  /// Opens the report sheet (null for the reader's own review).
+  final VoidCallback? onReport;
 
   /// False for the reader's own review (the server refuses self-votes).
   final bool canVote;
@@ -328,6 +348,17 @@ class _ReviewCard extends StatelessWidget {
                   style: context.text.bodySmall,
                 ),
               ),
+              if (onReport != null)
+                Pressable(
+                  onTap: onReport,
+                  semanticLabel: context.tr('s.rep.a11y_review'),
+                  minTapTarget: kMinTapTarget,
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(Icons.outlined_flag_rounded, size: 18, color: p.muted),
+                  ),
+                ),
               if (canVote)
                 Pressable(
                   onTap: onHelpful,

@@ -1,6 +1,8 @@
 import 'package:cartboat/core/storage/prefs.dart';
 import 'package:cartboat/core/theme/app_theme.dart';
 import 'package:cartboat/features/account/about_screen.dart';
+import 'package:cartboat/features/account/delete_account_screen.dart';
+import 'package:cartboat/features/safety/blocked_shops_screen.dart';
 import 'package:cartboat/features/account/account_screen.dart';
 import 'package:cartboat/features/auth/login_screen.dart';
 import 'package:cartboat/features/auth/register_screen.dart';
@@ -23,6 +25,8 @@ void main() {
   final screens = <String, Widget Function()>{
     'account': () => const AccountScreen(),
     'about': () => const AboutScreen(),
+    'delete account': () => const DeleteAccountScreen(),
+    'blocked shops (guest)': () => const BlockedShopsScreen(),
     'cart': () => const CartScreen(),
     'wishlist': () => const WishlistScreen(),
     'login': () => const LoginScreen(),
