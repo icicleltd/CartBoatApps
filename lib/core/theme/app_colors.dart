@@ -7,14 +7,14 @@ import 'package:flutter/material.dart';
 /// Sand neutrals keep the UI calm so product photos stay the hero.
 abstract final class BrandColors {
   // Tide — primary
-  static const tide900 = Color(0xFF08353C);
-  static const tide800 = Color(0xFF0A4550);
-  static const tide700 = Color(0xFF0E5F68);
-  static const tide600 = Color(0xFF127A80);
-  static const tide500 = Color(0xFF1A9399);
-  static const tide300 = Color(0xFF4CC3BA);
-  static const tide100 = Color(0xFFD5EEEC);
-  static const tide50 = Color(0xFFECF7F6);
+  static const tide900 = Color(0xFF012A7A);
+  static const tide800 = Color(0xFF013AA3);
+  static const tide700 = Color(0xFF014FD3);
+  static const tide600 = Color(0xFF1560E8);
+  static const tide500 = Color(0xFF3B82F6);
+  static const tide300 = Color(0xFF8DB8FF);
+  static const tide100 = Color(0xFFD6E5FF);
+  static const tide50 = Color(0xFFEEF4FF);
 
   // Sail — accent
   static const sail600 = Color(0xFFF0532A);
@@ -25,8 +25,8 @@ abstract final class BrandColors {
   static const sail50 = Color(0xFFFFF2EC);
 
   // Seafoam — highlight
-  static const seafoam = Color(0xFF6FE0D2);
-  static const seafoamSoft = Color(0xFFDDF7F3);
+  static const seafoam = Color(0xFFBBD6FF);
+  static const seafoamSoft = Color(0xFFE3EEFF);
 
   // Ink & Sand — neutrals
   static const ink900 = Color(0xFF0F1B24);
@@ -50,8 +50,8 @@ abstract final class BrandColors {
 /// white, in light and dark mode (checked in `test/contrast_test.dart`).
 const List<Color> kCoralBannerColors = [Color(0xFFCC3B14), Color(0xFFA82E0C)];
 
-/// Same idea for the teal rewards card.
-const List<Color> kTealBannerColors = [BrandColors.tide700, BrandColors.tide900];
+/// Same idea for the brand-blue cards (account hero, rewards).
+const List<Color> kTealBannerColors = [Color(0xFF1560E8), Color(0xFF013AA3)];
 
 /// Opacity used for secondary white text on those banners (>= 4.5:1 on every stop).
 const double kBannerSecondaryAlpha = 0.97;
@@ -146,21 +146,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
   );
 
   static const dark = AppPalette(
-    background: Color(0xFF0B1418),
-    surface: Color(0xFF121E23),
-    surfaceAlt: Color(0xFF1A282E),
-    line: Color(0xFF24353C),
-    ink: Color(0xFFEEF3F2),
-    inkSoft: Color(0xFFC3CFD0),
-    muted: Color(0xFF8D9DA2),
+    background: Color(0xFF0A1226),
+    surface: Color(0xFF111B33),
+    surfaceAlt: Color(0xFF182544),
+    line: Color(0xFF243357),
+    ink: Color(0xFFEEF2FA),
+    inkSoft: Color(0xFFC3CCDE),
+    muted: Color(0xFF8D98B0),
     primary: BrandColors.tide300,
-    onPrimary: Color(0xFF032A2E),
-    primarySoft: Color(0xFF13302F),
+    onPrimary: Color(0xFF011A4D),
+    primarySoft: Color(0xFF132A5A),
     accent: Color(0xFFFF7A50),
     accentInk: Color(0xFFFF9B78),
     accentSoft: Color(0xFF3A2019),
     onAccent: Color(0xFF1A0A04), // dark text on coral: 7.5:1 (white was 2.58:1)
-    fieldLine: Color(0xFF627479),
+    fieldLine: Color(0xFF5F6F91),
     seafoam: BrandColors.seafoam,
     success: Color(0xFF3CC48D),
     successSoft: Color(0xFF13302A),
@@ -168,8 +168,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     warningSoft: Color(0xFF3A2D16),
     danger: Color(0xFFFF6B6F),
     dangerSoft: Color(0xFF3A1A1C),
-    skeleton: Color(0xFF1A282E),
-    skeletonHighlight: Color(0xFF233439),
+    skeleton: Color(0xFF182544),
+    skeletonHighlight: Color(0xFF223259),
     shadow: Color(0x66000000),
   );
 

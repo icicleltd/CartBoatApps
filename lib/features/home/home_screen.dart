@@ -86,8 +86,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     padding: const EdgeInsets.fromLTRB(Gap.page, 10, Gap.page, 0),
                     child: Row(
                       children: [
-                        const CartBoatMark(size: 40),
-                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,7 +97,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 style: context.text.bodySmall,
                               ),
                               const SizedBox(height: 2),
-                              const CartBoatWordmark(fontSize: 20),
+                              const CartBoatWordmark(fontSize: 17),
                             ],
                           ),
                         ),

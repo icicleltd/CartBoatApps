@@ -67,7 +67,7 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
   image_path: "assets/brand/cartboat_icon.png"
-  adaptive_icon_background: "#0E5F68"
+  adaptive_icon_background: "#014FD3"
   adaptive_icon_foreground: "assets/brand/cartboat_foreground.png"
   # The foreground PNG already sits inside the 66% safe zone.
   adaptive_icon_foreground_inset: 0
@@ -75,14 +75,14 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "assets/brand/cartboat_icon.png"
-    background_color: "#0E5F68"
-    theme_color: "#0E5F68"
+    background_color: "#014FD3"
+    theme_color: "#014FD3"
 
 flutter_native_splash:
-  color: "#0E5F68"
+  color: "#014FD3"
   image: "assets/brand/cartboat_foreground.png"
   android_12:
-    color: "#0E5F68"
+    color: "#014FD3"
     image: "assets/brand/cartboat_foreground.png"
-    icon_background_color: "#0E5F68"
+    icon_background_color: "#014FD3"
   web: false

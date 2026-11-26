@@ -2,9 +2,6 @@
 /// and other strings that read the same in every language. The lint in
 /// `l10n_lint_test.dart` fails on any other literal `Text('...')` in lib/features.
 const Set<String> kUntranslatedAllowlist = {
-  // brand sheet (About screen): the typeface name and its specimen line
-  'Plus Jakarta Sans',
-  'Aa Bb Cc 0123456789',
   // phone-number format example (checkout)
   '+8801XXXXXXXXX',
 };
@@ -71,12 +68,8 @@ const Set<String> kProseAllowlist = {
   r'${Paths.legal}/:kind',
   // brand sheet (About): colour names and hex values are proper names
   'Tide',
-  'Deep Tide',
   'Sail',
-  '#FF6A3D',
   'Seafoam',
-  '#6FE0D2',
   'Ink',
   'Sand',
-  '#FAF8F4',
 };

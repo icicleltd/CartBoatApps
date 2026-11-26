@@ -1,31 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="82 116 860 860" width="860" height="860">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 465 322" width="465" height="322">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#13808A"/>
-      <stop offset="1" stop-color="#0A4550"/>
-    </linearGradient>
-    <linearGradient id="sail" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FF8A5C"/>
-      <stop offset="1" stop-color="#FF5A2E"/>
-    </linearGradient>
+    <linearGradient id="y" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE21A"/><stop offset="1" stop-color="#FFC107"/></linearGradient>
+    <linearGradient id="basket" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#FFE81C"/><stop offset="0.55" stop-color="#FFD60A"/><stop offset="1" stop-color="#FFB300"/></linearGradient>
+    <linearGradient id="fold" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FFAA00"/><stop offset="1" stop-color="#FF9A00"/></linearGradient>
+    <linearGradient id="wheel" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#A9CBFF"/><stop offset="0.35" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+    <radialGradient id="hub" cx="0.5" cy="0.35" r="0.7"><stop offset="0" stop-color="#FFE21A"/><stop offset="1" stop-color="#FFAF00"/></radialGradient>
   </defs>
-  <rect x="82" y="116" width="860" height="860" rx="196" fill="url(#bg)"/>
-  <g id="mark" transform="translate(24 -6)">
-    <!-- jib sail -->
-    <path d="M470 318 L470 562 Q470 578 454 578 L326 578 Q306 578 318 562 Z" fill="#E6F6F3" stroke="#E6F6F3" stroke-width="10" stroke-linejoin="round"/>
-    <!-- main sail shaped as a price tag -->
-    <path d="M532 236 L532 562 Q532 578 548 578 L768 578 Q792 578 776 558 Z" fill="url(#sail)" stroke="url(#sail)" stroke-width="12" stroke-linejoin="round"/>
-    <circle cx="586" cy="452" r="24" fill="#0E5F68"/>
-    <!-- mast -->
-    <line x1="501" y1="214" x2="501" y2="606" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round"/>
-    <!-- cart handle at the stern -->
-    <path d="M276 634 L218 548 L160 548" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
-    <!-- hull / basket -->
-    <path d="M262 618 L800 618 Q822 618 815 640 L752 778 Q744 796 724 796 L350 796 Q330 796 322 778 L246 640 Q238 618 262 618 Z" fill="#FFFFFF"/>
-    <line x1="420" y1="666" x2="430" y2="748" stroke="#0E5F68" stroke-width="18" stroke-linecap="round"/>
-    <line x1="534" y1="666" x2="534" y2="748" stroke="#0E5F68" stroke-width="18" stroke-linecap="round"/>
-    <line x1="648" y1="666" x2="638" y2="748" stroke="#0E5F68" stroke-width="18" stroke-linecap="round"/>
-    <!-- wave -->
-    <path d="M206 870 q 51 -40 102 0 t 102 0 t 102 0 t 102 0 t 102 0 t 102 0" fill="none" stroke="#6FE0D2" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
+  <!-- speed lines -->
+  <rect x="2" y="63" width="70" height="14" rx="7" fill="url(#y)"/>
+  <rect x="82" y="63" width="50" height="14" rx="7" fill="#fff"/>
+  <rect x="42" y="94" width="101" height="14" rx="7" fill="#fff"/>
+  <!-- frame -->
+  <path d="M146 22 L206 186 Q213 215 243 215 L388 215" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- top pill -->
+  <rect x="55" y="2" width="87" height="36" rx="18" fill="url(#y)"/>
+  <!-- basket -->
+  <path d="M212 56 Q205 55 207 63 L248 172 Q252 186 268 187 L402 190 Q416 190 420 177 L463 76 Q468 57 450 57 Z" fill="url(#basket)"/>
+  <path d="M262 186 L452 82 Q462 78 458 92 L420 178 Q416 190 402 190 L270 188 Z" fill="url(#fold)"/>
+  <path d="M428 66 Q452 66 448 84" fill="none" stroke="#FFC400" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+  <!-- wheels -->
+  <circle cx="237" cy="284" r="35" fill="url(#wheel)"/>
+  <circle cx="237" cy="286" r="18" fill="url(#hub)"/>
+  <circle cx="358" cy="284" r="35" fill="url(#wheel)"/>
+  <circle cx="358" cy="286" r="18" fill="url(#hub)"/>
 </svg>

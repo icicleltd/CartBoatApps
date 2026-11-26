@@ -533,7 +533,7 @@ const Map<String, List<String>> kStringsFeatures = {
   ],
   'f.using': ['Using {points} · −{pointValueBdt}', '{points} ব্যবহার করছেন · −{pointValueBdt}'],
   'f.verified_purchase': ['{reviewerName} · Verified purchase', '{reviewerName} · যাচাইকৃত ক্রেতা'],
-  'f.version_1_0_0': ['Version 1.0.0', 'ভার্সন 1.0.0'],
+  'f.version_1_0_0': ['Version 1.0.1', 'ভার্সন 1.0.1'],
   'f.view_cart': ['View cart', 'কার্ট দেখুন'],
   'f.waiting_for_1st_order': ['Waiting for 1st order', 'প্রথম অর্ডারের অপেক্ষায়'],
   'f.we_couldn_t_find_products_here': ['We couldn\'t find products here yet.', 'এখানে এখনো কোনো পণ্য পাওয়া যায়নি।'],

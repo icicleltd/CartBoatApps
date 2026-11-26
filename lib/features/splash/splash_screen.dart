@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
 import '../../core/storage/prefs.dart';
-import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/cartboat_logo.dart';
 import '../../state/auth_controller.dart';
 import '../../state/catalog_providers.dart';
@@ -27,14 +26,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
   late final AnimationController _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))
     ..repeat();
 
-  late final _hull = CurvedAnimation(
-    parent: _intro,
-    curve: const Interval(0.0, 0.4, curve: Curves.easeOutCubic),
-  );
-  late final _hoist = CurvedAnimation(
-    parent: _intro,
-    curve: const Interval(0.25, 0.7, curve: Curves.easeOutBack),
-  );
   late final _word = CurvedAnimation(
     parent: _intro,
     curve: const Interval(0.5, 0.85, curve: Curves.easeOutCubic),
@@ -76,7 +67,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [BrandColors.tide600, BrandColors.tide700, BrandColors.tide900],
+            colors: [Color(0xFF2E7CFF), Color(0xFF014FD3), Color(0xFF013AA3)],
           ),
         ),
         child: Stack(
@@ -85,12 +76,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
             Positioned(
               top: -120,
               right: -80,
-              child: _Bloom(size: 320, color: BrandColors.seafoam.withValues(alpha: 0.16)),
+              child: _Bloom(size: 320, color: Colors.white.withValues(alpha: 0.14)),
             ),
             Positioned(
               bottom: -140,
               left: -100,
-              child: _Bloom(size: 360, color: BrandColors.sail500.withValues(alpha: 0.12)),
+              child: _Bloom(size: 360, color: const Color(0xFFFFD60A).withValues(alpha: 0.12)),
             ),
             Center(
               child: AnimatedBuilder(
@@ -100,20 +91,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CartBoatMark(
-                        size: 196,
-                        colors: MarkColors.onTide,
-                        hullReveal: _hull.value,
-                        hoist: _hoist.value,
-                        bob: math.sin(phase) * 0.6,
-                        wavePhase: -phase,
-                      ),
-                      const SizedBox(height: 18),
                       Opacity(
                         opacity: _word.value,
                         child: Transform.translate(
-                          offset: Offset(0, 16 * (1 - _word.value)),
-                          child: const CartBoatWordmark(fontSize: 38, onDark: true),
+                          offset: Offset(0, 16 * (1 - _word.value) + math.sin(phase) * 3),
+                          child: Transform.scale(
+                            scale: 0.9 + 0.1 * _word.value,
+                            child: const CartBoatWordmark(fontSize: 38, onDark: true),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 10),

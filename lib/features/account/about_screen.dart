@@ -11,21 +11,13 @@ import '../../shared/widgets/cartboat_logo.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/pressable.dart';
 
-/// Brand sheet: logo, palette and type — handy for the team and reviewers.
+/// About screen: logo, tagline, legal links and version.
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    const swatches = [
-      ('Tide', '#0E5F68', BrandColors.tide700),
-      ('Deep Tide', '#0A4550', BrandColors.tide800),
-      ('Sail', '#FF6A3D', BrandColors.sail500),
-      ('Seafoam', '#6FE0D2', BrandColors.seafoam),
-      ('Ink', '#0F1B24', BrandColors.ink900),
-      ('Sand', '#FAF8F4', BrandColors.sand50),
-    ];
     return Scaffold(
       appBar: AppBar(
         leadingWidth: 64,
@@ -56,8 +48,6 @@ class AboutScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const CartBoatMark(size: 92, colors: MarkColors.onTide),
-                const SizedBox(height: 14),
                 const CartBoatWordmark(fontSize: 30, onDark: true),
                 const SizedBox(height: 6),
                 Text(
@@ -72,77 +62,8 @@ class AboutScreen extends StatelessWidget {
           const SizedBox(height: 22),
           Text(context.tr('f.cartboat_brings_independent_shops_together_i'), style: context.text.bodyLarge),
           const SizedBox(height: 26),
-          Text(context.tr('f.the_mark'), style: context.text.titleMedium),
-          const SizedBox(height: 8),
-          Text(context.tr('f.a_boat_whose_hull_is_a'), style: context.text.bodyMedium),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              const CartBoatMark(size: 64),
-              const SizedBox(width: 14),
-              CartBoatMark(size: 64, colors: MarkColors.onSurface(p)),
-              const SizedBox(width: 14),
-              CartBoatMark(size: 64, colors: MarkColors.muted(p)),
-            ],
-          ),
-          const SizedBox(height: 26),
-          Text(context.tr('f.palette'), style: context.text.titleMedium),
-          const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.95,
-            children: [
-              for (final s in swatches)
-                Container(
-                  decoration: BoxDecoration(
-                    color: p.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: p.line),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: Container(color: s.$3)),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(s.$1, style: context.text.labelMedium?.copyWith(fontWeight: FontWeight.w800)),
-                            Text(s.$2, style: context.text.bodySmall?.copyWith(fontSize: 10.5)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 26),
-          Text(context.tr('f.typography'), style: context.text.titleMedium),
-          const SizedBox(height: 10),
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Plus Jakarta Sans', style: context.text.headlineMedium),
-                const SizedBox(height: 4),
-                Text(context.tr('f.geometric_warm_and_highly_legible_at'), style: context.text.bodyMedium),
-                const SizedBox(height: 12),
-                Text('Aa Bb Cc 0123456789', style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w400)),
-                Text('Aa Bb Cc 0123456789', style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-                Text('Aa Bb Cc 0123456789', style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 26),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
             children: [
               Pressable(
                 minTapTarget: kMinTapTarget,
