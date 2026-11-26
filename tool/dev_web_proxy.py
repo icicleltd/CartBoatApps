@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 
 PORT = int(os.environ.get('PORT', '3100'))
-BACKEND = os.environ.get('BACKEND', 'https://multivendorbackend.vercel.app')
+BACKEND = os.environ.get('BACKEND', 'https://api.cartboat.com')
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'build', 'web')
 # x-client: the backend only returns a refresh token to `X-Client: mobile`;
 # x-cleanup-token: lets the session-limit flow remove an old session.

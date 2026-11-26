@@ -5,14 +5,14 @@
 abstract final class Env {
   static const apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://multivendorbackend.vercel.app/api/v1',
+    defaultValue: 'https://api.cartboat.com/api/v1',
   );
 
   /// The CartBoat website: policy pages (terms, privacy) open from here.
   /// `flutter run --dart-define=WEB_BASE_URL=https://your-site`
   static const webBaseUrl = String.fromEnvironment(
     'WEB_BASE_URL',
-    defaultValue: 'https://multivendorforntend.vercel.app',
+    defaultValue: 'https://cartboat.com',
   );
 
   /// Flat delivery charge applied per seller shipment (matches the web store).

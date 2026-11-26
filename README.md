@@ -13,8 +13,8 @@ Build-time settings (all optional, via `--dart-define`):
 
 | Define | Default | Purpose |
 | --- | --- | --- |
-| `API_BASE_URL` | `https://multivendorbackend.vercel.app/api/v1` | Backend REST API. The realtime socket uses the same host (without `/api/v1`). |
-| `WEB_BASE_URL` | `https://multivendorforntend.vercel.app` | CartBoat website. Terms and Privacy Policy open from here, inside the app. |
+| `API_BASE_URL` | `https://api.cartboat.com/api/v1` | Backend REST API. The realtime socket uses the same host (without `/api/v1`). |
+| `WEB_BASE_URL` | `https://cartboat.com` | CartBoat website. Terms and Privacy Policy open from here, inside the app. |
 
 ```bash
 flutter run --dart-define=API_BASE_URL=https://staging.example.com/api/v1
