@@ -22,7 +22,8 @@ class MarkColors {
   static const _light = MarkColors._('assets/brand/logo_mark_light.png', _markAspect);
   static const _muted = MarkColors._('assets/brand/logo_mark_muted.png', _markAspect);
 
-  static MarkColors onSurface(AppPalette p) => _light;
+  /// Ink version on light surfaces, the original white-and-yellow one on dark surfaces.
+  static MarkColors onSurface(AppPalette p) => p.background.computeLuminance() < 0.5 ? onTide : _light;
 
   static MarkColors muted(AppPalette p) => _muted;
 }
@@ -52,25 +53,28 @@ class CartBoatMark extends StatelessWidget {
 
 /// The full CartBoat logo (wordmark + cart). [onDark] picks the original
 /// white-and-yellow artwork, otherwise the ink version for light surfaces.
+/// Left null it follows the current theme, so the dark "CART" letters never end up
+/// on a dark background.
 ///
 /// [fontSize] is kept as the sizing knob of the old text wordmark: the logo is
 /// `fontSize * 1.7` tall.
 class CartBoatWordmark extends StatelessWidget {
-  const CartBoatWordmark({super.key, this.fontSize = 22, this.onDark = false});
+  const CartBoatWordmark({super.key, this.fontSize = 22, this.onDark});
 
   static const aspect = 1447 / 322;
 
   final double fontSize;
-  final bool onDark;
+  final bool? onDark;
 
   @override
   Widget build(BuildContext context) {
     final height = fontSize * 1.7;
+    final dark = onDark ?? context.isDark;
     return Semantics(
       label: 'CartBoat',
       image: true,
       child: Image.asset(
-        onDark ? 'assets/brand/logo_full.png' : 'assets/brand/logo_full_light.png',
+        dark ? 'assets/brand/logo_full.png' : 'assets/brand/logo_full_light.png',
         height: height,
         width: height * aspect,
         fit: BoxFit.contain,
@@ -83,11 +87,11 @@ class CartBoatWordmark extends StatelessWidget {
 
 /// Horizontal lockup. It is now just the full logo, [markSize] tall.
 class CartBoatLockup extends StatelessWidget {
-  const CartBoatLockup({super.key, this.markSize = 34, this.fontSize = 21, this.onDark = false});
+  const CartBoatLockup({super.key, this.markSize = 34, this.fontSize = 21, this.onDark});
 
   final double markSize;
   final double fontSize;
-  final bool onDark;
+  final bool? onDark;
 
   @override
   Widget build(BuildContext context) {
