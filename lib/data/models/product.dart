@@ -3,6 +3,7 @@ import '../../core/utils/json.dart';
 /// `/public/products` returns `sellerId` as `{_id, name}`; other routes as a bare id.
 String _refId(Object? v) => v is Map ? str(v['_id'] ?? v['id']) : str(v);
 String? _refName(Object? v) => v is Map ? strOrNull(v['name']) : null;
+String? _refSlug(Object? v) => v is Map ? strOrNull(v['slug']) : null;
 
 enum ProductCondition {
   brandNew('NEW', 'New'),
@@ -92,6 +93,7 @@ class ProductSummary {
     required this.tags,
     required this.sellerId,
     this.sellerName,
+    this.sellerSlug,
     this.category,
     this.description,
   });
@@ -112,6 +114,9 @@ class ProductSummary {
 
   /// The SHOP's name (from `sellerId.name` when the API populates it).
   final String? sellerName;
+
+  /// The shop's URL slug, used to open its page (null on routes that do not return it).
+  final String? sellerSlug;
   final CategoryRef? category;
   final String? description;
 
@@ -141,6 +146,7 @@ class ProductSummary {
       tags: strList(j['tags']),
       sellerId: _refId(j['sellerId']),
       sellerName: _refName(j['sellerId']) ?? strOrNull(j['sellerName']),
+      sellerSlug: _refSlug(j['sellerId']) ?? strOrNull(j['sellerSlug']),
       category: cat is Map ? CategoryRef.fromJson(asJson(cat)) : null,
       description: strOrNull(j['description']),
     );
@@ -161,6 +167,7 @@ class ProductSummary {
     'tags': tags,
     'sellerId': sellerId,
     if (sellerName != null) 'sellerName': sellerName,
+    if (sellerSlug != null) 'sellerSlug': sellerSlug,
     if (category != null) 'categoryId': category!.toJson(),
   };
 }

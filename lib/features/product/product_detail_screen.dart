@@ -249,7 +249,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                 ),
                         ),
                         const SizedBox(height: 24),
-                        _Assurances(sellerName: detail?.sellerName),
+                        _Assurances(sellerName: detail?.sellerName, sellerSlug: detail?.summary.sellerSlug),
                         if ((summary.description ?? '').isNotEmpty) ...[
                           const SizedBox(height: 28),
                           Text(context.tr('f.about_this_item'), style: context.text.titleLarge),
@@ -641,35 +641,41 @@ class _StockLine extends StatelessWidget {
 }
 
 class _Assurances extends StatelessWidget {
-  const _Assurances({this.sellerName});
+  const _Assurances({this.sellerName, this.sellerSlug});
   final String? sellerName;
+  final String? sellerSlug;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    Widget row(IconData icon, String title, String body) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(12)),
-            child: AppIcon(icon, color: p.primary, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: context.text.titleSmall),
-                Text(body, style: context.text.bodySmall),
-              ],
+    Widget row(IconData icon, String title, String body, {VoidCallback? onTap}) {
+      final content = Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(12)),
+              child: AppIcon(icon, color: p.primary, size: 20),
             ),
-          ),
-        ],
-      ),
-    );
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: context.text.titleSmall),
+                  Text(body, style: context.text.bodySmall),
+                ],
+              ),
+            ),
+            if (onTap != null) AppIcon(PhosphorIconsBold.caretRight, size: 14, color: p.muted),
+          ],
+        ),
+      );
+      return onTap == null ? content : Pressable(onTap: onTap, semanticLabel: title, child: content);
+    }
+
     return SurfaceCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       child: Column(
@@ -677,7 +683,8 @@ class _Assurances extends StatelessWidget {
           row(
             PhosphorIconsDuotone.storefront,
             sellerName == null ? context.tr('pdp.soldByGeneric') : context.tr('pdp.soldBy', {'name': sellerName}),
-            context.tr('pdp.shipsDirect'),
+            sellerSlug == null ? context.tr('pdp.shipsDirect') : context.tr('shop.visit'),
+            onTap: sellerSlug == null ? null : () => context.push(Paths.shop(sellerSlug!)),
           ),
           Divider(color: p.line, height: 1),
           row(

@@ -9,6 +9,8 @@ import '../../features/account/about_screen.dart';
 import '../../features/account/account_screen.dart';
 import '../../features/account/delete_account_screen.dart';
 import '../../features/safety/blocked_shops_screen.dart';
+import '../../features/shops/shop_screen.dart';
+import '../../features/shops/shops_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
@@ -178,6 +180,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Paths.about, builder: (context, state) => const AboutScreen()),
       GoRoute(path: Paths.deleteAccount, builder: (context, state) => const DeleteAccountScreen()),
       GoRoute(path: Paths.blockedShops, builder: (context, state) => const BlockedShopsScreen()),
+      GoRoute(path: Paths.shops, builder: (context, state) => const ShopsScreen()),
+      GoRoute(path: '/shop/:slug', builder: (context, state) => ShopScreen(slug: state.pathParameters['slug']!)),
       GoRoute(
         path: '${Paths.legal}/:kind',
         builder: (context, state) =>

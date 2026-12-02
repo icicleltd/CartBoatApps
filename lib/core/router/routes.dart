@@ -33,9 +33,11 @@ abstract final class Paths {
   static const rewards = '/rewards';
   static const reviewPurchases = '/review-purchases';
   static const messages = '/messages';
+  static const shops = '/shops';
   static const support = '/support';
   static const supportNew = '/support/new';
 
+  static String shop(String slug) => '/shop/${Uri.encodeComponent(slug)}';
   static String product(String slug) => '/product/${Uri.encodeComponent(slug)}';
   static String order(String id) => '/orders/$id';
   static String legalPage(String kind) => '/legal/$kind';

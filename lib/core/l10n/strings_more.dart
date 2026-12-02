@@ -241,4 +241,28 @@ const Map<String, List<String>> kStringsMore = {
   'rewards.bonus': ['Bonus', 'বোনাস'],
   'rewards.reversed': ['Points returned', 'পয়েন্ট ফেরত'],
   'rewards.adjustment': ['Adjustment', 'সমন্বয়'],
+
+  // ── shops (home rail, shop page, all-shops list)
+  'shop.railTitle': ['Shops on CartBoat', 'CartBoat-এর দোকান'],
+  'shop.railSubtitle': ['Browse sellers and everything they sell', 'বিক্রেতাদের দোকান ঘুরে দেখুন'],
+  'shop.listTitle': ['All shops', 'সব দোকান'],
+  'shop.searchHint': ['Search shops', 'দোকান খুঁজুন'],
+  'shop.new': ['New shop', 'নতুন দোকান'],
+  'shop.since': ['Since {date}', '{date} থেকে'],
+  'shop.more': ['Show more', 'আরও দেখুন'],
+  'shop.less': ['Show less', 'কম দেখুন'],
+  'shop.all': ['All', 'সব'],
+  'shop.visit': ['Visit the shop to see everything it sells', 'দোকানের সব পণ্য দেখতে ঘুরে আসুন'],
+  'shop.emptyTitle': ['No products here yet', 'এখানে এখনো কোনো পণ্য নেই'],
+  'shop.emptyBody': [
+    'This shop has nothing listed in this section right now.',
+    'এই দোকানে এই বিভাগে এখন কোনো পণ্য নেই।',
+  ],
+  'shop.noShopsTitle': ['No shops yet', 'এখনো কোনো দোকান নেই'],
+  'shop.noShopsBody': [
+    'Shops will show up here as sellers join CartBoat.',
+    'বিক্রেতারা যোগ দিলে দোকানগুলো এখানে দেখা যাবে।',
+  ],
+  'shop.noMatchTitle': ['No shop found', 'কোনো দোকান পাওয়া যায়নি'],
+  'shop.noMatchBody': ['Try a different name.', 'অন্য নামে খুঁজে দেখুন।'],
 };

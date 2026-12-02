@@ -15,6 +15,7 @@ import '../../shared/widgets/product_grid.dart';
 import '../../state/auth_controller.dart';
 import '../../state/catalog_providers.dart';
 import '../../state/order_providers.dart';
+import '../../state/shop_providers.dart';
 import 'widgets/home_sections.dart';
 import 'widgets/promo_carousel.dart';
 
@@ -35,6 +36,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _refresh() async {
     ref.invalidate(categoryMenuProvider);
+    ref.invalidate(shopsRailProvider);
     for (final q in [_flash, _deals, _newArrivals, _preOwned, _trending]) {
       ref.invalidate(productRailProvider(q));
     }
@@ -146,7 +148,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 gap(14),
                 SliverToBoxAdapter(child: enter(const CategoryStrip(), 3)),
-                gap(22),
+                gap(26),
+                SliverToBoxAdapter(child: enter(const ShopRailSection(), 4)),
+                gap(26),
                 SliverToBoxAdapter(
                   child: enter(
                     ProductRailSection(
@@ -157,7 +161,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       query: _flash,
                       heroScope: 'flash',
                     ),
-                    4,
+                    5,
                   ),
                 ),
                 gap(28),

@@ -13,8 +13,10 @@ import '../../../shared/widgets/category_visuals.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/pressable.dart';
 import '../../../shared/widgets/product_card.dart';
+import '../../../shared/widgets/shop_visuals.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../state/catalog_providers.dart';
+import '../../../state/shop_providers.dart';
 import '../../../core/l10n/strings.dart';
 
 /// Horizontal strip of top-level categories.
@@ -345,6 +347,56 @@ class SearchPill extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Shops on CartBoat": a horizontal rail of storefronts, each opening its own shop page.
+class ShopRailSection extends ConsumerWidget {
+  const ShopRailSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shops = ref.watch(shopsRailProvider);
+    // Nothing to show (or it failed): leave no hole on the home screen.
+    if (shops.hasValue && shops.value!.isEmpty) return const SizedBox.shrink();
+    final scale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.2);
+    final height = ShopCard.heightFor(scale);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: context.tr('shop.railTitle'),
+          subtitle: context.tr('shop.railSubtitle'),
+          action: context.tr('f.see_all'),
+          onAction: () => context.push(Paths.shops),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: height,
+          child: shops.when(
+            skipLoadingOnRefresh: true,
+            data: (items) => ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+              itemCount: items.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (_, i) => ShopCard(shop: items[i], width: 172),
+            ),
+            loading: () => Shimmer(
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+                itemCount: 3,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (_, _) => Skeleton(width: 172, height: height, radius: 18),
+              ),
+            ),
+            error: (e, _) => InlineError(onRetry: () => ref.invalidate(shopsRailProvider)),
+          ),
+        ),
+      ],
     );
   }
 }
