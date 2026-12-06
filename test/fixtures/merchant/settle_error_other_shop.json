@@ -1,0 +1,6 @@
+{
+  "status": 404,
+  "success": false,
+  "message": "Customer not found",
+  "errors": null
+}

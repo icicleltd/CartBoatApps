@@ -1,0 +1,71 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Orders fetched successfully",
+  "data": [
+    {
+      "_id": "6b129dcedd64f210dba62b18",
+      "orderId": "6b129dcedd64f210dba62b13",
+      "orderNumber": "ORD-20261204-00001",
+      "subOrderNumber": "ORD-20261204-00001-1",
+      "subtotal": 2160,
+      "discountAmount": 240,
+      "shippingCharge": 60,
+      "total": 2220,
+      "commissionRate": 10,
+      "commissionAmount": 216,
+      "sellerEarning": 2004,
+      "status": "pending",
+      "trackingNumber": null,
+      "courierName": null,
+      "shippedAt": null,
+      "deliveredAt": null,
+      "payoutStatus": "held",
+      "createdAt": "2026-12-04T11:02:38.474Z",
+      "itemCount": 1,
+      "totalQuantity": 2,
+      "items": [
+        {
+          "name": "Cotton Saree",
+          "sku": "COTTONSAREE-V0",
+          "image": "https://api.cartboat.com/uploads/products/p1.webp",
+          "quantity": 2
+        }
+      ],
+      "customer": {
+        "name": "Nila Akter",
+        "phone": "01911223344"
+      },
+      "shippingAddress": {
+        "address": "House 7, Road 3, Mirpur",
+        "city": "Dhaka",
+        "zip": null
+      },
+      "payment": {
+        "method": "cash_on_delivery",
+        "orderPaymentStatus": "due",
+        "packagePaymentStatus": "due"
+      },
+      "note": null
+    }
+  ],
+  "pagination": {
+    "total": 1,
+    "page": 1,
+    "limit": 10,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  },
+  "meta": {
+    "statusCounts": {
+      "all": 1,
+      "pending": 1,
+      "processing": 0,
+      "shipped": 0,
+      "delivered": 0,
+      "cancelled": 0,
+      "returned": 0
+    }
+  }
+}

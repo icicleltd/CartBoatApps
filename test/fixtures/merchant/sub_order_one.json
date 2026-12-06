@@ -1,0 +1,82 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Order fetched successfully",
+  "data": {
+    "orderId": "6b129dcedd64f210dba62b13",
+    "orderNumber": "ORD-20261204-00001",
+    "trackingToken": "kK4csEf6ZHQcb32NGtAkcmk2",
+    "subOrderId": "6b129dcedd64f210dba62b18",
+    "subOrderNumber": "ORD-20261204-00001-1",
+    "createdAt": "2026-12-04T11:02:38.471Z",
+    "status": "processing",
+    "statusHistory": [
+      {
+        "status": "pending",
+        "at": "2026-12-04T11:02:38.472Z",
+        "by": null,
+        "note": "Order placed",
+        "_id": "6b129dcedd64f210dba62b1a"
+      },
+      {
+        "status": "processing",
+        "at": "2026-12-04T11:02:38.515Z",
+        "by": "6b129dcddb5c784f53939926",
+        "note": null,
+        "_id": "6b129dcedd64f210dba62b1e"
+      }
+    ],
+    "customer": {
+      "name": "Nila Akter",
+      "phone": "+8801911223344"
+    },
+    "shippingAddress": {
+      "name": "Nila Akter",
+      "phone": "01911223344",
+      "address": "House 7, Road 3, Mirpur",
+      "city": "Dhaka",
+      "zip": null
+    },
+    "note": null,
+    "payment": {
+      "method": "cash_on_delivery",
+      "status": "due",
+      "packagePaymentStatus": "due",
+      "cashToCollect": 2220
+    },
+    "items": [
+      {
+        "productId": "6b129dcddb5c784f5393992c",
+        "variantId": "6b129dcddb5c784f5393992d",
+        "name": "Cotton Saree",
+        "sku": "COTTONSAREE-V0",
+        "image": "https://api.cartboat.com/uploads/products/p1.webp",
+        "quantity": 2,
+        "sellingPrice": 1200,
+        "discountAmount": 240,
+        "totalPrice": 2160
+      }
+    ],
+    "totals": {
+      "subtotal": 2160,
+      "discountAmount": 240,
+      "shippingCharge": 60,
+      "total": 2220
+    },
+    "earnings": {
+      "commissionRate": 10,
+      "commissionAmount": 216,
+      "sellerEarning": 2004,
+      "payoutStatus": "held",
+      "payoutReleaseAt": null
+    },
+    "shipping": {
+      "trackingNumber": null,
+      "courierName": null,
+      "shippedAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "cancelReason": null
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "success": false,
+  "message": "Validation failed",
+  "errors": [
+    {
+      "field": "body.name",
+      "message": "Name must be at least 2 characters"
+    },
+    {
+      "field": "body.color",
+      "message": "Color is required"
+    }
+  ]
+}

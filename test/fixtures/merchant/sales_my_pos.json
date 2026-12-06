@@ -1,0 +1,69 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Sales fetched successfully",
+  "data": [
+    {
+      "_id": "6b129de8dd64f210dba62b2a",
+      "customer": {
+        "name": "Karim Ahmed",
+        "phone": "+8801812345678",
+        "customerId": "6b129dcedd64f210dba62b12",
+        "_id": "6b129de8dd64f210dba62b2b"
+      },
+      "channel": "pos",
+      "code": "SL-20261204-00006",
+      "date": "2026-12-04T11:03:04.770Z",
+      "amount": 1080,
+      "commission": 0,
+      "earning": 1080,
+      "items": [
+        {
+          "name": "Cotton Saree",
+          "sku": "COTTONSAREE-V0",
+          "image": null,
+          "quantity": 1,
+          "price": 1200,
+          "total": 1080,
+          "discountAmount": 120
+        }
+      ]
+    },
+    {
+      "_id": "6b129de8dd64f210dba62b27",
+      "customer": null,
+      "channel": "pos",
+      "code": "SL-20261204-00005",
+      "date": "2026-12-04T11:03:04.738Z",
+      "amount": 1800,
+      "commission": 0,
+      "earning": 1800,
+      "items": [
+        {
+          "name": "Bluetooth Speaker",
+          "sku": "BLUETOOTHSPEAKER-V0",
+          "image": null,
+          "quantity": 1,
+          "price": 1800,
+          "total": 1800,
+          "discountAmount": 0
+        }
+      ]
+    }
+  ],
+  "pagination": {
+    "total": 3,
+    "page": 1,
+    "limit": 2,
+    "totalPages": 2,
+    "hasNext": true,
+    "hasPrev": false
+  },
+  "meta": {
+    "summary": {
+      "revenue": 7497,
+      "commission": 0,
+      "earning": 7497
+    }
+  }
+}

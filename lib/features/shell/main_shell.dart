@@ -4,10 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
+import '../../core/router/merchant_paths.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/pressable.dart';
+import '../../state/auth_controller.dart';
 import '../../state/cart_controller.dart';
+import '../../state/shopping_mode.dart';
 import '../../core/l10n/strings.dart';
 
 class _Tab {
@@ -24,12 +27,13 @@ const _tabs = [
   _Tab('Account', PhosphorIconsRegular.userCircle, PhosphorIconsFill.userCircle),
 ];
 
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final backToShop = ref.watch(shoppingModeProvider) && (ref.watch(currentUserProvider)?.isMerchant ?? false);
     return AnnotatedRegion(
       value: context.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       // Android back on Explore / Cart / Account goes to Home first; only Home exits the app.
@@ -41,12 +45,66 @@ class MainShell extends StatelessWidget {
         child: Scaffold(
           extendBody: true,
           body: shell,
-          bottomNavigationBar: _FloatingNavBar(
-            index: shell.currentIndex,
-            onSelect: (i) {
-              if (i != shell.currentIndex) HapticFeedback.selectionClick();
-              shell.goBranch(i, initialLocation: i == shell.currentIndex);
-            },
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (backToShop) const _BackToShopBar(),
+              _FloatingNavBar(
+                index: shell.currentIndex,
+                onSelect: (i) {
+                  if (i != shell.currentIndex) HapticFeedback.selectionClick();
+                  shell.goBranch(i, initialLocation: i == shell.currentIndex);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown to a shop owner who is browsing as a customer: one tap goes back to their shop.
+class _BackToShopBar extends ConsumerWidget {
+  const _BackToShopBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final user = ref.watch(currentUserProvider);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Material(
+        color: p.primary,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () {
+            ref.read(shoppingModeProvider.notifier).set(false);
+            context.go(user?.shopApproved ?? false ? MPaths.store : MPaths.pending);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                AppIcon(PhosphorIconsFill.storefront, size: 20, color: p.onPrimary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    context.tr('m.shop.banner'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.labelMedium?.copyWith(color: p.onPrimary),
+                  ),
+                ),
+                Text(
+                  context.tr('m.shop.back'),
+                  style: context.text.labelLarge?.copyWith(color: p.onPrimary, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(width: 4),
+                AppIcon(PhosphorIconsBold.caretRight, size: 14, color: p.onPrimary),
+              ],
+            ),
           ),
         ),
       ),

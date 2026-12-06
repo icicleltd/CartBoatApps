@@ -1,0 +1,66 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "My company info fetch successfully",
+  "data": {
+    "payout": {
+      "preferredMethod": null,
+      "bank": null,
+      "mobileBanking": null
+    },
+    "rating": {
+      "average": 0,
+      "count": 0
+    },
+    "payoutChangedAt": null,
+    "approvedAt": null,
+    "totalSales": 0,
+    "totalOrders": 0,
+    "walletBalance": 0,
+    "ratingAvg": 0,
+    "ratingCount": 0,
+    "_id": "6b12aa5edab8f08498c754e0",
+    "userId": "6b12aa5edab8f08498c754df",
+    "name": "Blue Door Boutique",
+    "nameLower": "blue door boutique",
+    "slug": "blue-door",
+    "image": "https://api.cartboat.com/uploads/shops/logo.webp",
+    "banner": [
+      {
+        "title": "Eid sale",
+        "description": "",
+        "image": "https://api.cartboat.com/uploads/banners/b2.webp",
+        "orderNumber": 1,
+        "_id": "6b12ac1f137e3cccf5ea1bfa"
+      },
+      {
+        "title": "Blue Door Boutique",
+        "description": "",
+        "image": "https://api.cartboat.com/uploads/banners/b1.webp",
+        "orderNumber": 2,
+        "_id": "6b12ac1f137e3cccf5ea1bfb"
+      },
+      {
+        "title": "New arrivals",
+        "description": "",
+        "image": "https://api.cartboat.com/uploads/banners/b3.webp",
+        "orderNumber": 3,
+        "_id": "6b12ac1f137e3cccf5ea1bfc"
+      }
+    ],
+    "description": "x",
+    "isPlatform": false,
+    "commissionRate": 10,
+    "status": "approved",
+    "isActive": true,
+    "address": "Dhaka",
+    "contactPhone": "01711000111",
+    "createdAt": "2026-12-04T11:56:14.713Z",
+    "updatedAt": "2026-12-04T12:03:43.939Z",
+    "socialMedia": [],
+    "kyc": {
+      "status": "not_submitted",
+      "rejectionReason": null
+    }
+  }
+}

@@ -543,17 +543,25 @@ class SummaryRow extends StatelessWidget {
     final t = context.text;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: emphasize ? t.titleMedium : t.bodyMedium)),
-          Text(
-            value,
-            style: (emphasize ? t.titleLarge : t.titleSmall)?.copyWith(
-              color: valueColor,
-              fontFeatures: const [FontFeature.tabularFigures()],
+      // The value never takes more than 65% of the row, so a long one (a date at a large text
+      // size) wraps instead of pushing the row past the screen edge.
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            Expanded(child: Text(label, style: emphasize ? t.titleMedium : t.bodyMedium)),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.65),
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: (emphasize ? t.titleLarge : t.titleSmall)?.copyWith(
+                  color: valueColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

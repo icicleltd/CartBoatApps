@@ -1,0 +1,17 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Inquiries fetched",
+  "data": [],
+  "pagination": {
+    "total": 0,
+    "page": 1,
+    "limit": 5,
+    "totalPages": 0,
+    "hasNext": false,
+    "hasPrev": false
+  },
+  "meta": {
+    "unreadThreads": 0
+  }
+}

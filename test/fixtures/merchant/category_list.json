@@ -1,0 +1,61 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Category",
+  "data": [
+    {
+      "_id": "6b12a015dd64f210dba62b30",
+      "sellerId": "6b129dcddb5c784f53939927",
+      "name": "Garments",
+      "slug": "garments",
+      "slugPath": [
+        "garments"
+      ],
+      "parentId": null,
+      "path": [],
+      "depth": 0,
+      "image": null,
+      "isActive": true,
+      "createdBy": "6b129dcddb5c784f53939926",
+      "createdAt": "2026-12-04T11:12:21.126Z",
+      "updatedAt": "2026-12-04T11:12:21.126Z",
+      "nameLower": "garments",
+      "__v": 0
+    },
+    {
+      "_id": "6b12a015dd64f210dba62b31",
+      "sellerId": "6b129dcddb5c784f53939927",
+      "name": "Panjabi",
+      "slug": "panjabi",
+      "slugPath": [
+        "garments",
+        "panjabi"
+      ],
+      "parentId": {
+        "_id": "6b12a015dd64f210dba62b30",
+        "name": "Garments",
+        "slug": "garments",
+        "depth": 0
+      },
+      "path": [
+        "6b12a015dd64f210dba62b30"
+      ],
+      "depth": 1,
+      "image": null,
+      "isActive": true,
+      "createdBy": "6b129dcddb5c784f53939926",
+      "createdAt": "2026-12-04T11:12:21.144Z",
+      "updatedAt": "2026-12-04T11:12:21.144Z",
+      "nameLower": "panjabi",
+      "__v": 0
+    }
+  ],
+  "pagination": {
+    "total": 2,
+    "page": 1,
+    "limit": 50,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  }
+}

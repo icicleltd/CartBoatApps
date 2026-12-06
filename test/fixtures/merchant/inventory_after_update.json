@@ -1,0 +1,131 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "My inventory get  successfully",
+  "data": [
+    {
+      "_id": "6b12a020dd64f210dba62b3d",
+      "name": "Cotton Panjabi Premium",
+      "slug": "cotton-panjabi",
+      "description": "Soft cotton!",
+      "productType": "NEW",
+      "specification": null,
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "discount": 0,
+      "isActive": false,
+      "displayPriceMin": 1400,
+      "displayPriceMax": 1600,
+      "hasDiscount": true,
+      "tags": [],
+      "showOnHomepage": false,
+      "sku": "COTTON-PAN-0001",
+      "asin": "TTNW6RF996C",
+      "category": {
+        "_id": "6b12a015dd64f210dba62b31",
+        "name": "Panjabi",
+        "slug": "panjabi",
+        "slugPath": [
+          "garments",
+          "panjabi"
+        ],
+        "image": null
+      },
+      "vendor": {
+        "_id": "6b12a015dd64f210dba62b32",
+        "name": "Own stock"
+      },
+      "vendorId": "6b12a015dd64f210dba62b32",
+      "variants": [
+        {
+          "_id": "6b12a033dd64f210dba62b43",
+          "productId": "6b12a020dd64f210dba62b3d",
+          "sellerId": "6b129dcddb5c784f53939927",
+          "attributes": [
+            {
+              "key": "color",
+              "value": "Black"
+            },
+            {
+              "key": "size",
+              "value": "M"
+            }
+          ],
+          "sku": "COTTON-PAN-0001-BLACK-M",
+          "image": "https://api.cartboat.com/uploads/products/p1.webp",
+          "buyingPrice": 800,
+          "sellingPrice": 1400,
+          "profit": 600,
+          "profitMargin": 42.86,
+          "stock": 5,
+          "lowStockAlert": 3,
+          "discountType": null,
+          "discountValue": 0,
+          "isActive": true,
+          "dropshipEnabled": false,
+          "wholesalePrice": null,
+          "isDropship": false,
+          "dropshipListingId": null,
+          "__v": 0,
+          "createdAt": "2026-12-04T11:12:51.734Z",
+          "updatedAt": "2026-12-04T11:12:51.734Z",
+          "todaySale": {
+            "pos": 0,
+            "online": 0,
+            "total": 0
+          }
+        },
+        {
+          "_id": "6b12a020dd64f210dba62b3e",
+          "productId": "6b12a020dd64f210dba62b3d",
+          "sellerId": "6b129dcddb5c784f53939927",
+          "attributes": [
+            {
+              "key": "color",
+              "value": "White"
+            },
+            {
+              "key": "size",
+              "value": "L"
+            }
+          ],
+          "sku": "COTTON-PAN-0001-01",
+          "image": "https://api.cartboat.com/uploads/products/p1.webp",
+          "buyingPrice": 900,
+          "sellingPrice": 1600,
+          "profit": 700,
+          "profitMargin": 43.75,
+          "stock": 15,
+          "lowStockAlert": 4,
+          "discountType": "percentage",
+          "discountValue": 10,
+          "isActive": true,
+          "dropshipEnabled": false,
+          "wholesalePrice": null,
+          "isDropship": false,
+          "dropshipListingId": null,
+          "createdAt": "2026-12-04T11:12:32.601Z",
+          "updatedAt": "2026-12-04T11:12:51.717Z",
+          "__v": 0,
+          "todaySale": {
+            "pos": 0,
+            "online": 0,
+            "total": 0
+          }
+        }
+      ],
+      "totalStock": 20,
+      "variantCount": 2,
+      "todaySale": 0
+    }
+  ],
+  "pagination": {
+    "total": 1,
+    "page": 1,
+    "limit": 10,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  }
+}

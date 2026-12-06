@@ -1,0 +1,93 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "My inventory get  successfully",
+  "data": [
+    {
+      "_id": "6b12a020dd64f210dba62b3d",
+      "name": "Cotton Panjabi",
+      "slug": "cotton-panjabi",
+      "description": "Soft cotton",
+      "productType": "NEW",
+      "specification": null,
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "discount": 0,
+      "isActive": true,
+      "displayPriceMin": 1500,
+      "displayPriceMax": 1500,
+      "hasDiscount": false,
+      "tags": [],
+      "showOnHomepage": true,
+      "sku": "COTTON-PAN-0001",
+      "asin": "TTNW6RF996C",
+      "category": {
+        "_id": "6b12a015dd64f210dba62b31",
+        "name": "Panjabi",
+        "slug": "panjabi",
+        "slugPath": [
+          "garments",
+          "panjabi"
+        ],
+        "image": null
+      },
+      "vendor": {
+        "_id": "6b12a015dd64f210dba62b32",
+        "name": "Own stock"
+      },
+      "vendorId": "6b12a015dd64f210dba62b32",
+      "variants": [
+        {
+          "_id": "6b12a020dd64f210dba62b3e",
+          "productId": "6b12a020dd64f210dba62b3d",
+          "sellerId": "6b129dcddb5c784f53939927",
+          "attributes": [
+            {
+              "key": "color",
+              "value": "White"
+            },
+            {
+              "key": "size",
+              "value": "L"
+            }
+          ],
+          "sku": "COTTON-PAN-0001-01",
+          "image": "https://api.cartboat.com/uploads/products/p1.webp",
+          "buyingPrice": 900,
+          "sellingPrice": 1500,
+          "profit": 600,
+          "profitMargin": 40,
+          "stock": 10,
+          "lowStockAlert": 3,
+          "discountType": null,
+          "discountValue": 0,
+          "isActive": true,
+          "dropshipEnabled": false,
+          "wholesalePrice": null,
+          "isDropship": false,
+          "dropshipListingId": null,
+          "createdAt": "2026-12-04T11:12:32.601Z",
+          "updatedAt": "2026-12-04T11:12:32.601Z",
+          "__v": 0,
+          "todaySale": {
+            "pos": 0,
+            "online": 0,
+            "total": 0
+          }
+        }
+      ],
+      "totalStock": 10,
+      "variantCount": 1,
+      "todaySale": 0
+    }
+  ],
+  "pagination": {
+    "total": 1,
+    "page": 1,
+    "limit": 10,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  }
+}

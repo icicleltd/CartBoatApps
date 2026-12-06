@@ -1,0 +1,48 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Today's sales report fetched successfully",
+  "data": [
+    {
+      "name": "Bluetooth Speaker",
+      "quantity": 1,
+      "total": 1800,
+      "channel": "pos",
+      "sku": "BLUETOOTHSPEAKER-V0",
+      "sellingPrice": 1800
+    },
+    {
+      "name": "Cotton Saree",
+      "quantity": 3,
+      "total": 3240,
+      "channel": "pos",
+      "sku": "COTTONSAREE-V0",
+      "sellingPrice": 1200
+    },
+    {
+      "name": "Silk Saree Red",
+      "quantity": 1,
+      "total": 2700,
+      "channel": "pos",
+      "sku": "SILKSAREERED-V1",
+      "sellingPrice": 2700
+    }
+  ],
+  "meta": {
+    "summary": {
+      "pos": {
+        "amount": 7740,
+        "quantity": 5
+      },
+      "online": {
+        "amount": 0,
+        "quantity": 0
+      },
+      "grandTotal": {
+        "amount": 7740,
+        "quantity": 5,
+        "productCount": 3
+      }
+    }
+  }
+}

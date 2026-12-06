@@ -1,0 +1,60 @@
+{
+  "status": 201,
+  "success": true,
+  "message": "sales created successfully",
+  "data": {
+    "sellerId": "6b129dcddb5c784f53939927",
+    "saleCode": "SL-20261204-00006",
+    "customer": {
+      "name": "Karim Ahmed",
+      "phone": "+8801812345678",
+      "customerId": "6b129dcedd64f210dba62b12",
+      "_id": "6b129de8dd64f210dba62b2b"
+    },
+    "items": [
+      {
+        "productId": "6b129dcddb5c784f5393992c",
+        "variantId": "6b129dcddb5c784f5393992d",
+        "productName": "Cotton Saree",
+        "attributes": [
+          {
+            "key": "color",
+            "value": "c0",
+            "_id": "6b129de8dd64f210dba62b2d"
+          }
+        ],
+        "sku": "COTTONSAREE-V0",
+        "image": null,
+        "quantity": 1,
+        "buyingPrice": 300,
+        "sellingPrice": 1200,
+        "discountType": "percentage",
+        "discountValue": 10,
+        "discountAmount": 120,
+        "lineTotal": 1080,
+        "_id": "6b129de8dd64f210dba62b2c"
+      }
+    ],
+    "grossAmount": 1200,
+    "posDiscountType": "flat",
+    "posDiscountValue": 0,
+    "posDiscountAmount": 0,
+    "discountTotal": 120,
+    "netAmount": 1080,
+    "paidAmount": 0,
+    "dueAmount": 1080,
+    "changeAmount": 0,
+    "paymentMethod": "credit",
+    "paymentStatus": "due",
+    "creditUsed": 0,
+    "saleDate": "2026-12-04T11:03:04.770Z",
+    "note": null,
+    "status": "completed",
+    "createdBy": "6b129dcddb5c784f53939926",
+    "createdByType": "staff",
+    "_id": "6b129de8dd64f210dba62b2a",
+    "createdAt": "2026-12-04T11:03:04.771Z",
+    "updatedAt": "2026-12-04T11:03:04.771Z",
+    "__v": 0
+  }
+}

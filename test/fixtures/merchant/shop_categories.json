@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Shop category fetched successfully",
+  "data": [
+    {
+      "_id": "6b129dcddb5c784f53939924",
+      "name": "Sarees",
+      "slug": "sarees",
+      "slugPath": [
+        "fashion",
+        "sarees"
+      ],
+      "depth": 1
+    },
+    {
+      "_id": "6b129dcddb5c784f53939925",
+      "name": "Electronics",
+      "slug": "electronics",
+      "slugPath": [
+        "electronics"
+      ],
+      "depth": 0
+    }
+  ]
+}

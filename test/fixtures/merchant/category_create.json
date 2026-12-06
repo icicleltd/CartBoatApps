@@ -1,0 +1,24 @@
+{
+  "status": 201,
+  "success": true,
+  "message": "Category created successfully",
+  "data": {
+    "sellerId": "6b129dcddb5c784f53939927",
+    "name": "Garments",
+    "slug": "garments",
+    "slugPath": [
+      "garments"
+    ],
+    "parentId": null,
+    "path": [],
+    "depth": 0,
+    "image": null,
+    "isActive": true,
+    "createdBy": "6b129dcddb5c784f53939926",
+    "_id": "6b12a015dd64f210dba62b30",
+    "createdAt": "2026-12-04T11:12:21.126Z",
+    "updatedAt": "2026-12-04T11:12:21.126Z",
+    "nameLower": "garments",
+    "__v": 0
+  }
+}

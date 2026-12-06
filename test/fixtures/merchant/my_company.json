@@ -1,0 +1,52 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "My company info fetch successfully",
+  "data": {
+    "payout": {
+      "preferredMethod": null,
+      "bank": null,
+      "mobileBanking": null
+    },
+    "rating": {
+      "average": 0,
+      "count": 0
+    },
+    "payoutChangedAt": null,
+    "approvedAt": null,
+    "totalSales": 0,
+    "totalOrders": 0,
+    "walletBalance": 0,
+    "_id": "6b129dcddb5c784f53939927",
+    "userId": "6b129dcddb5c784f53939926",
+    "name": "Blue Door Boutique",
+    "nameLower": "blue door boutique",
+    "slug": "blue-door",
+    "image": "https://api.cartboat.com/uploads/shops/logo.webp",
+    "banner": [
+      {
+        "title": "Eid",
+        "description": "",
+        "image": "https://api.cartboat.com/uploads/banners/b1.webp",
+        "orderNumber": 1,
+        "_id": "6b129dcddb5c784f53939928"
+      }
+    ],
+    "description": "Handpicked sarees and gadgets from Dhaka.",
+    "isPlatform": false,
+    "commissionRate": 10,
+    "status": "approved",
+    "isActive": true,
+    "address": "House 12, Road 5, Dhanmondi, Dhaka",
+    "contactPhone": "01711000111",
+    "ratingAvg": 4.5,
+    "ratingCount": 8,
+    "createdAt": "2026-12-04T11:02:37.567Z",
+    "updatedAt": "2026-12-04T11:02:37.567Z",
+    "socialMedia": [],
+    "kyc": {
+      "status": "not_submitted",
+      "rejectionReason": null
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Vendors fetched successfully",
+  "data": [
+    {
+      "_id": "6b12a015dd64f210dba62b32",
+      "name": "Own stock",
+      "isActive": true,
+      "createdAt": "2026-12-04T11:12:21.181Z",
+      "amount": {
+        "totalPurchased": 0,
+        "totalPaid": 0,
+        "totalDue": 0,
+        "purchaseCount": 0
+      },
+      "latestPurchase": null
+    }
+  ],
+  "pagination": {
+    "total": 1,
+    "page": 1,
+    "limit": 50,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  }
+}

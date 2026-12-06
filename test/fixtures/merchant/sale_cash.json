@@ -1,0 +1,82 @@
+{
+  "status": 201,
+  "success": true,
+  "message": "sales created successfully",
+  "data": {
+    "sellerId": "6b129dcddb5c784f53939927",
+    "saleCode": "SL-20261204-00004",
+    "customer": {
+      "name": "Karim Ahmed",
+      "phone": "+8801812345678",
+      "customerId": "6b129dcedd64f210dba62b12",
+      "_id": "6b129de8dd64f210dba62b22"
+    },
+    "items": [
+      {
+        "productId": "6b129dcddb5c784f53939929",
+        "variantId": "6b129dcddb5c784f5393992b",
+        "productName": "Silk Saree Red",
+        "attributes": [
+          {
+            "key": "color",
+            "value": "Blue",
+            "_id": "6b129de8dd64f210dba62b24"
+          }
+        ],
+        "sku": "SILKSAREERED-V1",
+        "image": null,
+        "quantity": 1,
+        "buyingPrice": 300,
+        "sellingPrice": 2700,
+        "discountType": null,
+        "discountValue": 0,
+        "discountAmount": 0,
+        "lineTotal": 2700,
+        "_id": "6b129de8dd64f210dba62b23"
+      },
+      {
+        "productId": "6b129dcddb5c784f5393992c",
+        "variantId": "6b129dcddb5c784f5393992d",
+        "productName": "Cotton Saree",
+        "attributes": [
+          {
+            "key": "color",
+            "value": "c0",
+            "_id": "6b129de8dd64f210dba62b26"
+          }
+        ],
+        "sku": "COTTONSAREE-V0",
+        "image": null,
+        "quantity": 2,
+        "buyingPrice": 300,
+        "sellingPrice": 1200,
+        "discountType": "percentage",
+        "discountValue": 10,
+        "discountAmount": 240,
+        "lineTotal": 2160,
+        "_id": "6b129de8dd64f210dba62b25"
+      }
+    ],
+    "grossAmount": 5100,
+    "posDiscountType": "percentage",
+    "posDiscountValue": 5,
+    "posDiscountAmount": 243,
+    "discountTotal": 483,
+    "netAmount": 4617,
+    "paidAmount": 6000,
+    "dueAmount": 0,
+    "changeAmount": 1383,
+    "paymentMethod": "cash",
+    "paymentStatus": "paid",
+    "creditUsed": 0,
+    "saleDate": "2026-12-04T11:03:04.711Z",
+    "note": "walk-in",
+    "status": "completed",
+    "createdBy": "6b129dcddb5c784f53939926",
+    "createdByType": "staff",
+    "_id": "6b129de8dd64f210dba62b21",
+    "createdAt": "2026-12-04T11:03:04.713Z",
+    "updatedAt": "2026-12-04T11:03:04.713Z",
+    "__v": 0
+  }
+}

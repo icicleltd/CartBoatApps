@@ -1,0 +1,90 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Shop products fetched successfully",
+  "data": [
+    {
+      "_id": "6b129dcddb5c784f53939929",
+      "name": "Silk Saree Red",
+      "nameLower": "silk saree red",
+      "slug": "silk-saree-red",
+      "sku": "SKU-SILKSAREERED",
+      "asin": "ASILKSAREERED",
+      "productType": "NEW",
+      "sellingPrice": 2500,
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "hasVariants": true,
+      "showOnHomepage": true,
+      "tags": [
+        "NEW_ARRIVAL"
+      ],
+      "displayPriceMin": 2500,
+      "displayPriceMax": 2700,
+      "totalStock": 15,
+      "maxDiscountAmount": 0,
+      "finalMaxPrice": 2700,
+      "stock": 20,
+      "stockStatus": "out"
+    },
+    {
+      "_id": "6b129dcddb5c784f5393992c",
+      "name": "Cotton Saree",
+      "nameLower": "cotton saree",
+      "slug": "cotton-saree",
+      "sku": "SKU-COTTONSAREE",
+      "asin": "ACOTTONSAREE",
+      "productType": "NEW",
+      "sellingPrice": 1200,
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "hasVariants": false,
+      "showOnHomepage": true,
+      "tags": [
+        "NEW_ARRIVAL"
+      ],
+      "displayPriceMin": 1200,
+      "displayPriceMax": 1200,
+      "totalStock": 40,
+      "maxDiscountAmount": 0,
+      "finalMaxPrice": 1200,
+      "stock": 20,
+      "stockStatus": "out"
+    },
+    {
+      "_id": "6b129dcddb5c784f5393992e",
+      "name": "Bluetooth Speaker",
+      "nameLower": "bluetooth speaker",
+      "slug": "bluetooth-speaker",
+      "sku": "SKU-BLUETOOTHSPEAKER",
+      "asin": "ABLUETOOTHSPEAKER",
+      "productType": "NEW",
+      "sellingPrice": 1800,
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "hasVariants": false,
+      "showOnHomepage": true,
+      "tags": [
+        "NEW_ARRIVAL"
+      ],
+      "displayPriceMin": 1800,
+      "displayPriceMax": 1800,
+      "totalStock": 2,
+      "maxDiscountAmount": 0,
+      "finalMaxPrice": 1800,
+      "stock": 20,
+      "stockStatus": "out"
+    }
+  ],
+  "pagination": {
+    "total": 3,
+    "page": 1,
+    "limit": 5,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  }
+}

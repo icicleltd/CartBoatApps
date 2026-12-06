@@ -3,6 +3,12 @@ import 'package:flutter/widgets.dart';
 import '../utils/formatters.dart';
 import 'strings_features.dart';
 import 'strings_gaps.dart';
+import 'strings_m_home.dart';
+import 'strings_m_more.dart';
+import 'strings_m_orders.dart';
+import 'strings_m_pos.dart';
+import 'strings_m_shopping.dart';
+import 'strings_m_stock.dart';
 import 'strings_more.dart';
 
 /// Languages the app can show. English is the default and the fallback.
@@ -107,7 +113,18 @@ const Map<String, List<String>> kStrings = {
 /// Every table merged: the core table above, the hand-written additions and the
 /// per-feature table. Later maps win, but keys are unique across files
 /// (`test/strings_test.dart` checks).
-final Map<String, List<String>> kAllStrings = {...kStrings, ...kStringsMore, ...kStringsFeatures, ...kStringsGaps};
+final Map<String, List<String>> kAllStrings = {
+  ...kStrings,
+  ...kStringsMore,
+  ...kStringsFeatures,
+  ...kStringsGaps,
+  ...kStringsMHome,
+  ...kStringsMPos,
+  ...kStringsMOrders,
+  ...kStringsMStock,
+  ...kStringsMMore,
+  ...kStringsMShopping,
+};
 
 /// Looks keys up for one language. Missing key/translation → English → the key.
 class Strings {

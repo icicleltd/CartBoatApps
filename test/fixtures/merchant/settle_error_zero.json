@@ -1,0 +1,11 @@
+{
+  "status": 400,
+  "success": false,
+  "message": "Validation failed",
+  "errors": [
+    {
+      "field": "body.amount",
+      "message": "Enter an amount above zero"
+    }
+  ]
+}

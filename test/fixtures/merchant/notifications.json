@@ -1,0 +1,39 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Unread notification fetched successfully",
+  "data": [
+    {
+      "_id": "6b129dcedd64f210dba62b1c",
+      "userId": "6b129dcddb5c784f53939926",
+      "sellerId": "6b129dcddb5c784f53939927",
+      "audience": "Seller",
+      "type": "order.created",
+      "category": "order",
+      "title": "New Order",
+      "message": "Order #ORD-20261204-00001-1 from Nila Akter",
+      "relatedId": "6b129dcedd64f210dba62b13",
+      "relatedModel": "Order",
+      "data": {
+        "subOrderNumber": "ORD-20261204-00001-1",
+        "total": 2220,
+        "itemCount": 1
+      },
+      "isRead": false,
+      "readAt": null,
+      "createdAt": "2026-12-04T11:02:38.501Z",
+      "updatedAt": "2026-12-04T11:02:38.501Z"
+    }
+  ],
+  "pagination": {
+    "total": 1,
+    "page": 1,
+    "limit": 5,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  },
+  "meta": {
+    "unreadCount": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Sales Stats get successfully",
+  "data": {
+    "totalSales": 0,
+    "offlineIncome": 0,
+    "onlineIncome": 0,
+    "today": {
+      "onlineIncome": 0,
+      "offlineIncome": 0
+    },
+    "activeOrders": 0,
+    "lowStockAlerts": 2
+  }
+}

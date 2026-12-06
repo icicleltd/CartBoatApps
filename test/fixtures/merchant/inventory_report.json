@@ -1,0 +1,120 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "My inventory report get  successfully",
+  "data": {
+    "products": [
+      {
+        "_id": "6b129dcddb5c784f5393992c",
+        "name": "Cotton Saree",
+        "slug": "cotton-saree",
+        "sku": "SKU-COTTONSAREE",
+        "variants": [
+          {
+            "_id": "6b129dcddb5c784f5393992d",
+            "stock": 40,
+            "lowStockAlert": 5,
+            "buyingPrice": 300,
+            "sellingPrice": 1200,
+            "todaySale": {
+              "pos": 0,
+              "online": 0,
+              "total": 0
+            }
+          }
+        ],
+        "totalStock": 40,
+        "variantCount": 1,
+        "totalBuyingPrice": 12000,
+        "totalSellingPrice": 48000,
+        "todaySale": 0,
+        "remainingStock": 40,
+        "soldStock": 0,
+        "openingStock": 40
+      },
+      {
+        "_id": "6b129dcddb5c784f5393992e",
+        "name": "Bluetooth Speaker",
+        "slug": "bluetooth-speaker",
+        "sku": "SKU-BLUETOOTHSPEAKER",
+        "variants": [
+          {
+            "_id": "6b129dcddb5c784f5393992f",
+            "stock": 2,
+            "lowStockAlert": 5,
+            "buyingPrice": 300,
+            "sellingPrice": 1800,
+            "todaySale": {
+              "pos": 0,
+              "online": 0,
+              "total": 0
+            }
+          }
+        ],
+        "totalStock": 2,
+        "variantCount": 1,
+        "totalBuyingPrice": 600,
+        "totalSellingPrice": 3600,
+        "todaySale": 0,
+        "remainingStock": 2,
+        "soldStock": 0,
+        "openingStock": 2
+      },
+      {
+        "_id": "6b129dcddb5c784f53939929",
+        "name": "Silk Saree Red",
+        "slug": "silk-saree-red",
+        "sku": "SKU-SILKSAREERED",
+        "variants": [
+          {
+            "_id": "6b129dcddb5c784f5393992b",
+            "stock": 3,
+            "lowStockAlert": 5,
+            "buyingPrice": 300,
+            "sellingPrice": 2700,
+            "todaySale": {
+              "pos": 0,
+              "online": 0,
+              "total": 0
+            }
+          },
+          {
+            "_id": "6b129dcddb5c784f5393992a",
+            "stock": 12,
+            "lowStockAlert": 5,
+            "buyingPrice": 300,
+            "sellingPrice": 2500,
+            "todaySale": {
+              "pos": 0,
+              "online": 0,
+              "total": 0
+            }
+          }
+        ],
+        "totalStock": 15,
+        "variantCount": 2,
+        "totalBuyingPrice": 4500,
+        "totalSellingPrice": 38100,
+        "todaySale": 0,
+        "remainingStock": 15,
+        "soldStock": 0,
+        "openingStock": 15
+      }
+    ],
+    "grandTotal": {
+      "totalProducts": 3,
+      "totalStock": 57,
+      "totalBuyingPrice": 17100,
+      "totalSellingPrice": 89700,
+      "expectedProfit": 72600,
+      "totalOpeningStock": 57,
+      "totalSoldStock": 0,
+      "totalRemainingStock": 57
+    },
+    "todaySale": {
+      "pos": 0,
+      "online": 0,
+      "total": 0
+    }
+  }
+}

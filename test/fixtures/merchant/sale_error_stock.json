@@ -1,0 +1,6 @@
+{
+  "status": 400,
+  "success": false,
+  "message": "Insufficient stock for Cotton Saree - COTTONSAREE-V0. Available: 40",
+  "errors": null
+}

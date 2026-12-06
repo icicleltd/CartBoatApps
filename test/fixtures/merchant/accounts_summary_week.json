@@ -1,0 +1,52 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Summary fetched successfully",
+  "data": {
+    "range": {
+      "from": "2026-11-27T11:12:26.011Z",
+      "to": "2026-12-04T11:12:26.011Z"
+    },
+    "income": {
+      "orders": 0,
+      "pos": 6417,
+      "manual": 700,
+      "manualByCategory": [
+        {
+          "category": "other",
+          "total": 700,
+          "count": 1
+        }
+      ],
+      "total": 7117,
+      "ordersCount": 0,
+      "posCount": 3
+    },
+    "expense": {
+      "total": 5000,
+      "byCategory": [
+        {
+          "category": "rent",
+          "total": 5000,
+          "count": 1
+        }
+      ]
+    },
+    "profit": 2117,
+    "inventory": {
+      "variants": 4,
+      "totalUnits": 50,
+      "costValue": 15000,
+      "retailValue": 79200,
+      "lowStockCount": 2
+    },
+    "daily": [
+      {
+        "date": "2026-12-04",
+        "income": 7117,
+        "expense": 5000,
+        "profit": 2117
+      }
+    ]
+  }
+}

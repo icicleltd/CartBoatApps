@@ -1,0 +1,25 @@
+{
+  "status": 201,
+  "success": true,
+  "message": "Coupon created",
+  "data": {
+    "code": "EID10",
+    "type": "percent",
+    "value": 10,
+    "maxDiscount": 200,
+    "minOrderAmount": 500,
+    "startsAt": null,
+    "expiresAt": "2027-01-03T11:12:26.017Z",
+    "usageLimit": 50,
+    "perUserLimit": 1,
+    "usedCount": 0,
+    "scope": "seller",
+    "sellerId": "6b129dcddb5c784f53939927",
+    "isActive": true,
+    "createdBy": "6b129dcddb5c784f53939926",
+    "_id": "6b12a01add64f210dba62b37",
+    "createdAt": "2026-12-04T11:12:26.020Z",
+    "updatedAt": "2026-12-04T11:12:26.020Z",
+    "__v": 0
+  }
+}

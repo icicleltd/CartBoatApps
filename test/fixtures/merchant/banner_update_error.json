@@ -1,0 +1,11 @@
+{
+  "status": 400,
+  "success": false,
+  "message": "Validation failed",
+  "errors": [
+    {
+      "field": "body.banner",
+      "message": "You can add maximum 5 banners."
+    }
+  ]
+}

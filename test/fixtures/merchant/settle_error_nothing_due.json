@@ -1,0 +1,6 @@
+{
+  "status": 400,
+  "success": false,
+  "message": "This customer has nothing due",
+  "errors": null
+}

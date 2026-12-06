@@ -1,0 +1,19 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Customer created successfully",
+  "data": {
+    "_id": "6b129dcedd64f210dba62b12",
+    "customerId": "6b129dce7abff2f19fc7e99f",
+    "name": "Karim Ahmed",
+    "phone": "+8801812345678",
+    "source": "pos",
+    "totalOrders": 0,
+    "totalPurchased": 0,
+    "totalPaid": 0,
+    "due": 0,
+    "credit": 0,
+    "tags": [],
+    "lastPurchasedAt": null
+  }
+}

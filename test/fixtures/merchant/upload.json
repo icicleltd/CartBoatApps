@@ -1,0 +1,14 @@
+{
+  "status": 201,
+  "success": true,
+  "message": "Image uploaded",
+  "data": {
+    "url": "http://localhost:5310/uploads/products/2026/12/01c1f7bb580f373fb4567b8fea67a1b8.webp",
+    "secure_url": "http://localhost:5310/uploads/products/2026/12/01c1f7bb580f373fb4567b8fea67a1b8.webp",
+    "public_id": "products/2026/12/01c1f7bb580f373fb4567b8fea67a1b8.webp",
+    "width": 1,
+    "height": 1,
+    "format": "webp",
+    "bytes": 96
+  }
+}

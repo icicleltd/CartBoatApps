@@ -1,0 +1,224 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "My inventory get  successfully",
+  "data": [
+    {
+      "_id": "6b129dcddb5c784f5393992c",
+      "name": "Cotton Saree",
+      "slug": "cotton-saree",
+      "sku": "SKU-COTTONSAREE",
+      "asin": "ACOTTONSAREE",
+      "productType": "NEW",
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "isActive": true,
+      "showOnHomepage": true,
+      "tags": [
+        "NEW_ARRIVAL"
+      ],
+      "displayPriceMin": 1200,
+      "displayPriceMax": 1200,
+      "category": {
+        "_id": "6b129dcddb5c784f53939924",
+        "name": "Sarees",
+        "slug": "sarees",
+        "slugPath": [
+          "fashion",
+          "sarees"
+        ]
+      },
+      "vendor": null,
+      "vendorId": null,
+      "variants": [
+        {
+          "_id": "6b129dcddb5c784f5393992d",
+          "sellerId": "6b129dcddb5c784f53939927",
+          "productId": "6b129dcddb5c784f5393992c",
+          "sku": "COTTONSAREE-V0",
+          "sellingPrice": 1200,
+          "buyingPrice": 300,
+          "stock": 40,
+          "lowStockAlert": 5,
+          "isActive": true,
+          "attributes": [
+            {
+              "key": "color",
+              "value": "c0"
+            }
+          ],
+          "image": "https://api.cartboat.com/uploads/products/p1.webp",
+          "discountType": "percentage",
+          "discountValue": 10,
+          "createdAt": "2026-12-04T11:02:37.567Z",
+          "updatedAt": "2026-12-04T11:02:37.567Z",
+          "todaySale": {
+            "pos": 0,
+            "online": 0,
+            "total": 0
+          }
+        }
+      ],
+      "totalStock": 40,
+      "variantCount": 1,
+      "todaySale": 0
+    },
+    {
+      "_id": "6b129dcddb5c784f5393992e",
+      "name": "Bluetooth Speaker",
+      "slug": "bluetooth-speaker",
+      "sku": "SKU-BLUETOOTHSPEAKER",
+      "asin": "ABLUETOOTHSPEAKER",
+      "productType": "NEW",
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "isActive": true,
+      "showOnHomepage": true,
+      "tags": [
+        "NEW_ARRIVAL"
+      ],
+      "displayPriceMin": 1800,
+      "displayPriceMax": 1800,
+      "category": {
+        "_id": "6b129dcddb5c784f53939925",
+        "name": "Electronics",
+        "slug": "electronics",
+        "slugPath": [
+          "electronics"
+        ]
+      },
+      "vendor": null,
+      "vendorId": null,
+      "variants": [
+        {
+          "_id": "6b129dcddb5c784f5393992f",
+          "sellerId": "6b129dcddb5c784f53939927",
+          "productId": "6b129dcddb5c784f5393992e",
+          "sku": "BLUETOOTHSPEAKER-V0",
+          "sellingPrice": 1800,
+          "buyingPrice": 300,
+          "stock": 2,
+          "lowStockAlert": 5,
+          "isActive": true,
+          "attributes": [
+            {
+              "key": "color",
+              "value": "c0"
+            }
+          ],
+          "image": "https://api.cartboat.com/uploads/products/p1.webp",
+          "discountType": null,
+          "discountValue": 0,
+          "createdAt": "2026-12-04T11:02:37.567Z",
+          "updatedAt": "2026-12-04T11:02:37.567Z",
+          "todaySale": {
+            "pos": 0,
+            "online": 0,
+            "total": 0
+          }
+        }
+      ],
+      "totalStock": 2,
+      "variantCount": 1,
+      "todaySale": 0
+    },
+    {
+      "_id": "6b129dcddb5c784f53939929",
+      "name": "Silk Saree Red",
+      "slug": "silk-saree-red",
+      "sku": "SKU-SILKSAREERED",
+      "asin": "ASILKSAREERED",
+      "productType": "NEW",
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "isActive": true,
+      "showOnHomepage": true,
+      "tags": [
+        "NEW_ARRIVAL"
+      ],
+      "displayPriceMin": 2500,
+      "displayPriceMax": 2700,
+      "category": {
+        "_id": "6b129dcddb5c784f53939924",
+        "name": "Sarees",
+        "slug": "sarees",
+        "slugPath": [
+          "fashion",
+          "sarees"
+        ]
+      },
+      "vendor": null,
+      "vendorId": null,
+      "variants": [
+        {
+          "_id": "6b129dcddb5c784f5393992b",
+          "sellerId": "6b129dcddb5c784f53939927",
+          "productId": "6b129dcddb5c784f53939929",
+          "sku": "SILKSAREERED-V1",
+          "sellingPrice": 2700,
+          "buyingPrice": 300,
+          "stock": 3,
+          "lowStockAlert": 5,
+          "isActive": true,
+          "attributes": [
+            {
+              "key": "color",
+              "value": "Blue"
+            }
+          ],
+          "image": "https://api.cartboat.com/uploads/products/p1.webp",
+          "discountType": null,
+          "discountValue": 0,
+          "createdAt": "2026-12-04T11:02:37.567Z",
+          "updatedAt": "2026-12-04T11:02:37.567Z",
+          "todaySale": {
+            "pos": 0,
+            "online": 0,
+            "total": 0
+          }
+        },
+        {
+          "_id": "6b129dcddb5c784f5393992a",
+          "sellerId": "6b129dcddb5c784f53939927",
+          "productId": "6b129dcddb5c784f53939929",
+          "sku": "SILKSAREERED-V0",
+          "sellingPrice": 2500,
+          "buyingPrice": 300,
+          "stock": 12,
+          "lowStockAlert": 5,
+          "isActive": true,
+          "attributes": [
+            {
+              "key": "color",
+              "value": "Red"
+            }
+          ],
+          "image": "https://api.cartboat.com/uploads/products/p1.webp",
+          "discountType": null,
+          "discountValue": 0,
+          "createdAt": "2026-12-04T11:02:37.567Z",
+          "updatedAt": "2026-12-04T11:02:37.567Z",
+          "todaySale": {
+            "pos": 0,
+            "online": 0,
+            "total": 0
+          }
+        }
+      ],
+      "totalStock": 15,
+      "variantCount": 2,
+      "todaySale": 0
+    }
+  ],
+  "pagination": {
+    "total": 3,
+    "page": 1,
+    "limit": 20,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  }
+}

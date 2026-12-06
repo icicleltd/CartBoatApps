@@ -3,6 +3,12 @@ import 'dart:io';
 import 'package:cartboat/core/l10n/strings.dart';
 import 'package:cartboat/core/l10n/strings_features.dart';
 import 'package:cartboat/core/l10n/strings_gaps.dart';
+import 'package:cartboat/core/l10n/strings_m_home.dart';
+import 'package:cartboat/core/l10n/strings_m_more.dart';
+import 'package:cartboat/core/l10n/strings_m_orders.dart';
+import 'package:cartboat/core/l10n/strings_m_pos.dart';
+import 'package:cartboat/core/l10n/strings_m_shopping.dart';
+import 'package:cartboat/core/l10n/strings_m_stock.dart';
 import 'package:cartboat/core/l10n/strings_more.dart';
 import 'package:cartboat/core/storage/prefs.dart';
 import 'package:cartboat/core/theme/app_theme.dart';
@@ -24,7 +30,17 @@ Set<String> placeholders(String s) => RegExp(r'\{(\w+)\}').allMatches(s).map((m)
 
 void main() {
   test('every key lives in exactly one table', () {
-    final total = kStrings.length + kStringsMore.length + kStringsFeatures.length + kStringsGaps.length;
+    final total =
+        kStrings.length +
+        kStringsMore.length +
+        kStringsFeatures.length +
+        kStringsGaps.length +
+        kStringsMHome.length +
+        kStringsMPos.length +
+        kStringsMOrders.length +
+        kStringsMStock.length +
+        kStringsMMore.length +
+        kStringsMShopping.length;
     expect(kAllStrings.length, total, reason: 'a key is defined in two l10n tables');
   });
 

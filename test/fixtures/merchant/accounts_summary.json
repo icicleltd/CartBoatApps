@@ -1,0 +1,40 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Summary fetched successfully",
+  "data": {
+    "range": {
+      "from": "2026-12-01T00:00:00.000Z",
+      "to": "2026-12-04T11:03:04.840Z"
+    },
+    "income": {
+      "orders": 0,
+      "pos": 6417,
+      "manual": 0,
+      "manualByCategory": [],
+      "total": 6417,
+      "ordersCount": 0,
+      "posCount": 3
+    },
+    "expense": {
+      "total": 0,
+      "byCategory": []
+    },
+    "profit": 6417,
+    "inventory": {
+      "variants": 4,
+      "totalUnits": 50,
+      "costValue": 15000,
+      "retailValue": 79200,
+      "lowStockCount": 2
+    },
+    "daily": [
+      {
+        "date": "2026-12-04",
+        "income": 6417,
+        "expense": 0,
+        "profit": 6417
+      }
+    ]
+  }
+}

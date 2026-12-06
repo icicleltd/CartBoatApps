@@ -1,0 +1,27 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Customers fetched successfully",
+  "data": [
+    {
+      "_id": "6b129dcedd64f210dba62b15",
+      "orders": 1,
+      "totalSpent": 2220,
+      "firstOrderAt": "2026-12-04T11:02:38.474Z",
+      "lastOrderAt": "2026-12-04T11:02:38.474Z",
+      "blocked": false,
+      "name": "Nila Akter",
+      "phone": "+8801911223344",
+      "due": 0,
+      "email": null
+    }
+  ],
+  "pagination": {
+    "total": 1,
+    "page": 1,
+    "limit": 20,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  }
+}

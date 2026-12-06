@@ -43,16 +43,39 @@ import '../../features/seller/verify_otp_screen.dart';
 import '../../features/shell/main_shell.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/wishlist/wishlist_screen.dart';
+import '../../features/merchant/home/merchant_home_screen.dart';
+import '../../features/merchant/more/merchant_more_screen.dart';
+import '../../features/merchant/more/more_routes.dart';
+import '../../features/merchant/orders/merchant_orders_screen.dart';
+import '../../features/merchant/orders/orders_routes.dart';
+import '../../features/merchant/pos/pos_routes.dart';
+import '../../features/merchant/pos/pos_screen.dart';
+import '../../features/merchant/shell/merchant_pending_screen.dart';
+import '../../features/merchant/shell/merchant_shell.dart';
+import '../../features/merchant/stock/stock_routes.dart';
+import '../../features/merchant/stock/stock_screen.dart';
+import '../../state/auth_controller.dart';
+import '../../state/shopping_mode.dart';
 import '../theme/transitions.dart';
+import 'merchant_paths.dart';
+import 'merchant_redirect.dart';
 import 'routes.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 final routerProvider = Provider<GoRouter>((ref) {
-  return GoRouter(
+  final refresh = ValueNotifier<int>(0);
+  ref.onDispose(refresh.dispose);
+
+  String? redirect(BuildContext context, GoRouterState state) =>
+      merchantRedirect(ref.read(currentUserProvider), state.matchedLocation, shopping: ref.read(shoppingModeProvider));
+
+  final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: Paths.splash,
     debugLogDiagnostics: false,
+    refreshListenable: refresh,
+    redirect: redirect,
     routes: [
       GoRoute(
         path: Paths.splash,
@@ -84,6 +107,41 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      GoRoute(
+        path: MPaths.pending,
+        pageBuilder: (context, state) => NoTransitionPage(key: state.pageKey, child: const MerchantPendingScreen()),
+      ),
+      StatefulShellRoute(
+        navigatorContainerBuilder: (context, shell, children) =>
+            FadeThroughBranches(currentIndex: shell.currentIndex, children: children),
+        pageBuilder: (context, state, shell) => riseUpPage(
+          key: state.pageKey,
+          child: MerchantShell(shell: shell),
+        ),
+        // order = bottom bar order: Store, Orders, POS, Stock, More
+        branches: [
+          StatefulShellBranch(
+            routes: [GoRoute(path: MPaths.store, builder: (context, state) => const MerchantHomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: MPaths.orders, builder: (context, state) => const MerchantOrdersScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: MPaths.pos, builder: (context, state) => const PosScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: MPaths.stock, builder: (context, state) => const StockScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: MPaths.more, builder: (context, state) => const MerchantMoreScreen())],
+          ),
+        ],
+      ),
+      // pushed over the merchant shell (each feature owns its file)
+      ...merchantPosRoutes(),
+      ...merchantOrdersRoutes(),
+      ...merchantStockRoutes(),
+      ...merchantMoreRoutes(),
       GoRoute(
         path: '/product/:slug',
         builder: (context, state) {
@@ -219,4 +277,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  // Signing in / out (or approval) flips between the shopper and the merchant experience.
+  ref.listen(currentUserProvider, (prev, next) {
+    final wasMerchant = prev?.isMerchant ?? false;
+    final isMerchant = next?.isMerchant ?? false;
+    if (!isMerchant) ref.read(shoppingModeProvider.notifier).set(false);
+    if (isMerchant && !wasMerchant) {
+      router.go(next!.shopApproved ? MPaths.store : MPaths.pending);
+    } else if (!isMerchant && wasMerchant) {
+      router.go(Paths.home);
+    } else if (isMerchant && prev?.shopApproved != next?.shopApproved) {
+      router.go(next!.shopApproved ? MPaths.store : MPaths.pending);
+    }
+    refresh.value++;
+  });
+  return router;
 });

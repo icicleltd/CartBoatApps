@@ -1,0 +1,31 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Get my all customer successfully",
+  "data": [
+    {
+      "_id": "6b129dcedd64f210dba62b12",
+      "customerId": "6b129dce7abff2f19fc7e99f",
+      "name": "Karim Ahmed",
+      "phone": "+8801812345678",
+      "source": "pos",
+      "totalOrders": 0,
+      "totalPurchased": 5697,
+      "totalPaid": 4617,
+      "due": 1080,
+      "credit": 0,
+      "tags": [],
+      "lastPurchasedAt": "2026-12-04T11:03:04.769Z",
+      "isActive": true,
+      "createdAt": "2026-12-04T11:02:38.304Z"
+    }
+  ],
+  "pagination": {
+    "total": 1,
+    "page": 1,
+    "limit": 10,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  }
+}

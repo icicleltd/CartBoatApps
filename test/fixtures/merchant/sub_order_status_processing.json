@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Status updated",
+  "data": {
+    "_id": "6b129dcedd64f210dba62b18",
+    "status": "processing",
+    "statusHistory": [
+      {
+        "status": "pending",
+        "at": "2026-12-04T11:02:38.472Z",
+        "by": null,
+        "note": "Order placed",
+        "_id": "6b129dcedd64f210dba62b1a"
+      },
+      {
+        "status": "processing",
+        "at": "2026-12-04T11:02:38.515Z",
+        "by": "6b129dcddb5c784f53939926",
+        "note": null,
+        "_id": "6b129dcedd64f210dba62b1e"
+      }
+    ]
+  }
+}

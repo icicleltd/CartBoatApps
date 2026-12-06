@@ -1,0 +1,41 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Entries fetched successfully",
+  "data": [
+    {
+      "_id": "6b12a019dd64f210dba62b36",
+      "sellerId": "6b129dcddb5c784f53939927",
+      "type": "income",
+      "category": "Other",
+      "amount": 700,
+      "date": "2026-12-04T11:12:25.993Z",
+      "note": null,
+      "createdBy": "6b129dcddb5c784f53939926",
+      "createdAt": "2026-12-04T11:12:25.994Z",
+      "updatedAt": "2026-12-04T11:12:25.994Z",
+      "__v": 0
+    },
+    {
+      "_id": "6b12a019dd64f210dba62b35",
+      "sellerId": "6b129dcddb5c784f53939927",
+      "type": "expense",
+      "category": "Rent",
+      "amount": 5000,
+      "date": "2026-12-04T11:12:25.975Z",
+      "note": "December shop rent",
+      "createdBy": "6b129dcddb5c784f53939926",
+      "createdAt": "2026-12-04T11:12:25.976Z",
+      "updatedAt": "2026-12-04T11:12:25.976Z",
+      "__v": 0
+    }
+  ],
+  "pagination": {
+    "total": 2,
+    "page": 1,
+    "limit": 20,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  }
+}

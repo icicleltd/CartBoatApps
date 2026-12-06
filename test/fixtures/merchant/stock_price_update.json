@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Variant stock and price updated successfully",
+  "data": {
+    "product": {
+      "_id": "6b12a020dd64f210dba62b3d",
+      "displayPriceMin": 1600,
+      "displayPriceMax": 1600,
+      "totalStock": 15,
+      "variantCount": 1
+    },
+    "variants": [
+      {
+        "_id": "6b12a020dd64f210dba62b3e",
+        "buyingPrice": 900,
+        "sellingPrice": 1600,
+        "profit": 700,
+        "profitMargin": 43.75,
+        "stock": 15
+      }
+    ]
+  }
+}

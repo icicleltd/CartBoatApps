@@ -1,0 +1,6 @@
+{
+  "status": 400,
+  "success": false,
+  "message": "Online payments must use /orders/initiate endpoint",
+  "errors": null
+}

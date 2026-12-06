@@ -1,0 +1,45 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "successfully",
+  "data": [
+    {
+      "_id": "6b12a015dd64f210dba62b30",
+      "name": "Garments",
+      "slug": "garments",
+      "fullPath": "Garments",
+      "parentId": null,
+      "parentName": null,
+      "ancestors": [],
+      "depth": 0,
+      "hasChildren": true,
+      "image": null
+    },
+    {
+      "_id": "6b12a015dd64f210dba62b31",
+      "name": "Panjabi",
+      "slug": "panjabi",
+      "fullPath": "Garments > Panjabi",
+      "parentId": "6b12a015dd64f210dba62b30",
+      "parentName": "Garments",
+      "ancestors": [
+        {
+          "_id": "6b12a015dd64f210dba62b30",
+          "name": "Garments",
+          "depth": 0
+        }
+      ],
+      "depth": 1,
+      "hasChildren": false,
+      "image": null
+    }
+  ],
+  "pagination": {
+    "total": 2,
+    "page": 1,
+    "limit": 50,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  }
+}

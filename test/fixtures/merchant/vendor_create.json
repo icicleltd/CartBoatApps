@@ -1,0 +1,19 @@
+{
+  "status": 201,
+  "success": true,
+  "message": "Vendor created successfully",
+  "data": {
+    "sellerId": "6b129dcddb5c784f53939927",
+    "name": "Own stock",
+    "totalPayable": 0,
+    "totalPaid": 0,
+    "due": 0,
+    "isActive": true,
+    "createdBy": "6b129dcddb5c784f53939926",
+    "_id": "6b12a015dd64f210dba62b32",
+    "notes": [],
+    "createdAt": "2026-12-04T11:12:21.181Z",
+    "updatedAt": "2026-12-04T11:12:21.181Z",
+    "__v": 0
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "status": 201,
+  "success": true,
+  "message": "sales created successfully",
+  "data": {
+    "sellerId": "6b129dcddb5c784f53939927",
+    "saleCode": "SL-20261204-00005",
+    "customer": null,
+    "items": [
+      {
+        "productId": "6b129dcddb5c784f5393992e",
+        "variantId": "6b129dcddb5c784f5393992f",
+        "productName": "Bluetooth Speaker",
+        "attributes": [
+          {
+            "key": "color",
+            "value": "c0",
+            "_id": "6b129de8dd64f210dba62b29"
+          }
+        ],
+        "sku": "BLUETOOTHSPEAKER-V0",
+        "image": null,
+        "quantity": 1,
+        "buyingPrice": 300,
+        "sellingPrice": 1800,
+        "discountType": null,
+        "discountValue": 0,
+        "discountAmount": 0,
+        "lineTotal": 1800,
+        "_id": "6b129de8dd64f210dba62b28"
+      }
+    ],
+    "grossAmount": 1800,
+    "posDiscountType": "flat",
+    "posDiscountValue": 0,
+    "posDiscountAmount": 0,
+    "discountTotal": 0,
+    "netAmount": 1800,
+    "paidAmount": 1800,
+    "dueAmount": 0,
+    "changeAmount": 0,
+    "paymentMethod": "cash",
+    "paymentStatus": "paid",
+    "creditUsed": 0,
+    "saleDate": "2026-12-04T11:03:04.738Z",
+    "note": null,
+    "status": "completed",
+    "createdBy": "6b129dcddb5c784f53939926",
+    "createdByType": "staff",
+    "_id": "6b129de8dd64f210dba62b27",
+    "createdAt": "2026-12-04T11:03:04.740Z",
+    "updatedAt": "2026-12-04T11:03:04.740Z",
+    "__v": 0
+  }
+}
