@@ -11,16 +11,10 @@ class MerchantProductRepository {
   MerchantProductRepository(this._api);
   final ApiClient _api;
 
-  /// The shop's own categories as a flat list (parents first), searchable by name.
+  /// The categories this shop can use (the platform's and its own) as a flat list (parents first), searchable by name.
   Future<List<CategoryOption>> categories({String? search}) async {
     final res = await _api.get('/category/tree', query: {'limit': 200, 'page': 1, 'search': search?.trim()});
     return asJsonList(res['data']).map(CategoryOption.fromJson).where((c) => c.id.isNotEmpty).toList();
-  }
-
-  Future<CategoryOption> createCategory(String name, {String? parentId}) async {
-    final res = await _api.post('/category', body: {'name': name.trim(), 'isActive': true, 'parentId': ?parentId});
-    final j = asJson(res['data']);
-    return CategoryOption(id: str(j['_id']), name: str(j['name'], name.trim()), fullPath: str(j['name'], name.trim()));
   }
 
   /// The supplier a new product's opening stock is booked against. Uses the shop's first

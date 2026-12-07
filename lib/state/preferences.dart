@@ -9,7 +9,7 @@ class ThemeModeController extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     final raw = ref.read(prefsProvider).getString(PrefKeys.themeMode);
-    return ThemeMode.values.firstWhere((m) => m.name == raw, orElse: () => ThemeMode.system);
+    return ThemeMode.values.firstWhere((m) => m.name == raw, orElse: () => ThemeMode.light);
   }
 
   void set(ThemeMode mode) {

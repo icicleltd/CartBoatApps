@@ -157,7 +157,7 @@ class _PromoCarouselState extends State<PromoCarousel> {
         const SizedBox(height: 12),
         ValueListenableBuilder<double>(
           valueListenable: _page,
-          builder: (context, page, _) => _PillIndicator(count: promos.length, page: page),
+          builder: (context, page, _) => PillIndicator(count: promos.length, page: page),
         ),
       ],
     );
@@ -296,8 +296,9 @@ class _PromoCard extends StatelessWidget {
   }
 }
 
-class _PillIndicator extends StatelessWidget {
-  const _PillIndicator({required this.count, required this.page});
+/// Dots under a hero carousel; the current one stretches into a pill.
+class PillIndicator extends StatelessWidget {
+  const PillIndicator({super.key, required this.count, required this.page});
   final int count;
   final double page;
 

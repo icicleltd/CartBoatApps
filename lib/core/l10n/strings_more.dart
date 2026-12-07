@@ -243,6 +243,7 @@ const Map<String, List<String>> kStringsMore = {
   'rewards.adjustment': ['Adjustment', 'সমন্বয়'],
 
   // ── shops (home rail, shop page, all-shops list)
+  'shop.visitCta': ['Visit shop', 'দোকান দেখুন'],
   'shop.railTitle': ['Shops on CartBoat', 'CartBoat-এর দোকান'],
   'shop.railSubtitle': ['Browse sellers and everything they sell', 'বিক্রেতাদের দোকান ঘুরে দেখুন'],
   'shop.listTitle': ['All shops', 'সব দোকান'],

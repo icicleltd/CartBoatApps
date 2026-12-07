@@ -4,7 +4,8 @@ import 'package:cartboat/data/models/product.dart';
 import 'package:cartboat/data/models/shop.dart';
 import 'package:cartboat/data/repositories/catalog_repository.dart';
 import 'package:cartboat/data/repositories/shop_repository.dart';
-import 'package:cartboat/features/home/widgets/home_sections.dart';
+import 'package:cartboat/features/home/widgets/promo_carousel.dart';
+import 'package:cartboat/features/home/widgets/shop_hero.dart';
 import 'package:cartboat/features/shops/shop_screen.dart';
 import 'package:cartboat/features/shops/shops_screen.dart';
 import 'package:cartboat/shared/widgets/net_image.dart';
@@ -200,32 +201,33 @@ void main() {
     });
   });
 
-  group('home shop rail', () {
+  group('home shop hero', () {
     for (final scale in [1.0, 2.0]) {
       testWidgets('lists the shops and fits at ${scale}x', (tester) async {
         final errors = <String>[];
         await _pump(
           tester,
-          const Scaffold(body: SingleChildScrollView(child: ShopRailSection())),
+          const Scaffold(body: SingleChildScrollView(child: ShopHeroSection())),
           repo: _FakeShops(),
           scale: scale,
           errors: errors,
         );
         expect(find.text('Shops on CartBoat'), findsOneWidget);
         expect(find.text('Shoroter Golpo'), findsOneWidget);
-        expect(find.text('4.6'), findsOneWidget);
+        expect(find.textContaining('4.6'), findsOneWidget);
         expect(find.text('New shop'), findsOneWidget);
         expect(errors, isEmpty, reason: errors.join('\n'));
       });
     }
 
-    testWidgets('leaves no hole when there are no shops', (tester) async {
+    testWidgets('shows the promo banners instead when there are no shops', (tester) async {
       await _pump(
         tester,
-        const Scaffold(body: SingleChildScrollView(child: ShopRailSection())),
+        const Scaffold(body: SingleChildScrollView(child: ShopHeroSection())),
         repo: _FakeShops(shops_: const []),
       );
       expect(find.text('Shops on CartBoat'), findsNothing);
+      expect(find.byType(PromoCarousel), findsOneWidget);
     });
   });
 

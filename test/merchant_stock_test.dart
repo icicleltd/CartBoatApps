@@ -53,17 +53,10 @@ class _FakeMerchant implements MerchantRepository {
 class _FakeProducts implements MerchantProductRepository {
   final saved = <(InventoryProduct, ProductEditDraft)>[];
   final created = <NewProductDraft>[];
-  final categoriesCreated = <String>[];
 
   @override
   Future<List<CategoryOption>> categories({String? search}) async =>
       (_fixture('category_tree')['data'] as List).map((e) => CategoryOption.fromJson(e as Map<String, dynamic>)).toList();
-
-  @override
-  Future<CategoryOption> createCategory(String name, {String? parentId}) async {
-    categoriesCreated.add(name);
-    return CategoryOption(id: 'newcat', name: name, fullPath: name);
-  }
 
   @override
   Future<String> createProduct(NewProductDraft draft) async {

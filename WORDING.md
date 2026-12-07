@@ -13,7 +13,7 @@ An earlier nautical pass was rejected: users did not understand it.
 | Shop | Shop | দোকান |
 | Merchant home tab | Home (title "Store" where it shows the shop) | হোম / দোকান |
 | POS tab | POS (subtitle "Ring up a sale") | পিওএস (বিক্রি করুন) |
-| Stock tab | Stock | স্টক |
+| Inventory tab (the section is "Inventory"; quantities stay "in stock", "low stock") | Inventory | ইনভেন্টরি |
 | Orders | Orders | অর্ডার |
 | More tab | More | আরও |
 | Reports | Reports | রিপোর্ট |

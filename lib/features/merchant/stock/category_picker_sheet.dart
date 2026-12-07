@@ -3,12 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
 import '../../../core/l10n/strings.dart';
-import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/product_form.dart';
-import '../../../data/repositories/merchant_product_repository.dart';
 import '../../../shared/widgets/common.dart';
-import '../../../shared/widgets/toast.dart';
 import '../../../state/stock_providers.dart';
 
 /// Opens the category picker; null when dismissed.
@@ -22,8 +19,8 @@ Future<CategoryOption?> pickCategory(BuildContext context, {String? selectedId})
   );
 }
 
-/// The shop's categories as an indented, searchable list, with a way to add one right here
-/// (a new shop has none, and a product cannot be saved without one).
+/// The categories a product can go in, as an indented, searchable list. Shops only pick from
+/// what already exists; new categories are made by the CartBoat admin.
 class CategoryPickerSheet extends ConsumerStatefulWidget {
   const CategoryPickerSheet({super.key, this.selectedId});
   final String? selectedId;
@@ -34,33 +31,11 @@ class CategoryPickerSheet extends ConsumerStatefulWidget {
 
 class _CategoryPickerSheetState extends ConsumerState<CategoryPickerSheet> {
   final _search = TextEditingController();
-  final _newName = TextEditingController();
-  bool _creating = false;
 
   @override
   void dispose() {
     _search.dispose();
-    _newName.dispose();
     super.dispose();
-  }
-
-  Future<void> _create() async {
-    final name = _newName.text.trim();
-    if (name.length < 2) {
-      AppToast.error(context, context.tr('m.stock.category.nameShort'));
-      return;
-    }
-    setState(() => _creating = true);
-    try {
-      final created = await ref.read(merchantProductRepositoryProvider).createCategory(name);
-      ref.invalidate(categoryOptionsProvider);
-      if (mounted) Navigator.pop(context, created);
-    } catch (e) {
-      if (mounted) {
-        setState(() => _creating = false);
-        AppToast.error(context, ApiException.from(e));
-      }
-    }
   }
 
   @override
@@ -126,28 +101,6 @@ class _CategoryPickerSheetState extends ConsumerState<CategoryPickerSheet> {
                     },
                   );
                 },
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-              decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _newName,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(labelText: context.tr('m.stock.category.newName')),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  FilledButton(
-                    onPressed: _creating ? null : _create,
-                    child: _creating
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(context.tr('m.stock.category.create')),
-                  ),
-                ],
               ),
             ),
           ],

@@ -1,9 +1,9 @@
 /// Merchant mode (stock & products): key → [English, Bangla]. Keys are prefixed `m.stock.` and must stay
 /// unique across every l10n table (`test/strings_test.dart` checks).
 const Map<String, List<String>> kStringsMStock = {
-  'm.stock.title': ['Stock', 'স্টক'],
+  'm.stock.title': ['Inventory', 'ইনভেন্টরি'],
   'm.stock.add': ['Add product', 'পণ্য যোগ করুন'],
-  'm.stock.back': ['Back to stock', 'স্টকে ফিরে যান'],
+  'm.stock.back': ['Back to inventory', 'ইনভেন্টরিতে ফিরে যান'],
   'm.stock.cancel': ['Cancel', 'বাতিল'],
   'm.stock.save': ['Save', 'সংরক্ষণ'],
   'm.stock.undo': ['Undo', 'ফিরিয়ে দিন'],
@@ -16,8 +16,8 @@ const Map<String, List<String>> kStringsMStock = {
   'm.stock.sum.products': ['Products', 'পণ্য'],
   'm.stock.sum.units': ['Units in stock', 'স্টকে আছে (পিস)'],
   'm.stock.sum.low': ['Low stock', 'স্টক কম'],
-  'm.stock.sum.cost': ['Stock cost', 'স্টকের ক্রয়মূল্য'],
-  'm.stock.sum.value': ['Stock value', 'স্টকের বিক্রয়মূল্য'],
+  'm.stock.sum.cost': ['Inventory cost', 'ইনভেন্টরির ক্রয়মূল্য'],
+  'm.stock.sum.value': ['Inventory value', 'ইনভেন্টরির বিক্রয়মূল্য'],
   'm.stock.sum.profit': ['Expected profit', 'সম্ভাব্য লাভ'],
   'm.stock.pill.out': ['Sold out', 'শেষ'],
   'm.stock.pill.low': ['Low: {n} left', 'কম: {n}টি আছে'],
@@ -120,16 +120,10 @@ const Map<String, List<String>> kStringsMStock = {
   'm.stock.category.pick': ['Choose a category', 'ক্যাটেগরি বাছুন'],
   'm.stock.category.search': ['Search categories', 'ক্যাটেগরি খুঁজুন'],
   'm.stock.category.none': [
-    'You have no categories yet. Add your first one below.',
-    'এখনো কোনো ক্যাটেগরি নেই। নিচে প্রথমটি যোগ করুন।',
+    'No categories are available yet. Please contact CartBoat support.',
+    'এখনো কোনো ক্যাটেগরি নেই। CartBoat সহায়তায় যোগাযোগ করুন।',
   ],
   'm.stock.category.noMatch': ['No category matches your search.', 'সার্চের সাথে কোনো ক্যাটেগরি মেলেনি।'],
-  'm.stock.category.newName': ['New category name', 'নতুন ক্যাটেগরির নাম'],
-  'm.stock.category.create': ['Add', 'যোগ করুন'],
-  'm.stock.category.nameShort': [
-    'Type at least 2 letters for the category name.',
-    'ক্যাটেগরির নামে কমপক্ষে ২টি অক্ষর লিখুন।',
-  ],
   'm.stock.defaultVendor': ['Own stock', 'নিজস্ব স্টক'],
   'm.stock.uploadFailed': [
     'The photo could not be uploaded. Try again.',

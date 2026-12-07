@@ -17,7 +17,7 @@ import '../../state/catalog_providers.dart';
 import '../../state/order_providers.dart';
 import '../../state/shop_providers.dart';
 import 'widgets/home_sections.dart';
-import 'widgets/promo_carousel.dart';
+import 'widgets/shop_hero.dart';
 
 const _forYou = ProductQuery();
 const _flash = ProductQuery(tag: 'FLASH_SALE');
@@ -134,7 +134,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
                 gap(20),
-                SliverToBoxAdapter(child: enter(const PromoCarousel(), 1)),
+                SliverToBoxAdapter(child: enter(const ShopHeroSection(), 1)),
                 gap(26),
                 SliverToBoxAdapter(
                   child: enter(
@@ -148,8 +148,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 gap(14),
                 SliverToBoxAdapter(child: enter(const CategoryStrip(), 3)),
-                gap(26),
-                SliverToBoxAdapter(child: enter(const ShopRailSection(), 4)),
                 gap(26),
                 SliverToBoxAdapter(
                   child: enter(
