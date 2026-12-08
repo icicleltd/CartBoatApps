@@ -16,6 +16,7 @@ import '../../../data/models/seller_order.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../state/seller_order_providers.dart';
+import '../../../shared/widgets/segmented_tabs.dart';
 import 'merchant_order_widgets.dart';
 
 enum OrdersSegment { online, pos }
@@ -74,7 +75,7 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-              child: OrdersSegmented(
+              child: SegmentedTabs(
                 labels: [context.tr('m.orders.seg.online'), context.tr('m.orders.seg.pos')],
                 index: _segment.index,
                 onChanged: (i) => setState(() => _segment = OrdersSegment.values[i]),

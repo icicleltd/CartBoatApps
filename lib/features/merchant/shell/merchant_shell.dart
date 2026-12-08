@@ -22,7 +22,7 @@ const _tabs = [
   _MTab('m.home.title', PhosphorIconsRegular.storefront, PhosphorIconsFill.storefront),
   _MTab('m.orders.title', PhosphorIconsRegular.receipt, PhosphorIconsFill.receipt),
   _MTab('m.pos.title', PhosphorIconsRegular.cashRegister, PhosphorIconsFill.cashRegister),
-  _MTab('m.stock.title', PhosphorIconsRegular.package, PhosphorIconsFill.package),
+  _MTab('m.stock.tab', PhosphorIconsRegular.package, PhosphorIconsFill.package),
   _MTab('m.more.title', PhosphorIconsRegular.dotsThreeOutline, PhosphorIconsFill.dotsThreeOutline),
 ];
 

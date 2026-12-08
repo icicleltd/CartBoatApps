@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
+import '../data/models/business_report.dart';
 import '../data/models/merchant_reports.dart';
 import '../data/repositories/merchant_reports_repository.dart';
 import 'merchant_providers.dart' show dashboardStatsProvider;
@@ -11,6 +12,20 @@ final salesReportProvider = FutureProvider.autoDispose.family<SalesReport, Repor
 
 final accountsSummaryProvider = FutureProvider.autoDispose.family<AccountsSummary, ReportPeriod>(
   (ref, period) => ref.watch(merchantReportsRepositoryProvider).accountsSummary(period),
+);
+
+/// Every sale of a span of days (the detailed sales report).
+final salesDetailProvider = FutureProvider.autoDispose.family<SalesDetail, ReportRange>(
+  (ref, range) => ref.watch(merchantReportsRepositoryProvider).salesDetail(range),
+);
+
+final rangeSummaryProvider = FutureProvider.autoDispose.family<AccountsSummary, ReportRange>(
+  (ref, range) => ref.watch(merchantReportsRepositoryProvider).accountsSummaryFor(range),
+);
+
+/// The whole inventory as report rows.
+final stockReportProvider = FutureProvider.autoDispose<StockReport>(
+  (ref) => ref.watch(merchantReportsRepositoryProvider).stockReport(),
 );
 
 final accountEntriesProvider = FutureProvider.autoDispose<EntryPage>(
@@ -48,5 +63,7 @@ void refreshAfterSettlement(void Function(ProviderOrFamily provider) invalidate)
   invalidate(accountsSummaryProvider);
   invalidate(accountEntriesProvider);
   invalidate(salesReportProvider);
+  invalidate(salesDetailProvider);
+  invalidate(rangeSummaryProvider);
   invalidate(dashboardStatsProvider);
 }

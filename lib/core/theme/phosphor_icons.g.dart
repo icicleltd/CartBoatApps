@@ -13,6 +13,7 @@ abstract final class PhosphorIconsRegular {
   static const bell = IconData(0xe0ce, fontFamily: 'PhosphorRegular');
   static const buildings = IconData(0xe102, fontFamily: 'PhosphorRegular');
   static const calendar = IconData(0xe108, fontFamily: 'PhosphorRegular');
+  static const calendarBlank = IconData(0xe10a, fontFamily: 'PhosphorRegular');
   static const camera = IconData(0xe10e, fontFamily: 'PhosphorRegular');
   static const cashRegister = IconData(0xed80, fontFamily: 'PhosphorRegular');
   static const clockCounterClockwise = IconData(0xe1a0, fontFamily: 'PhosphorRegular');
@@ -35,6 +36,7 @@ abstract final class PhosphorIconsRegular {
   static const receipt = IconData(0xe3ec, fontFamily: 'PhosphorRegular');
   static const shoppingBag = IconData(0xe416, fontFamily: 'PhosphorRegular');
   static const shoppingBagOpen = IconData(0xe418, fontFamily: 'PhosphorRegular');
+  static const sortAscending = IconData(0xe444, fontFamily: 'PhosphorRegular');
   static const squaresFour = IconData(0xe464, fontFamily: 'PhosphorRegular');
   static const storefront = IconData(0xe470, fontFamily: 'PhosphorRegular');
   static const tag = IconData(0xe478, fontFamily: 'PhosphorRegular');
@@ -61,6 +63,7 @@ abstract final class PhosphorIconsBold {
   static const circleHalf = IconData(0xe18c, fontFamily: 'PhosphorBold');
   static const coins = IconData(0xe78e, fontFamily: 'PhosphorBold');
   static const copy = IconData(0xe1ca, fontFamily: 'PhosphorBold');
+  static const downloadSimple = IconData(0xe20c, fontFamily: 'PhosphorBold');
   static const handCoins = IconData(0xea8c, fontFamily: 'PhosphorBold');
   static const lockSimple = IconData(0xe308, fontFamily: 'PhosphorBold');
   static const magnifyingGlass = IconData(0xe30c, fontFamily: 'PhosphorBold');
@@ -76,6 +79,7 @@ abstract final class PhosphorIconsBold {
   static const receipt = IconData(0xe3ec, fontFamily: 'PhosphorBold');
   static const recycle = IconData(0xe75a, fontFamily: 'PhosphorBold');
   static const sailboat = IconData(0xe78a, fontFamily: 'PhosphorBold');
+  static const shareNetwork = IconData(0xe408, fontFamily: 'PhosphorBold');
   static const shoppingBagOpen = IconData(0xe418, fontFamily: 'PhosphorBold');
   static const slidersHorizontal = IconData(0xe434, fontFamily: 'PhosphorBold');
   static const sparkle = IconData(0xe6a2, fontFamily: 'PhosphorBold');
@@ -158,6 +162,7 @@ abstract final class PhosphorIconsDuotone {
   static const drop = IconData(0xe211, fontFamily: 'PhosphorDuotone');
   static const envelopeOpen = IconData(0xe217, fontFamily: 'PhosphorDuotone');
   static const eye = IconData(0xe221, fontFamily: 'PhosphorDuotone');
+  static const fileCsv = IconData(0xeb1d, fontFamily: 'PhosphorDuotone');
   static const firstAidKit = IconData(0xe571, fontFamily: 'PhosphorDuotone');
   static const flowerTulip = IconData(0xeacd, fontFamily: 'PhosphorDuotone');
   static const gameController = IconData(0xe26f, fontFamily: 'PhosphorDuotone');
@@ -197,6 +202,7 @@ abstract final class PhosphorIconsDuotone {
   static const sneaker = IconData(0xe80d, fontFamily: 'PhosphorDuotone');
   static const soccerBall = IconData(0xe717, fontFamily: 'PhosphorDuotone');
   static const sparkle = IconData(0xe6a3, fontFamily: 'PhosphorDuotone');
+  static const stack = IconData(0xe467, fontFamily: 'PhosphorDuotone');
   static const storefront = IconData(0xe471, fontFamily: 'PhosphorDuotone');
   static const tShirt = IconData(0xe671, fontFamily: 'PhosphorDuotone');
   static const tag = IconData(0xe479, fontFamily: 'PhosphorDuotone');
@@ -248,6 +254,7 @@ const phosphorDuotoneSecondary = <int, IconData>{
   0xe211: IconData(0xe210, fontFamily: 'PhosphorDuotone'),
   0xe217: IconData(0xe216, fontFamily: 'PhosphorDuotone'),
   0xe221: IconData(0xe220, fontFamily: 'PhosphorDuotone'),
+  0xeb1d: IconData(0xeb1c, fontFamily: 'PhosphorDuotone'),
   0xe571: IconData(0xe570, fontFamily: 'PhosphorDuotone'),
   0xeacd: IconData(0xeacc, fontFamily: 'PhosphorDuotone'),
   0xe26f: IconData(0xe26e, fontFamily: 'PhosphorDuotone'),
@@ -287,6 +294,7 @@ const phosphorDuotoneSecondary = <int, IconData>{
   0xe80d: IconData(0xe80c, fontFamily: 'PhosphorDuotone'),
   0xe717: IconData(0xe716, fontFamily: 'PhosphorDuotone'),
   0xe6a3: IconData(0xe6a2, fontFamily: 'PhosphorDuotone'),
+  0xe467: IconData(0xe466, fontFamily: 'PhosphorDuotone'),
   0xe471: IconData(0xe470, fontFamily: 'PhosphorDuotone'),
   0xe671: IconData(0xe670, fontFamily: 'PhosphorDuotone'),
   0xe479: IconData(0xe478, fontFamily: 'PhosphorDuotone'),

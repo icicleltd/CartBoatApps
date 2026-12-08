@@ -12,14 +12,32 @@ import '../../shared/widgets/toast.dart';
 import '../auth/auth_widgets.dart';
 import '../../core/l10n/strings.dart';
 
-class BecomeSellerScreen extends ConsumerStatefulWidget {
+class BecomeSellerScreen extends StatelessWidget {
   const BecomeSellerScreen({super.key});
 
   @override
-  ConsumerState<BecomeSellerScreen> createState() => _BecomeSellerScreenState();
+  Widget build(BuildContext context) {
+    return AuthScaffold(
+      title: context.tr('f.open_your_shop'),
+      subtitle: context.tr('f.sell_to_shoppers_across_cartboat_setup'),
+      headerIcon: PhosphorIconsDuotone.storefront,
+      closeIcon: PhosphorIconsBold.arrowLeft,
+      onClose: () => context.popOrHome(),
+      children: const [SellerSignupForm()],
+    );
+  }
 }
 
-class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
+/// The shop sign-up: perks, shop details and the button that emails a code. Used on its own
+/// screen and as the Merchant tab of Create account.
+class SellerSignupForm extends ConsumerStatefulWidget {
+  const SellerSignupForm({super.key});
+
+  @override
+  ConsumerState<SellerSignupForm> createState() => _SellerSignupFormState();
+}
+
+class _SellerSignupFormState extends ConsumerState<SellerSignupForm> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
@@ -96,12 +114,8 @@ class _BecomeSellerScreenState extends ConsumerState<BecomeSellerScreen> {
       ),
     );
 
-    return AuthScaffold(
-      title: context.tr('f.open_your_shop'),
-      subtitle: context.tr('f.sell_to_shoppers_across_cartboat_setup'),
-      headerIcon: PhosphorIconsDuotone.storefront,
-      closeIcon: PhosphorIconsBold.arrowLeft,
-      onClose: () => context.popOrHome(),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 4),

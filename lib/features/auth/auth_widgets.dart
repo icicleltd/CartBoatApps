@@ -83,10 +83,11 @@ class AuthScaffold extends StatelessWidget {
                 style: context.text.bodyLarge?.copyWith(color: p.muted),
               ).animate().fadeIn(delay: 140.ms, duration: 360.ms).slideY(begin: 0.25, curve: Motion.emphasized),
               const SizedBox(height: 30),
+              // a fixed lift, not a share of the height: a whole form can be one tall child
               ...children
                   .animate(interval: 50.ms, delay: 200.ms)
                   .fadeIn(duration: 360.ms)
-                  .slideY(begin: 0.15, curve: Motion.emphasized),
+                  .moveY(begin: 12, curve: Motion.emphasized),
             ],
           ),
         ),

@@ -2,6 +2,7 @@
 /// unique across every l10n table (`test/strings_test.dart` checks).
 const Map<String, List<String>> kStringsMStock = {
   'm.stock.title': ['Inventory', 'ইনভেন্টরি'],
+  'm.stock.tab': ['Stock', 'স্টক'],
   'm.stock.add': ['Add product', 'পণ্য যোগ করুন'],
   'm.stock.back': ['Back to inventory', 'ইনভেন্টরিতে ফিরে যান'],
   'm.stock.cancel': ['Cancel', 'বাতিল'],

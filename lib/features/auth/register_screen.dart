@@ -10,14 +10,19 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/common.dart';
 import '../../shared/widgets/pressable.dart';
+import '../../shared/widgets/segmented_tabs.dart';
 import '../../shared/widgets/toast.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../state/engagement_providers.dart';
 import '../legal/legal_page_screen.dart';
+import '../seller/become_seller_screen.dart';
 import 'auth_widgets.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.merchant = false});
+
+  /// Open on the Merchant tab.
+  final bool merchant;
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -33,6 +38,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _agreed = false;
   bool _loading = false;
   bool _agreeError = false;
+  late bool _merchant = widget.merchant;
 
   @override
   void dispose() {
@@ -77,9 +83,47 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final p = context.palette;
     return AuthScaffold(
       title: context.tr('register.title'),
-      subtitle: context.tr('f.use_your_phone_number_or_email'),
+      subtitle: context.tr(_merchant ? 'register.merchantSub' : 'f.use_your_phone_number_or_email'),
       closeIcon: PhosphorIconsBold.arrowLeft,
       onClose: () => context.canPop() ? context.pop() : context.go(Paths.home),
+      children: [
+        SegmentedTabs(
+          labels: [context.tr('register.tab.customer'), context.tr('register.tab.merchant')],
+          index: _merchant ? 1 : 0,
+          onChanged: (i) {
+            FocusScope.of(context).unfocus();
+            setState(() => _merchant = i == 1);
+          },
+        ),
+        const SizedBox(height: 22),
+        // each tab keeps its own fields; switching back does not lose what was typed
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Offstage(offstage: _merchant, child: _customerForm(context, p)),
+            Offstage(offstage: !_merchant, child: const SellerSignupForm()),
+          ],
+        ),
+        const SizedBox(height: 22),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(context.tr('register.have'), style: context.text.bodyMedium),
+            Pressable(
+              minTapTarget: kMinTapTarget,
+              onTap: () => context.pushReplacement(Paths.login),
+              child: Text(context.tr('login.button'), style: context.text.labelLarge?.copyWith(color: p.primary)),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _customerForm(BuildContext context, AppPalette p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Form(
           key: _form,
@@ -196,19 +240,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ),
         const SizedBox(height: 14),
         PrimaryButton(label: context.tr('register.button'), loading: _loading, onPressed: _submit),
-        const SizedBox(height: 22),
-        Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(context.tr('register.have'), style: context.text.bodyMedium),
-            Pressable(
-              minTapTarget: kMinTapTarget,
-              onTap: () => context.pushReplacement(Paths.login),
-              child: Text(context.tr('login.button'), style: context.text.labelLarge?.copyWith(color: p.primary)),
-            ),
-          ],
-        ),
       ],
     );
   }

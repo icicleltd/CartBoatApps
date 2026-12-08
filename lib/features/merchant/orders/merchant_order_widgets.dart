@@ -84,63 +84,6 @@ class OrderFilterChip extends StatelessWidget {
   }
 }
 
-/// Two-option switch at the top of the Orders tab.
-class OrdersSegmented extends StatelessWidget {
-  const OrdersSegmented({super.key, required this.labels, required this.index, required this.onChanged});
-
-  final List<String> labels;
-  final int index;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(16)),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: Pressable(
-                scale: 0.97,
-                selected: i == index,
-                semanticLabel: labels[i],
-                minTapTarget: kMinTapTarget,
-                onTap: () {
-                  if (i != index) HapticFeedback.selectionClick();
-                  onChanged(i);
-                },
-                child: AnimatedContainer(
-                  duration: Motion.medium,
-                  curve: Motion.emphasized,
-                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: i == index ? p.surface : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: i == index ? [BoxShadow(color: p.shadow, blurRadius: 10, offset: const Offset(0, 3))] : null,
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      labels[i],
-                      maxLines: 1,
-                      style: context.text.labelLarge?.copyWith(
-                        color: i == index ? p.ink : p.muted,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Search box with a clear button; the owner debounces the text.
 class OrdersSearchField extends StatelessWidget {
   const OrdersSearchField({super.key, required this.controller, required this.hint, required this.onChanged});

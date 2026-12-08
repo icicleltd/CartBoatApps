@@ -194,7 +194,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Paths.login,
         pageBuilder: (context, state) => slideUpPage(key: state.pageKey, child: const LoginScreen()),
       ),
-      GoRoute(path: Paths.register, builder: (context, state) => const RegisterScreen()),
+      GoRoute(
+        path: Paths.register,
+        builder: (context, state) => RegisterScreen(merchant: state.uri.queryParameters['as'] == 'merchant'),
+      ),
       GoRoute(path: Paths.becomeSeller, builder: (context, state) => const BecomeSellerScreen()),
       GoRoute(
         path: Paths.forgotPassword,

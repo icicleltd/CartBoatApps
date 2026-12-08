@@ -69,6 +69,55 @@ class AccountScreen extends ConsumerWidget {
             : _ProfileCard(key: ValueKey(user.id), user: user),
       ),
       const SizedBox(height: 16),
+      if (user == null || !user.isSeller)
+        Pressable(
+          scale: 0.98,
+          onTap: () => context.push(Paths.becomeSeller),
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              borderRadius: Radii.card,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: kCoralBannerColors,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const AppIcon(PhosphorIconsFill.storefront, color: Colors.white, size: 26),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.tr('f.become_a_seller'),
+                        style: context.text.titleMedium?.copyWith(color: Colors.white),
+                      ),
+                      Text(
+                        context.tr('f.open_your_shop_and_reach_every'),
+                        style: context.text.bodySmall?.copyWith(
+                          color: Colors.white.withValues(alpha: kBannerSecondaryAlpha),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const AppIcon(PhosphorIconsBold.arrowRight, color: Colors.white, size: 18),
+              ],
+            ),
+          ),
+        ),
+      if (user == null || !user.isSeller) const SizedBox(height: 16),
       Row(
         children: [
           Expanded(
@@ -163,55 +212,6 @@ class AccountScreen extends ConsumerWidget {
         ],
       ),
       const SizedBox(height: 16),
-      if (user == null || !user.isSeller)
-        Pressable(
-          scale: 0.98,
-          onTap: () => context.push(Paths.becomeSeller),
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              borderRadius: Radii.card,
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: kCoralBannerColors,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const AppIcon(PhosphorIconsFill.storefront, color: Colors.white, size: 26),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.tr('f.become_a_seller'),
-                        style: context.text.titleMedium?.copyWith(color: Colors.white),
-                      ),
-                      Text(
-                        context.tr('f.open_your_shop_and_reach_every'),
-                        style: context.text.bodySmall?.copyWith(
-                          color: Colors.white.withValues(alpha: kBannerSecondaryAlpha),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const AppIcon(PhosphorIconsBold.arrowRight, color: Colors.white, size: 18),
-              ],
-            ),
-          ),
-        ),
-      if (user == null || !user.isSeller) const SizedBox(height: 16),
       _Group(title: context.tr('acct.preferences'), children: [const _AppearanceTile(), const _LanguageTile()]),
       const SizedBox(height: 16),
       if (user != null) ...[

@@ -3,8 +3,11 @@ import 'dart:io';
 
 import 'package:cartboat/core/storage/prefs.dart';
 import 'package:cartboat/core/theme/app_theme.dart';
+import 'package:cartboat/data/models/business_report.dart';
+import 'package:cartboat/data/models/inventory.dart';
 import 'package:cartboat/data/models/merchant.dart';
 import 'package:cartboat/data/models/merchant_reports.dart';
+import 'package:cartboat/data/models/sale.dart';
 import 'package:cartboat/data/models/shop.dart';
 import 'package:cartboat/data/models/user.dart';
 import 'package:cartboat/data/repositories/merchant_reports_repository.dart';
@@ -13,6 +16,7 @@ import 'package:cartboat/features/merchant/more/accounts_screen.dart';
 import 'package:cartboat/features/merchant/more/coupons_screen.dart';
 import 'package:cartboat/features/merchant/more/customers_screen.dart';
 import 'package:cartboat/features/merchant/more/merchant_more_screen.dart';
+import 'package:cartboat/features/merchant/more/more_widgets.dart' show ChoiceChipTile;
 import 'package:cartboat/features/merchant/more/reports_screen.dart';
 import 'package:cartboat/features/merchant/more/shop_profile_screen.dart';
 import 'package:cartboat/state/auth_controller.dart';
@@ -31,6 +35,7 @@ class _FakeRepo implements MerchantReportsRepository {
 
   final bool failReports;
   final salesPeriods = <ReportPeriod>[];
+  final salesRanges = <ReportRange>[];
   final searches = <String>[];
   final addedCustomers = <String>[];
   final toggled = <String, bool>{};
@@ -46,6 +51,45 @@ class _FakeRepo implements MerchantReportsRepository {
   @override
   Future<AccountsSummary> accountsSummary(ReportPeriod period) async =>
       AccountsSummary.fromJson(_fixture('accounts_summary_week')['data'] as Map<String, dynamic>);
+
+  @override
+  Future<AccountsSummary> accountsSummaryFor(ReportRange range) async {
+    if (failReports) throw Exception('boom');
+    return AccountsSummary.fromJson(_fixture('accounts_summary_week')['data'] as Map<String, dynamic>);
+  }
+
+  /// Today has no sales; any other range has the three fixture sales plus one online order.
+  @override
+  Future<SalesDetail> salesDetail(ReportRange range, {int maxPages = 50}) async {
+    salesRanges.add(range);
+    if (failReports) throw Exception('boom');
+    if (range.days == 1) return SalesDetail(sales: const []);
+    return SalesDetail(
+      sales: [
+        SaleHistoryRow(
+          id: 'o1',
+          code: 'SUB-0001',
+          date: DateTime.utc(2026, 12, 3, 9),
+          amount: 900,
+          channel: 'online',
+          commission: 90,
+          earning: 810,
+          customerName: 'Nadia Islam',
+          customerPhone: '+8801711111111',
+          lines: const [SaleLine(name: 'Leather Wallet', sku: 'WALLET-V0', quantity: 1, unitPrice: 900, lineTotal: 900)],
+        ),
+        for (final j in _fixture('sales_my')['data'] as List) SaleHistoryRow.fromJson(j as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  @override
+  Future<StockReport> stockReport({int maxPages = 30}) async {
+    if (failReports) throw Exception('boom');
+    return StockReport.fromProducts([
+      for (final j in _fixture('inventory')['data'] as List) InventoryProduct.fromJson(j as Map<String, dynamic>),
+    ]);
+  }
 
   @override
   Future<EntryPage> entries({int page = 1, int limit = 30, bool? income}) async => EntryPage(
@@ -295,26 +339,74 @@ void main() {
 
   group('Reports', () {
     for (final scale in [1.0, 2.0]) {
-      testWidgets('switching the period reloads the report (${scale}x)', (tester) async {
+      testWidgets('business tab: sales, profit and stock together (${scale}x)', (tester) async {
         final errors = <String>[];
         final repo = _FakeRepo();
         await _pump(tester, const ReportsScreen(), repo: repo, scale: scale, errors: errors);
-        // today is empty in the fake
-        expect(find.text('No sales in this period'), findsOneWidget);
-        expect(repo.salesPeriods, [ReportPeriod.today]);
+        expect(find.text('Business'), findsOneWidget);
+        expect(find.text('Sales amount'), findsOneWidget);
+        expect(repo.salesRanges.single.days, 1);
+        await tester.scrollUntilVisible(find.text('Profit & loss'), 400, scrollable: find.byType(Scrollable).first);
+        await tester.scrollUntilVisible(find.text('Stock right now'), 400, scrollable: find.byType(Scrollable).first);
+        expect(find.text('Units in stock'), findsOneWidget);
+        expect(errors, isEmpty, reason: errors.join('\n'));
+      });
 
-        await tester.tap(find.text('This week'));
+      testWidgets('sales tab: dates, channel and search filter the sales (${scale}x)', (tester) async {
+        final errors = <String>[];
+        final repo = _FakeRepo();
+        await _pump(tester, const ReportsScreen(initialTab: 1), repo: repo, scale: scale, errors: errors);
+        expect(find.text('No sales in this period'), findsOneWidget);
+
+        await tester.tap(find.text('Last 7 days'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
-        expect(repo.salesPeriods.last, ReportPeriod.week);
+        expect(repo.salesRanges.last.days, 7);
         expect(find.text('No sales in this period'), findsNothing);
-        expect(find.text('Best sellers'), findsOneWidget);
-        expect(find.text('Silk Saree Red'), findsOneWidget);
-        await tester.scrollUntilVisible(find.text('Profit & loss'), 400, scrollable: find.byType(Scrollable).first);
-        expect(find.text('Profit & loss'), findsOneWidget);
+        final list = find.byType(Scrollable).first;
+        await tester.scrollUntilVisible(find.text('Number of sales'), 300, scrollable: list);
+        await tester.scrollUntilVisible(find.text('Cotton Saree'), 300, scrollable: list);
+        expect(find.text('Products sold'), findsWidgets);
+
+        // online only: the counter sales drop out
+        final onlineChip = find.widgetWithText(ChoiceChipTile, 'Online');
+        await tester.drag(list, const Offset(0, 4000));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(onlineChip);
+        await tester.pumpAndSettle();
+        await tester.tap(onlineChip);
+        await tester.pump();
+        await tester.scrollUntilVisible(find.text('Leather Wallet'), 300, scrollable: list);
+        expect(find.text('Cotton Saree'), findsNothing);
+        expect(errors, isEmpty, reason: errors.join('\n'));
+      });
+
+      testWidgets('stock tab: totals, status chips and search (${scale}x)', (tester) async {
+        final errors = <String>[];
+        await _pump(tester, const ReportsScreen(initialTab: 2), repo: _FakeRepo(), scale: scale, errors: errors);
+        expect(find.text('57'), findsOneWidget); // units in stock
+        await tester.scrollUntilVisible(find.text('Low (2)'), 400, scrollable: find.byType(Scrollable).first);
+        final lowChip = find.widgetWithText(ChoiceChipTile, 'Low (2)');
+        await tester.ensureVisible(lowChip);
+        await tester.pumpAndSettle();
+        await tester.tap(lowChip);
+        await tester.pump();
+        await tester.scrollUntilVisible(find.text('Bluetooth Speaker · Black'), 400, scrollable: find.byType(Scrollable).first);
+        expect(find.textContaining('Cotton Saree'), findsNothing);
         expect(errors, isEmpty, reason: errors.join('\n'));
       });
     }
+
+    testWidgets('the download sheet offers four files', (tester) async {
+      await _pump(tester, const ReportsScreen(), repo: _FakeRepo());
+      await tester.tap(find.byTooltip('Download report'));
+      await tester.pumpAndSettle();
+      for (final t in ['Business summary', 'Every sale', 'Sales by product', 'Stock list']) {
+        expect(find.text(t), findsOneWidget);
+      }
+      expect(find.byTooltip('Save to phone'), findsNWidgets(4));
+      expect(find.byTooltip('Share'), findsNWidgets(4));
+    });
 
     testWidgets('a failing report shows a retry, not a blank screen', (tester) async {
       await _pump(tester, const ReportsScreen(), repo: _FakeRepo(failReports: true));

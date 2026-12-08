@@ -34,6 +34,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
     if (saved == true) {
       ref.invalidate(accountEntriesProvider);
       ref.invalidate(accountsSummaryProvider);
+      ref.invalidate(rangeSummaryProvider);
     }
   }
 
@@ -227,6 +228,7 @@ class _EntryRow extends ConsumerWidget {
                 await ref.read(merchantReportsRepositoryProvider).deleteEntry(e.id);
                 ref.invalidate(accountEntriesProvider);
                 ref.invalidate(accountsSummaryProvider);
+                ref.invalidate(rangeSummaryProvider);
               } catch (err) {
                 if (context.mounted) AppToast.error(context, err);
               }

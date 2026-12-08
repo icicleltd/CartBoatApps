@@ -8,6 +8,7 @@ import 'strings_m_more.dart';
 import 'strings_m_orders.dart';
 import 'strings_m_pos.dart';
 import 'strings_m_shopping.dart';
+import 'strings_report.dart';
 import 'strings_m_stock.dart';
 import 'strings_more.dart';
 
@@ -63,6 +64,9 @@ const Map<String, List<String>> kStrings = {
   'field.identifier': ['Phone number or email', 'ফোন নম্বর বা ইমেইল'],
   'field.password': ['Password', 'পাসওয়ার্ড'],
   'register.title': ['Create your account', 'আপনার অ্যাকাউন্ট খুলুন'],
+  'register.tab.customer': ['Customer', 'ক্রেতা'],
+  'register.tab.merchant': ['Merchant', 'মার্চেন্ট'],
+  'register.merchantSub': ['Open your shop and sell on CartBoat. Setup takes a few minutes.', 'দোকান খুলে CartBoat-এ বিক্রি করুন। কয়েক মিনিটেই হয়ে যায়।'],
   'register.button': ['Send verification code', 'ভেরিফিকেশন কোড পাঠান'],
   'register.have': ['Already have an account? ', 'আগে থেকেই অ্যাকাউন্ট আছে? '],
   'verify.button': ['Verify account', 'অ্যাকাউন্ট ভেরিফাই করুন'],
@@ -126,6 +130,7 @@ final Map<String, List<String>> kAllStrings = {
   ...kStringsMStock,
   ...kStringsMMore,
   ...kStringsMShopping,
+  ...kStringsReport,
 };
 
 /// Looks keys up for one language. Missing key/translation → English → the key.

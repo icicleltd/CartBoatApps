@@ -9,6 +9,7 @@ import 'package:cartboat/core/l10n/strings_m_orders.dart';
 import 'package:cartboat/core/l10n/strings_m_pos.dart';
 import 'package:cartboat/core/l10n/strings_m_shopping.dart';
 import 'package:cartboat/core/l10n/strings_m_stock.dart';
+import 'package:cartboat/core/l10n/strings_report.dart';
 import 'package:cartboat/core/l10n/strings_more.dart';
 import 'package:cartboat/core/storage/prefs.dart';
 import 'package:cartboat/core/theme/app_theme.dart';
@@ -40,7 +41,8 @@ void main() {
         kStringsMOrders.length +
         kStringsMStock.length +
         kStringsMMore.length +
-        kStringsMShopping.length;
+        kStringsMShopping.length +
+        kStringsReport.length;
     expect(kAllStrings.length, total, reason: 'a key is defined in two l10n tables');
   });
 

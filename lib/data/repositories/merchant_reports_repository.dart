@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/utils/json.dart';
+import '../models/business_report.dart';
+import '../models/inventory.dart';
 import '../models/merchant_reports.dart';
+import '../models/sale.dart';
 import '../models/product.dart' show Paged;
 import 'merchant_repository.dart';
 
@@ -29,12 +32,56 @@ class MerchantReportsRepository {
 
   Future<AccountsSummary> accountsSummary(ReportPeriod period) async {
     final r = period.range(_now());
+    return _summary(r.from, r.to);
+  }
+
+  /// Profit and loss for any span of days.
+  Future<AccountsSummary> accountsSummaryFor(ReportRange range) {
+    final now = _now().toUtc();
+    return _summary(range.startInstant, range.endInstant.isAfter(now) ? now : range.endInstant);
+  }
+
+  Future<AccountsSummary> _summary(DateTime from, DateTime to) async {
     final res = await _api.get(
       '/accounts/summary',
-      query: {'from': r.from.toIso8601String(), 'to': r.to.toIso8601String()},
+      query: {'from': from.toUtc().toIso8601String(), 'to': to.toUtc().toIso8601String()},
     );
     final summary = AccountsSummary.fromJson(asJson(res['data']));
     return summary.stockUnits > 0 ? summary : _withStock(summary);
+  }
+
+  /// Every POS sale and delivered online order of [range], newest first. The API gives 100 a
+  /// page; past [maxPages] pages the report says it is incomplete instead of loading forever.
+  Future<SalesDetail> salesDetail(ReportRange range, {int maxPages = 50}) async {
+    final rows = <SaleHistoryRow>[];
+    var page = 1;
+    var hasNext = true;
+    while (hasNext && page <= maxPages) {
+      final res = await _api.get(
+        '/sales/my',
+        query: {'channel': 'all', 'dateFrom': range.fromIso, 'dateTo': range.toIso, 'page': page, 'limit': 100},
+      );
+      final items = asJsonList(res['data']).map(SaleHistoryRow.fromJson).toList();
+      rows.addAll(items);
+      hasNext = boolOf(asJson(res['pagination'])['hasNext']) && items.isNotEmpty;
+      page++;
+    }
+    return SalesDetail(sales: rows, truncated: hasNext);
+  }
+
+  /// The whole inventory (100 products a page, up to [maxPages] pages).
+  Future<StockReport> stockReport({int maxPages = 30}) async {
+    final shop = MerchantRepository(_api);
+    final products = <InventoryProduct>[];
+    var page = 1;
+    var hasNext = true;
+    while (hasNext && page <= maxPages) {
+      final p = await shop.inventory(page: page, limit: 100);
+      products.addAll(p.items);
+      hasNext = p.hasNext && p.items.isNotEmpty;
+      page++;
+    }
+    return StockReport.fromProducts(products, truncated: hasNext);
   }
 
   /// The summary's stock figures stay at 0 since stock moved to offers: take them from
