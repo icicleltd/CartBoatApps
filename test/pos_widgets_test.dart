@@ -205,16 +205,17 @@ void main() {
       expect(find.text('Cotton Saree'), findsWidgets);
       expect(find.text('Bluetooth Speaker'), findsWidgets);
 
-      await tester.enterText(find.byKey(const Key('pos.search')), 'cottonsaree-v0');
+      final sku = _p('Cotton Saree').variants.first.sku;
+      await tester.enterText(find.byKey(const Key('pos.search')), sku.toLowerCase());
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pump();
 
       final cart = container.read(posCartProvider);
       expect(cart, hasLength(1));
-      expect(cart.single.variant.sku, 'COTTONSAREE-V0');
+      expect(cart.single.variant.sku, sku);
       expect(cart.single.quantity, 1);
       // scanning the same code again adds one more
-      await tester.enterText(find.byKey(const Key('pos.search')), 'COTTONSAREE-V0');
+      await tester.enterText(find.byKey(const Key('pos.search')), sku);
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pump();
       expect(container.read(posCartProvider).single.quantity, 2);
@@ -259,7 +260,7 @@ void main() {
     List<(InventoryProduct, InventoryVariant, int)> twoItems() {
       final silk = _p('Silk Saree Red');
       final cotton = _p('Cotton Saree');
-      return [(silk, silk.variants.firstWhere((v) => v.sku == 'SILKSAREERED-V0'), 1), (cotton, cotton.variants.first, 2)];
+      return [(silk, silk.variants.firstWhere((v) => v.label == 'Red'), 1), (cotton, cotton.variants.first, 2)];
     }
 
     testWidgets('cash sale: sends the right request, plays the success animation, opens the done screen and empties the cart', (tester) async {
@@ -279,6 +280,8 @@ void main() {
       expect(r.discountValue, 0);
       expect(r.items, hasLength(2));
       expect(r.items.map((i) => i['quantity']), containsAll([1, 2]));
+      // the sale names the offer each line comes from
+      expect(r.items.map((i) => i['offerId']), twoItems().map((e) => e.$2.offerId));
       // exact money: 2500 + 2 × (1200 − 10%) = 4660
       expect(r.paidAmount, 2500 + 2 * 1080);
       expect(find.byKey(const Key('pos.successOverlay')), findsOneWidget);

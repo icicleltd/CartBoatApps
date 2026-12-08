@@ -11,10 +11,15 @@ class VariantAttribute {
   factory VariantAttribute.fromJson(Json j) => VariantAttribute(key: str(j['key']), value: str(j['value']));
 }
 
-/// A sellable variant as `/product-variant/my-inventory` returns it.
+/// One of the shop's offers, as `/product-variant/my-inventory` returns it: a colour /
+/// size of a catalogue product with this shop's price and stock. [id] is the VARIANT id;
+/// the same variant can appear twice (new and pre-owned), so [key] is what tells rows apart.
 class InventoryVariant {
   const InventoryVariant({
     required this.id,
+    this.offerId = '',
+    this.condition = 'NEW',
+    this.isListedOnline = true,
     required this.productId,
     required this.sku,
     required this.sellingPrice,
@@ -31,6 +36,11 @@ class InventoryVariant {
   });
 
   final String id;
+  final String offerId;
+
+  /// `NEW` or `PRE_OWNED`
+  final String condition;
+  final bool isListedOnline;
   final String productId;
   final String sku;
   final double sellingPrice;
@@ -47,6 +57,8 @@ class InventoryVariant {
   final int todayPos;
   final int todayOnline;
 
+  String get key => offerId.isNotEmpty ? offerId : id;
+
   /// "Red / XL"; empty for a product without options.
   String get label => attributes.map((a) => a.value).where((v) => v.isNotEmpty).join(' / ');
 
@@ -62,15 +74,18 @@ class InventoryVariant {
   }
 
   /// A copy with other stock / prices (e.g. after a successful stock edit).
-  InventoryVariant copyWith({int? stock, double? buyingPrice, double? sellingPrice}) => InventoryVariant(
+  InventoryVariant copyWith({int? stock, double? buyingPrice, double? sellingPrice, bool? isActive}) => InventoryVariant(
     id: id,
+    offerId: offerId,
+    condition: condition,
+    isListedOnline: isListedOnline,
     productId: productId,
     sku: sku,
     sellingPrice: sellingPrice ?? this.sellingPrice,
     buyingPrice: buyingPrice ?? this.buyingPrice,
     stock: stock ?? this.stock,
     lowStockAlert: lowStockAlert,
-    isActive: isActive,
+    isActive: isActive ?? this.isActive,
     attributes: attributes,
     image: image,
     discountType: discountType,
@@ -88,6 +103,9 @@ class InventoryVariant {
     final today = asJson(j['todaySale']);
     return InventoryVariant(
       id: str(j['_id'] ?? j['id']),
+      offerId: str(j['offerId']),
+      condition: str(j['condition'], 'NEW'),
+      isListedOnline: boolOf(j['isListedOnline'], true),
       productId: str(j['productId']),
       sku: str(j['sku']),
       sellingPrice: numOf(j['sellingPrice']),
@@ -105,7 +123,7 @@ class InventoryVariant {
   }
 }
 
-/// A product with its variants, as the shop owner sees it (hidden / inactive ones included).
+/// A catalogue product with this shop's offers on it (stopped ones included).
 class InventoryProduct {
   const InventoryProduct({
     required this.id,
@@ -113,35 +131,33 @@ class InventoryProduct {
     required this.slug,
     required this.sku,
     required this.images,
-    required this.isActive,
-    required this.showOnHomepage,
     required this.variants,
+    this.catalogActive = true,
     this.category,
     this.priceMin = 0,
     this.priceMax = 0,
     this.description,
-    this.vendorId,
-    this.productType = 'NEW',
   });
 
   final String id;
   final String name;
   final String slug;
+
+  /// The catalogue's product code.
   final String sku;
   final List<String> images;
-
-  /// Needed to save the product again through the full update endpoint.
   final String? description;
-  final String? vendorId;
-
-  /// `NEW` or `PRE_OWNED`
-  final String productType;
-  final bool isActive;
-  final bool showOnHomepage;
+  final bool catalogActive;
   final List<InventoryVariant> variants;
   final CategoryRef? category;
   final double priceMin;
   final double priceMax;
+
+  /// The shop is selling it (online and / or at the counter).
+  bool get isActive => catalogActive && (variants.isEmpty || variants.any((v) => v.isActive));
+
+  /// Customers can order it on CartBoat.
+  bool get listedOnline => variants.any((v) => v.isListedOnline);
 
   String? get image => images.isNotEmpty ? images.first : (variants.isNotEmpty ? variants.first.image : null);
   int get totalStock => variants.fold(0, (a, v) => a + v.stock);
@@ -154,21 +170,18 @@ class InventoryProduct {
   double get fromPrice =>
       variants.isEmpty ? priceMin : variants.map((v) => v.unitPrice).reduce((a, b) => a < b ? a : b);
 
-  InventoryProduct copyWith({List<InventoryVariant>? variants, bool? isActive, bool? showOnHomepage}) => InventoryProduct(
+  InventoryProduct copyWith({List<InventoryVariant>? variants}) => InventoryProduct(
     id: id,
     name: name,
     slug: slug,
     sku: sku,
     images: images,
-    isActive: isActive ?? this.isActive,
-    showOnHomepage: showOnHomepage ?? this.showOnHomepage,
+    catalogActive: catalogActive,
     variants: variants ?? this.variants,
     category: category,
     priceMin: priceMin,
     priceMax: priceMax,
     description: description,
-    vendorId: vendorId,
-    productType: productType,
   );
 
   factory InventoryProduct.fromJson(Json j) {
@@ -177,17 +190,14 @@ class InventoryProduct {
       id: str(j['_id'] ?? j['id']),
       name: str(j['name']).trim(),
       slug: str(j['slug']),
-      sku: str(j['sku']),
+      sku: str(j['productCode'], str(j['sku'])),
       images: strList(j['images']).map(usableImageUrl).whereType<String>().toList(),
-      isActive: boolOf(j['isActive'], true),
-      showOnHomepage: boolOf(j['showOnHomepage']),
+      catalogActive: boolOf(j['isActive'], true),
       variants: asJsonList(j['variants']).map(InventoryVariant.fromJson).toList(),
       category: cat.isEmpty ? null : CategoryRef.fromJson(cat),
       priceMin: numOf(j['displayPriceMin']),
       priceMax: numOf(j['displayPriceMax']),
       description: strOrNull(j['description']),
-      vendorId: strOrNull(j['vendorId'] is Map ? asJson(j['vendorId'])['_id'] : j['vendorId']),
-      productType: str(j['productType'], 'NEW'),
     );
   }
 }
@@ -275,7 +285,7 @@ class StockPriceEdit {
   bool get changed => stockChanged || priceChanged;
 
   Json toJson() => {
-    '_id': variant.id,
+    'offerId': variant.offerId,
     'previousStock': variant.stock,
     'stock': stock,
     'previousBuyingPrice': variant.buyingPrice,

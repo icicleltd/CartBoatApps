@@ -299,20 +299,22 @@ class _Toolbar extends StatelessWidget {
           selected: query.onlyDiscounted,
           onTap: onToggleSale,
         ),
-        const SizedBox(width: 8),
-        _ToolChip(
-          label: context.tr('f.pre_owned'),
-          icon: PhosphorIconsBold.recycle,
-          selected: query.condition == ProductCondition.preOwned,
-          onTap: onTogglePreOwned,
-        ),
-        const SizedBox(width: 8),
-        _ToolChip(
-          label: context.tr('f.brand_new'),
-          icon: PhosphorIconsBold.sparkle,
-          selected: query.condition == ProductCondition.brandNew,
-          onTap: onToggleNew,
-        ),
+        if (kPublicConditionFilter) ...[
+          const SizedBox(width: 8),
+          _ToolChip(
+            label: context.tr('f.pre_owned'),
+            icon: PhosphorIconsBold.recycle,
+            selected: query.condition == ProductCondition.preOwned,
+            onTap: onTogglePreOwned,
+          ),
+          const SizedBox(width: 8),
+          _ToolChip(
+            label: context.tr('f.brand_new'),
+            icon: PhosphorIconsBold.sparkle,
+            selected: query.condition == ProductCondition.brandNew,
+            onTap: onToggleNew,
+          ),
+        ],
       ],
     );
   }

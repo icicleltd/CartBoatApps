@@ -18,8 +18,18 @@ class MerchantRepository {
 
   Future<DashboardStats> dashboard() async {
     final res = await _api.get('/dashboard/stats');
-    return DashboardStats.fromJson(asJson(res['data']));
+    final stats = DashboardStats.fromJson(asJson(res['data']));
+    try {
+      return stats.withLowStock(await lowStockCount());
+    } catch (_) {
+      return stats;
+    }
   }
+
+  /// The server's own low-stock numbers stay at 0 since stock moved to offers, but the
+  /// inventory filter counts correctly.
+  Future<int> lowStockCount() async =>
+      (await inventory(limit: 1, query: const InventoryQuery(filter: StockFilter.low))).total;
 
   /// The API caps `limit` at 100.
   Future<InventoryPage> inventory({int page = 1, int limit = 50, InventoryQuery query = const InventoryQuery()}) async {
@@ -51,10 +61,29 @@ class MerchantRepository {
   Future<void> updateStockAndPrice(String productId, List<StockPriceEdit> edits) async {
     final changed = edits.where((e) => e.changed).toList();
     if (changed.isEmpty) return;
-    await _api.patch(
-      '/product-variant/update-stock-price/$productId',
-      body: {'productId': productId, 'variants': [for (final e in changed) e.toJson()]},
-    );
+    try {
+      await _api.patch('/product-variant/update-stock-price/$productId', body: {'variants': [for (final e in changed) e.toJson()]});
+    } on ApiException catch (e) {
+      // shop staff are not allowed on that route, but may update their offers
+      if (e.statusCode != 403) rethrow;
+      await _api.patch(
+        '/product-variant/inventory/update/$productId',
+        body: {
+          'variants': [
+            for (final c in changed)
+              {
+                '_id': c.variant.id,
+                'offerId': c.variant.offerId,
+                'offer': {
+                  if (c.stockChanged) ...{'stock': c.stock, 'previousStock': c.variant.stock},
+                  if (c.buyingPrice != c.variant.buyingPrice) 'buyingPrice': c.buyingPrice,
+                  if (c.sellingPrice != c.variant.sellingPrice) 'sellingPrice': c.sellingPrice,
+                },
+              },
+          ],
+        },
+      );
+    }
   }
 }
 

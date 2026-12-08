@@ -1,0 +1,178 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Success",
+  "data": {
+    "product": {
+      "_id": "6b1695ed21d739e46bc2d912",
+      "categoryId": {
+        "_id": "6b1695ed21d739e46bc2d909",
+        "name": "Sarees",
+        "slug": "sarees",
+        "slugPath": [
+          "fashion",
+          "sarees"
+        ],
+        "path": [
+          "6b1695ed21d739e46bc2d907"
+        ],
+        "depth": 1
+      },
+      "brand": null,
+      "name": "Silk Saree Red",
+      "slug": "silk-saree-red",
+      "asin": "TNVWGC9EYBV",
+      "description": null,
+      "specification": null,
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "tags": [],
+      "hasOnlineOffer": true,
+      "displayPriceMin": 2400,
+      "displayPriceMax": 2700,
+      "sellerCount": 2,
+      "variantCount": 2,
+      "hasDiscount": false,
+      "maxDiscountPercent": 0,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "createdAt": "2026-12-07T11:18:05.926Z",
+      "updatedAt": "2026-12-07T11:18:06.541Z"
+    },
+    "variants": [
+      {
+        "_id": "6b1695ee21d739e46bc2d916",
+        "attributes": [
+          {
+            "key": "color",
+            "value": "Blue"
+          }
+        ],
+        "sku": "TNVWGC9EYBV-BLUE",
+        "images": [
+          "https://api.cartboat.com/uploads/products/p1.webp"
+        ],
+        "variantCode": "CB-VAR-000002",
+        "offers": [
+          {
+            "_id": "6b1695ee21d739e46bc2d917",
+            "variantId": "6b1695ee21d739e46bc2d916",
+            "condition": "NEW",
+            "sellingPrice": 2700,
+            "discountType": null,
+            "discountValue": 0,
+            "seller": {
+              "_id": "6b1695eda2ba85d76e937024",
+              "name": "Blue Door Boutique",
+              "slug": "blue-door",
+              "image": null,
+              "ratingAvg": 0,
+              "ratingCount": 0
+            },
+            "discountAmount": 0,
+            "finalPrice": 2700,
+            "stock": 3,
+            "stockStatus": "low"
+          }
+        ],
+        "bestOffer": {
+          "_id": "6b1695ee21d739e46bc2d917",
+          "variantId": "6b1695ee21d739e46bc2d916",
+          "condition": "NEW",
+          "sellingPrice": 2700,
+          "discountType": null,
+          "discountValue": 0,
+          "seller": {
+            "_id": "6b1695eda2ba85d76e937024",
+            "name": "Blue Door Boutique",
+            "slug": "blue-door",
+            "image": null,
+            "ratingAvg": 0,
+            "ratingCount": 0
+          },
+          "discountAmount": 0,
+          "finalPrice": 2700,
+          "stock": 3,
+          "stockStatus": "low"
+        }
+      },
+      {
+        "_id": "6b1695ed21d739e46bc2d913",
+        "attributes": [
+          {
+            "key": "color",
+            "value": "Red"
+          }
+        ],
+        "sku": "TNVWGC9EYBV-RED",
+        "images": [
+          "https://api.cartboat.com/uploads/products/p1.webp"
+        ],
+        "variantCode": "CB-VAR-000001",
+        "offers": [
+          {
+            "_id": "6b1695ee21d739e46bc2d926",
+            "variantId": "6b1695ed21d739e46bc2d913",
+            "condition": "NEW",
+            "sellingPrice": 2400,
+            "discountType": null,
+            "discountValue": 0,
+            "seller": {
+              "_id": "6b1695eda2ba85d76e937026",
+              "name": "Second Shop",
+              "slug": "second-shop",
+              "image": null,
+              "ratingAvg": 0,
+              "ratingCount": 0
+            },
+            "discountAmount": 0,
+            "finalPrice": 2400,
+            "stock": 5,
+            "stockStatus": "low"
+          },
+          {
+            "_id": "6b1695ed21d739e46bc2d914",
+            "variantId": "6b1695ed21d739e46bc2d913",
+            "condition": "NEW",
+            "sellingPrice": 2500,
+            "discountType": null,
+            "discountValue": 0,
+            "seller": {
+              "_id": "6b1695eda2ba85d76e937024",
+              "name": "Blue Door Boutique",
+              "slug": "blue-door",
+              "image": null,
+              "ratingAvg": 0,
+              "ratingCount": 0
+            },
+            "discountAmount": 0,
+            "finalPrice": 2500,
+            "stock": 12,
+            "stockStatus": "in_stock"
+          }
+        ],
+        "bestOffer": {
+          "_id": "6b1695ee21d739e46bc2d926",
+          "variantId": "6b1695ed21d739e46bc2d913",
+          "condition": "NEW",
+          "sellingPrice": 2400,
+          "discountType": null,
+          "discountValue": 0,
+          "seller": {
+            "_id": "6b1695eda2ba85d76e937026",
+            "name": "Second Shop",
+            "slug": "second-shop",
+            "image": null,
+            "ratingAvg": 0,
+            "ratingCount": 0
+          },
+          "discountAmount": 0,
+          "finalPrice": 2400,
+          "stock": 5,
+          "stockStatus": "low"
+        }
+      }
+    ]
+  }
+}

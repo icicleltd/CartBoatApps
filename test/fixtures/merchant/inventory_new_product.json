@@ -4,26 +4,22 @@
   "message": "My inventory get  successfully",
   "data": [
     {
-      "_id": "6b12a020dd64f210dba62b3d",
+      "_id": "6b1695ee21d739e46bc2d921",
+      "brand": null,
       "name": "Cotton Panjabi",
       "slug": "cotton-panjabi",
+      "asin": "TWF6DRNHFH2",
       "description": "Soft cotton",
-      "productType": "NEW",
       "specification": null,
       "images": [
         "https://api.cartboat.com/uploads/products/p1.webp"
       ],
-      "discount": 0,
-      "isActive": true,
-      "displayPriceMin": 1500,
-      "displayPriceMax": 1500,
-      "hasDiscount": false,
       "tags": [],
-      "showOnHomepage": true,
-      "sku": "COTTON-PAN-0001",
-      "asin": "TTNW6RF996C",
+      "isActive": true,
+      "status": "approved",
+      "productCode": "CB-PROD-000004",
       "category": {
-        "_id": "6b12a015dd64f210dba62b31",
+        "_id": "6b1695ed21d739e46bc2d90f",
         "name": "Panjabi",
         "slug": "panjabi",
         "slugPath": [
@@ -32,16 +28,27 @@
         ],
         "image": null
       },
-      "vendor": {
-        "_id": "6b12a015dd64f210dba62b32",
-        "name": "Own stock"
-      },
-      "vendorId": "6b12a015dd64f210dba62b32",
       "variants": [
         {
-          "_id": "6b12a020dd64f210dba62b3e",
-          "productId": "6b12a020dd64f210dba62b3d",
-          "sellerId": "6b129dcddb5c784f53939927",
+          "productId": "6b1695ee21d739e46bc2d921",
+          "condition": "NEW",
+          "isListedOnline": true,
+          "stock": 10,
+          "lowStockAlert": 3,
+          "buyingPrice": 900,
+          "profit": 600,
+          "profitMargin": 40,
+          "sellingPrice": 1500,
+          "discountType": null,
+          "discountValue": 0,
+          "isActive": true,
+          "offerCode": "CB-OFF-000005",
+          "createdAt": "2026-12-07T11:18:06.437Z",
+          "updatedAt": "2026-12-07T11:18:06.437Z",
+          "_id": "6b1695ee21d739e46bc2d922",
+          "offerId": "6b1695ee21d739e46bc2d923",
+          "variantCode": "CB-VAR-000005",
+          "sku": "TWF6DRNHFH2-L-WHITE",
           "attributes": [
             {
               "key": "color",
@@ -52,34 +59,32 @@
               "value": "L"
             }
           ],
-          "sku": "COTTON-PAN-0001-01",
+          "images": [
+            "https://api.cartboat.com/uploads/products/p1.webp"
+          ],
           "image": "https://api.cartboat.com/uploads/products/p1.webp",
-          "buyingPrice": 900,
-          "sellingPrice": 1500,
-          "profit": 600,
-          "profitMargin": 40,
-          "stock": 10,
-          "lowStockAlert": 3,
-          "discountType": null,
-          "discountValue": 0,
-          "isActive": true,
-          "dropshipEnabled": false,
-          "wholesalePrice": null,
-          "isDropship": false,
-          "dropshipListingId": null,
-          "createdAt": "2026-12-04T11:12:32.601Z",
-          "updatedAt": "2026-12-04T11:12:32.601Z",
-          "__v": 0,
           "todaySale": {
             "pos": 0,
             "online": 0,
             "total": 0
+          },
+          "lastVendor": {
+            "_id": "6b1695ed21d739e46bc2d911",
+            "name": "Own stock"
           }
         }
       ],
       "totalStock": 10,
       "variantCount": 1,
-      "todaySale": 0
+      "displayPriceMin": 1500,
+      "displayPriceMax": 1500,
+      "inventoryCreatedAt": "2026-12-07T11:18:06.437Z",
+      "inventoryUpdatedAt": "2026-12-07T11:18:06.437Z",
+      "todaySale": 0,
+      "vendor": {
+        "_id": "6b1695ed21d739e46bc2d911",
+        "name": "Own stock"
+      }
     }
   ],
   "pagination": {

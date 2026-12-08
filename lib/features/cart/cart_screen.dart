@@ -267,7 +267,7 @@ class _SellerGroupCard extends ConsumerWidget {
             ),
           ),
           Divider(height: 1, color: p.line),
-          for (final item in group.items) _CartLine(key: ValueKey(item.variantId), item: item),
+          for (final item in group.items) _CartLine(key: ValueKey(item.key), item: item),
         ],
       ),
     );
@@ -280,8 +280,8 @@ class _CartLine extends ConsumerWidget {
 
   void _remove(BuildContext context, WidgetRef ref) {
     final items = ref.read(cartProvider);
-    final index = items.indexWhere((i) => i.variantId == item.variantId);
-    final removed = ref.read(cartProvider.notifier).remove(item.variantId);
+    final index = items.indexWhere((i) => i.key == item.key);
+    final removed = ref.read(cartProvider.notifier).remove(item.key);
     HapticFeedback.mediumImpact();
     if (removed == null) return;
     final notifier = ref.read(cartProvider.notifier);
@@ -298,7 +298,7 @@ class _CartLine extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     return Dismissible(
-      key: ValueKey('dismiss-${item.variantId}'),
+      key: ValueKey('dismiss-${item.key}'),
       direction: DismissDirection.endToStart,
       onDismissed: (_) => _remove(context, ref),
       background: Container(
@@ -382,10 +382,18 @@ class _CartLine extends ConsumerWidget {
                         value: item.quantity,
                         max: item.maxQuantity,
                         min: 1,
-                        onChanged: (q) => ref.read(cartProvider.notifier).setQuantity(item.variantId, q),
+                        onChanged: (q) => ref.read(cartProvider.notifier).setQuantity(item.key, q),
                       ),
                     ],
                   ),
+                  if (item.stock <= 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        context.tr('f.out_of_stock'),
+                        style: context.text.bodySmall?.copyWith(color: p.danger, fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   if (item.stock > 0 && item.stock <= 5)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),

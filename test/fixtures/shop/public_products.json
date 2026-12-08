@@ -1,0 +1,176 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Product",
+  "data": [
+    {
+      "_id": "6b1695ee21d739e46bc2d921",
+      "categoryId": {
+        "_id": "6b1695ed21d739e46bc2d90f",
+        "name": "Panjabi",
+        "slug": "panjabi",
+        "slugPath": [
+          "garments",
+          "panjabi"
+        ],
+        "depth": 1
+      },
+      "brand": null,
+      "name": "Cotton Panjabi",
+      "slug": "cotton-panjabi",
+      "asin": "TWF6DRNHFH2",
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "tags": [],
+      "displayPriceMin": 1500,
+      "displayPriceMax": 1500,
+      "totalStock": 10,
+      "sellerCount": 1,
+      "variantCount": 1,
+      "hasDiscount": false,
+      "maxDiscountPercent": 0,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "stockStatus": "in_stock"
+    },
+    {
+      "_id": "6b1695ee21d739e46bc2d91d",
+      "categoryId": {
+        "_id": "6b1695ed21d739e46bc2d909",
+        "name": "Sarees",
+        "slug": "sarees",
+        "slugPath": [
+          "fashion",
+          "sarees"
+        ],
+        "depth": 1
+      },
+      "brand": null,
+      "name": "Cotton Saree",
+      "slug": "cotton-saree",
+      "asin": "TYVGK9R6U4H",
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "tags": [
+        "NEW_ARRIVAL"
+      ],
+      "displayPriceMin": 1200,
+      "displayPriceMax": 1200,
+      "totalStock": 20,
+      "sellerCount": 1,
+      "variantCount": 1,
+      "hasDiscount": true,
+      "maxDiscountPercent": 0,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "stockStatus": "in_stock"
+    },
+    {
+      "_id": "6b1695ee21d739e46bc2d919",
+      "categoryId": {
+        "_id": "6b1695ed21d739e46bc2d90b",
+        "name": "Electronics",
+        "slug": "electronics",
+        "slugPath": [
+          "electronics"
+        ],
+        "depth": 0
+      },
+      "brand": null,
+      "name": "Bluetooth Speaker",
+      "slug": "bluetooth-speaker",
+      "asin": "TWXZEV8NG68",
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "tags": [],
+      "displayPriceMin": 1800,
+      "displayPriceMax": 1800,
+      "totalStock": 2,
+      "sellerCount": 1,
+      "variantCount": 1,
+      "hasDiscount": false,
+      "maxDiscountPercent": 0,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "stockStatus": "low"
+    },
+    {
+      "_id": "6b1695ed21d739e46bc2d912",
+      "categoryId": {
+        "_id": "6b1695ed21d739e46bc2d909",
+        "name": "Sarees",
+        "slug": "sarees",
+        "slugPath": [
+          "fashion",
+          "sarees"
+        ],
+        "depth": 1
+      },
+      "brand": null,
+      "name": "Silk Saree Red",
+      "slug": "silk-saree-red",
+      "asin": "TNVWGC9EYBV",
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "tags": [],
+      "displayPriceMin": 2400,
+      "displayPriceMax": 2700,
+      "totalStock": 20,
+      "sellerCount": 2,
+      "variantCount": 2,
+      "hasDiscount": false,
+      "maxDiscountPercent": 0,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "stockStatus": "in_stock"
+    }
+  ],
+  "pagination": {
+    "total": 4,
+    "page": 1,
+    "limit": 10,
+    "totalPages": 1,
+    "hasNext": false,
+    "hasPrev": false
+  },
+  "meta": {
+    "categories": [
+      {
+        "productCount": 2,
+        "_id": "6b1695ed21d739e46bc2d909",
+        "name": "Sarees",
+        "slug": "sarees",
+        "slugPath": [
+          "fashion",
+          "sarees"
+        ],
+        "depth": 1
+      },
+      {
+        "productCount": 1,
+        "_id": "6b1695ed21d739e46bc2d90b",
+        "name": "Electronics",
+        "slug": "electronics",
+        "slugPath": [
+          "electronics"
+        ],
+        "depth": 0
+      },
+      {
+        "productCount": 1,
+        "_id": "6b1695ed21d739e46bc2d90f",
+        "name": "Panjabi",
+        "slug": "panjabi",
+        "slugPath": [
+          "garments",
+          "panjabi"
+        ],
+        "depth": 1
+      }
+    ]
+  }
+}

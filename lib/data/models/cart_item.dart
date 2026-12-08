@@ -3,6 +3,7 @@ import 'product.dart';
 
 class CartItem {
   const CartItem({
+    this.offerId = '',
     required this.variantId,
     required this.productId,
     required this.sellerId,
@@ -18,6 +19,9 @@ class CartItem {
     this.sellerName,
   });
 
+  /// The shop's offer being bought; orders are placed with this. Empty only for a line
+  /// saved by an older version of the app, until it is re-priced.
+  final String offerId;
   final String variantId;
   final String productId;
   final String sellerId;
@@ -32,30 +36,42 @@ class CartItem {
   final List<VariantAttribute> attributes;
   final String? sellerName;
 
+  /// What makes a cart line unique: the same variant from two shops is two lines.
+  String get key => offerId.isNotEmpty ? offerId : variantId;
   double get lineTotal => price * quantity;
   String get variantLabel => attributes.map((a) => a.value).join(' · ');
   int get maxQuantity => stock <= 0 ? 1 : stock;
 
-  CartItem copyWith({int? quantity, double? price, int? stock}) => CartItem(
+  CartItem copyWith({
+    int? quantity,
+    double? price,
+    double? originalPrice,
+    int? stock,
+    String? offerId,
+    String? sellerId,
+    String? sellerName,
+  }) => CartItem(
+    offerId: offerId ?? this.offerId,
     variantId: variantId,
     productId: productId,
-    sellerId: sellerId,
+    sellerId: sellerId ?? this.sellerId,
     name: name,
     slug: slug,
     price: price ?? this.price,
-    originalPrice: originalPrice,
+    originalPrice: originalPrice ?? this.originalPrice,
     stock: stock ?? this.stock,
     quantity: quantity ?? this.quantity,
     image: image,
     sku: sku,
     attributes: attributes,
-    sellerName: sellerName,
+    sellerName: sellerName ?? this.sellerName,
   );
 
   factory CartItem.fromVariant(ProductDetail product, ProductVariant variant, int quantity) => CartItem(
+    offerId: variant.offerId,
     variantId: variant.id,
     productId: product.summary.id,
-    sellerId: variant.sellerId.isNotEmpty ? variant.sellerId : product.summary.sellerId,
+    sellerId: variant.sellerId,
     name: product.summary.name,
     slug: product.summary.slug,
     price: variant.price,
@@ -65,10 +81,11 @@ class CartItem {
     image: variant.image ?? product.summary.image,
     sku: variant.sku,
     attributes: variant.attributes,
-    sellerName: product.sellerName,
+    sellerName: variant.offer?.sellerName,
   );
 
   factory CartItem.fromJson(Json j) => CartItem(
+    offerId: str(j['offerId']),
     variantId: str(j['variantId']),
     productId: str(j['productId']),
     sellerId: str(j['sellerId']),
@@ -85,6 +102,7 @@ class CartItem {
   );
 
   Json toJson() => {
+    'offerId': offerId,
     'variantId': variantId,
     'productId': productId,
     'sellerId': sellerId,

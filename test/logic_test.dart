@@ -74,8 +74,9 @@ void main() {
         {'key': 'color', 'value': color},
         {'key': 'size', 'value': size},
       ],
-      'sellingPrice': 100,
-      'stock': stock,
+      'offers': [
+        {'_id': 'o-$id', 'sellingPrice': 100, 'finalPrice': 100, 'stock': stock},
+      ],
     });
     final product = ProductDetail(
       summary: ProductSummary.fromJson({'_id': 'p', 'name': 'Tee', 'slug': 'tee'}),

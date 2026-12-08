@@ -43,12 +43,12 @@ class ChatRepository {
   }
 
   /// Opens a chat about a product. Returns the new inquiry id.
-  Future<String> startProductChat({required String variantId, required String message}) async {
+  Future<String> startProductChat({required String offerId, required String message}) async {
     final res = await _api.post(
       '/inquiry',
       body: {
         'type': 'product',
-        'variantId': variantId,
+        'offerId': offerId,
         'message': {'body': message.trim(), 'attachments': const <Object>[]},
       },
     );

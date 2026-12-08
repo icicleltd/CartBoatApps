@@ -102,9 +102,9 @@ void main() {
       expect(cart.add(speaker, v), CartAdd.added);
       expect(cart.add(speaker, v), CartAdd.maxReached);
       expect(c.read(posCartCountProvider), 2);
-      cart.setQuantity(v.id, 9);
+      cart.setQuantity(v.key, 9);
       expect(c.read(posCartProvider).single.quantity, 2);
-      cart.remove(v.id);
+      cart.remove(v.key);
       expect(c.read(posCartProvider), isEmpty);
     });
 

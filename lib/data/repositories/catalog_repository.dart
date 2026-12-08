@@ -38,14 +38,15 @@ class CatalogRepository {
   }
 
   Future<ProductDetail> productBySlug(String slug) async {
-    final res = await _api.get('/products/slug/${Uri.encodeComponent(slug)}');
+    final res = await _api.get('/public/products/slug/${Uri.encodeComponent(slug)}');
     return ProductDetail.fromJson(asJson(res['data']));
   }
 
-  /// Fresh price/stock for a single cart line.
-  Future<ProductVariant> cartView({required String productId, required String variantId}) async {
-    final res = await _api.get('/products/cart/view', query: {'productId': productId, 'variantId': variantId});
-    return ProductVariant.fromJson(asJson(res['data']));
+  /// Fresh price/stock of every shop selling one variant (cheapest first).
+  /// Throws a 404 [ApiException] when nobody sells it any more.
+  Future<List<ProductOffer>> cartOffers({required String productId, required String variantId}) async {
+    final res = await _api.get('/public/products/cart/view', query: {'productId': productId, 'variantId': variantId});
+    return asJsonList(asJson(res['data'])['offers']).map(ProductOffer.fromJson).where((o) => o.id.isNotEmpty).toList();
   }
 
   Future<List<CategoryNode>> categoryMenu() async {
@@ -60,7 +61,17 @@ class CatalogRepository {
 
   Future<SearchSuggestions> suggest(String term) async {
     final res = await _api.get('/public/search/suggest', query: {'search': term});
-    return SearchSuggestions.fromJson(asJson(res['data']));
+    final data = asJson(res['data']);
+    if (asJsonList(data['products']).isEmpty) {
+      // the suggest route returns no products at the moment: take them from the list search
+      try {
+        final list = await _api.get('/public/products', query: {'search': term, 'limit': 6});
+        data['products'] = asJsonList(list['data']);
+      } catch (_) {
+        // categories and shops are still worth showing
+      }
+    }
+    return SearchSuggestions.fromJson(data);
   }
 }
 

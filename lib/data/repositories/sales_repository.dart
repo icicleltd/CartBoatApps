@@ -16,7 +16,7 @@ class SaleRequest {
     this.note,
   });
 
-  /// `{productId, variantId, quantity}` per cart line.
+  /// `{productId, variantId, offerId, quantity}` per cart line.
   final List<Map<String, Object>> items;
 
   /// `cash` or `credit` at the counter (`cash_on_delivery` also exists on the API).

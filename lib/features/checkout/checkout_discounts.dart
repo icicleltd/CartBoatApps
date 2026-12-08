@@ -80,7 +80,7 @@ class _CheckoutDiscountsState extends ConsumerState<CheckoutDiscounts> {
     try {
       final items = [
         for (final g in widget.summary.groups)
-          for (final i in g.items) {'variantId': i.variantId, 'quantity': i.quantity},
+          for (final i in g.items) {'offerId': i.offerId, 'quantity': i.quantity},
       ];
       final result = await ref.read(loyaltyRepositoryProvider).validateCoupon(code: code, items: items);
       if (!mounted) return;

@@ -28,7 +28,7 @@ class CategoryOption {
   );
 }
 
-/// A supplier. New products must name one; the app picks / creates a default.
+/// A supplier. Opening stock is booked against one.
 class Vendor {
   const Vendor({required this.id, required this.name, this.isActive = true});
 
@@ -40,119 +40,262 @@ class Vendor {
       Vendor(id: str(j['_id'] ?? j['id']), name: str(j['name']), isActive: boolOf(j['isActive'], true));
 }
 
-/// Fields of the new-product form that can carry an error. The value is an l10n key.
-enum ProductField { name, category, color, sellingPrice, buyingPrice, discount, stock, lowStock, description, photos }
+/// Product-level fields of the new-product form that can carry an error. The value is an l10n key.
+enum ProductField { name, category, description, specifications, tags }
 
-/// The new-product form, as typed. [validate] mirrors the API's rules so mistakes show up
-/// before the request (`createProductSchema` in the backend).
-class NewProductDraft {
-  const NewProductDraft({
-    this.name = '',
-    this.categoryId,
-    this.categoryPath = '',
+/// The same for one variant of the new-product form.
+enum VariantField { color, photos, sellingPrice, buyingPrice, discount, stock, lowStock, vendor, amount }
+
+/// How the supplier was paid for the opening stock.
+enum PayStatus { paid, partial, due }
+
+/// The tags the API knows (`ProductTag` in the backend).
+const kProductTags = [
+  'NEW_ARRIVAL',
+  'FLASH_SALE',
+  'TOP_DEALS',
+  'BEST_SELLER',
+  'FEATURED',
+  'TRENDING',
+  'POPULAR',
+  'HOT',
+  'ON_SALE',
+  'LIMITED_EDITION',
+  'EXCLUSIVE',
+  'PRE_ORDER',
+  'COMING_SOON',
+  'LOW_STOCK',
+  'BACK_IN_STOCK',
+  'FREE_SHIPPING',
+  'TOP_RATED',
+  'RECOMMENDED',
+  'CLEARANCE',
+  'DISCOUNT',
+];
+
+/// One variant of a product being added: its look, this shop's price and stock, and the
+/// supplier that stock was bought from.
+class NewVariantDraft {
+  const NewVariantDraft({
     this.color = '',
     this.size = '',
+    this.photos = const [],
+    this.preOwned = false,
+    this.listedOnline = true,
     this.sellingPrice,
     this.buyingPrice,
     this.discountPercent = 0,
     this.stock = 0,
     this.lowStockAlert = 5,
-    this.description = '',
-    this.showOnHomepage = true,
-    this.preOwned = false,
-    this.photos = const [],
+    this.vendorId,
+    this.payStatus = PayStatus.paid,
+    this.partialAmount,
   });
 
-  final String name;
-  final String? categoryId;
-  final String categoryPath;
   final String color;
   final String size;
+
+  /// Uploaded photo URLs; the first one is the cover.
+  final List<String> photos;
+  final bool preOwned;
+  final bool listedOnline;
   final double? sellingPrice;
   final double? buyingPrice;
   final double discountPercent;
   final int stock;
   final int lowStockAlert;
-  final String description;
-  final bool showOnHomepage;
-  final bool preOwned;
+  final String? vendorId;
+  final PayStatus payStatus;
 
-  /// Uploaded photo URLs; the first one is the cover.
-  final List<String> photos;
+  /// What was paid so far, for [PayStatus.partial].
+  final double? partialAmount;
 
-  static const maxPhotos = 5;
+  static const maxPhotos = 8;
 
-  Map<ProductField, String> validate() {
-    final e = <ProductField, String>{};
-    final n = name.trim();
-    if (n.length < 2) e[ProductField.name] = 'm.stock.err.name';
-    if (n.length > 200) e[ProductField.name] = 'm.stock.err.nameLong';
-    if (categoryId == null || categoryId!.isEmpty) e[ProductField.category] = 'm.stock.err.category';
-    if (sellingPrice == null || sellingPrice! <= 0) e[ProductField.sellingPrice] = 'm.stock.err.sellingPrice';
-    if (buyingPrice != null && buyingPrice! < 0) e[ProductField.buyingPrice] = 'm.stock.err.buyingPrice';
-    // the API refuses stock without a cost, because it books the purchase
-    if (stock > 0 && (buyingPrice == null || buyingPrice! <= 0)) e[ProductField.buyingPrice] = 'm.stock.err.buyingNeeded';
-    if (discountPercent < 0 || discountPercent > 100) e[ProductField.discount] = 'm.stock.err.discount';
-    if (stock < 0) e[ProductField.stock] = 'm.stock.err.stock';
-    if (lowStockAlert < 0) e[ProductField.lowStock] = 'm.stock.err.stock';
-    if (description.trim().length > 5000) e[ProductField.description] = 'm.stock.err.descriptionLong';
-    if (photos.isEmpty) e[ProductField.photos] = 'm.stock.err.photos';
+  /// What the opening stock cost in total.
+  double get totalCost => ((buyingPrice ?? 0) * stock * 100).round() / 100;
+
+  String get condition => preOwned ? 'PRE_OWNED' : 'NEW';
+
+  /// Two variants of one product may not share this.
+  String get identity => '${color.trim().toLowerCase()}|${size.trim().toLowerCase()}|$condition';
+
+  Map<VariantField, String> validate() {
+    final e = <VariantField, String>{};
+    if (color.trim().isEmpty) e[VariantField.color] = 'm.stock.err.colorNeeded';
+    if (photos.isEmpty) e[VariantField.photos] = 'm.stock.err.photos';
+    if (sellingPrice == null || sellingPrice! <= 0) e[VariantField.sellingPrice] = 'm.stock.err.sellingPrice';
+    if (buyingPrice != null && buyingPrice! < 0) e[VariantField.buyingPrice] = 'm.stock.err.buyingPrice';
+    if (discountPercent < 0 || discountPercent > 100) e[VariantField.discount] = 'm.stock.err.discount';
+    if (stock < 0) e[VariantField.stock] = 'm.stock.err.stock';
+    if (lowStockAlert < 0) e[VariantField.lowStock] = 'm.stock.err.stock';
+    if (stock > 0) {
+      // the API books a purchase for opening stock: it needs a cost and a supplier
+      if (buyingPrice == null || buyingPrice! <= 0) e[VariantField.buyingPrice] = 'm.stock.err.buyingNeeded';
+      if (vendorId == null || vendorId!.isEmpty) e[VariantField.vendor] = 'm.stock.err.vendor';
+      if (payStatus == PayStatus.partial) {
+        final paid = partialAmount ?? 0;
+        if (paid <= 0) {
+          e[VariantField.amount] = 'm.stock.err.amount';
+        } else if (totalCost > 0 && paid >= totalCost) {
+          e[VariantField.amount] = 'm.stock.err.amountHigh';
+        }
+      }
+    }
     return e;
+  }
+
+  NewVariantDraft copyWith({
+    String? color,
+    String? size,
+    List<String>? photos,
+    bool? preOwned,
+    bool? listedOnline,
+    double? sellingPrice,
+    double? buyingPrice,
+    double? discountPercent,
+    int? stock,
+    int? lowStockAlert,
+    String? vendorId,
+    PayStatus? payStatus,
+    double? partialAmount,
+  }) => NewVariantDraft(
+    color: color ?? this.color,
+    size: size ?? this.size,
+    photos: photos ?? this.photos,
+    preOwned: preOwned ?? this.preOwned,
+    listedOnline: listedOnline ?? this.listedOnline,
+    sellingPrice: sellingPrice ?? this.sellingPrice,
+    buyingPrice: buyingPrice ?? this.buyingPrice,
+    discountPercent: discountPercent ?? this.discountPercent,
+    stock: stock ?? this.stock,
+    lowStockAlert: lowStockAlert ?? this.lowStockAlert,
+    vendorId: vendorId ?? this.vendorId,
+    payStatus: payStatus ?? this.payStatus,
+    partialAmount: partialAmount ?? this.partialAmount,
+  );
+
+  /// One entry of `variants` in `POST /products`.
+  Json toJson() => {
+    'color': color.trim(),
+    if (size.trim().isNotEmpty) 'size': size.trim(),
+    'images': photos,
+    'condition': condition,
+    'isListedOnline': listedOnline,
+    'sellingPrice': sellingPrice,
+    'buyingPrice': buyingPrice ?? 0,
+    'discount': discountPercent,
+    'stock': stock,
+    'lowStockAlert': lowStockAlert,
+    if (stock > 0) 'vendorId': ?vendorId,
+    'status': payStatus.name,
+    'amount': stock > 0 && payStatus == PayStatus.partial ? partialAmount ?? 0 : 0,
+  };
+}
+
+/// What is wrong with the new-product form: product fields, then one map per variant.
+class NewProductErrors {
+  const NewProductErrors(this.product, this.variants);
+
+  final Map<ProductField, String> product;
+  final List<Map<VariantField, String>> variants;
+
+  bool get isEmpty => product.isEmpty && variants.every((v) => v.isEmpty);
+}
+
+/// The new-product form, as typed: what is common to the product once, then its variants.
+/// [validate] mirrors the API's rules so mistakes show up before the request.
+class NewProductDraft {
+  const NewProductDraft({
+    this.name = '',
+    this.categoryId,
+    this.categoryPath = '',
+    this.brand = '',
+    this.description = '',
+    this.specifications = '',
+    this.tags = const [],
+    this.variants = const [NewVariantDraft()],
+  });
+
+  final String name;
+  final String? categoryId;
+  final String categoryPath;
+  final String brand;
+  final String description;
+  final String specifications;
+  final List<String> tags;
+  final List<NewVariantDraft> variants;
+
+  static const maxVariants = 50;
+  static const maxTags = 10;
+
+  /// [productCreated]: an earlier attempt already made the product, so only variants are left.
+  NewProductErrors validate({bool productCreated = false}) {
+    final e = <ProductField, String>{};
+    if (!productCreated) {
+      final n = name.trim();
+      if (n.length < 2) e[ProductField.name] = 'm.stock.err.name';
+      if (n.length > 200) e[ProductField.name] = 'm.stock.err.nameLong';
+      if (categoryId == null || categoryId!.isEmpty) e[ProductField.category] = 'm.stock.err.category';
+      if (description.trim().length > 5000) e[ProductField.description] = 'm.stock.err.descriptionLong';
+      if (specifications.trim().length > 5000) e[ProductField.specifications] = 'm.stock.err.descriptionLong';
+      if (tags.length > maxTags) e[ProductField.tags] = 'm.stock.tags.limit';
+    }
+    final seen = <String>{};
+    final rows = <Map<VariantField, String>>[];
+    for (final v in variants) {
+      final errors = v.validate();
+      if (v.color.trim().isNotEmpty && !seen.add(v.identity)) errors[VariantField.color] = 'm.stock.err.duplicateVariant';
+      rows.add(errors);
+    }
+    return NewProductErrors(e, rows);
   }
 
   NewProductDraft copyWith({
     String? name,
     String? categoryId,
     String? categoryPath,
-    String? color,
-    String? size,
-    double? sellingPrice,
-    double? buyingPrice,
-    double? discountPercent,
-    int? stock,
-    int? lowStockAlert,
+    String? brand,
     String? description,
-    bool? showOnHomepage,
-    bool? preOwned,
-    List<String>? photos,
+    String? specifications,
+    List<String>? tags,
+    List<NewVariantDraft>? variants,
   }) => NewProductDraft(
     name: name ?? this.name,
     categoryId: categoryId ?? this.categoryId,
     categoryPath: categoryPath ?? this.categoryPath,
-    color: color ?? this.color,
-    size: size ?? this.size,
-    sellingPrice: sellingPrice ?? this.sellingPrice,
-    buyingPrice: buyingPrice ?? this.buyingPrice,
-    discountPercent: discountPercent ?? this.discountPercent,
-    stock: stock ?? this.stock,
-    lowStockAlert: lowStockAlert ?? this.lowStockAlert,
+    brand: brand ?? this.brand,
     description: description ?? this.description,
-    showOnHomepage: showOnHomepage ?? this.showOnHomepage,
-    preOwned: preOwned ?? this.preOwned,
-    photos: photos ?? this.photos,
+    specifications: specifications ?? this.specifications,
+    tags: tags ?? this.tags,
+    variants: variants ?? this.variants,
   );
 
-  /// Body of `POST /products`. The API takes one cover `image`; the rest are added after.
-  Json toJson({required String vendorId}) => {
-    'name': name.trim(),
-    'productType': preOwned ? 'PRE_OWNED' : 'NEW',
-    'categoryId': categoryId,
-    // optional: a plain product has no colour / type, and the API then stores no attributes
-    if (color.trim().isNotEmpty) 'color': color.trim(),
-    'size': size.trim(),
-    'sellingPrice': sellingPrice,
-    'buyingPrice': buyingPrice ?? 0,
-    'discount': discountPercent,
-    'stock': stock,
-    'lowStockAlert': lowStockAlert,
-    'description': description.trim(),
-    'tags': <String>[],
-    'showOnHomepage': showOnHomepage,
-    if (photos.isNotEmpty) 'image': photos.first,
-    'vendorId': vendorId,
-    'status': 'paid',
-    'amount': 0,
+  /// The common part. With a [productId] the product exists, and the API refuses its details.
+  Json _productJson(String? productId) => productId != null
+      ? {'productId': productId, 'tags': <String>[]}
+      : {
+          'name': name.trim(),
+          'categoryId': categoryId,
+          if (brand.trim().isNotEmpty) 'brand': brand.trim(),
+          if (description.trim().isNotEmpty) 'description': description.trim(),
+          if (specifications.trim().isNotEmpty) 'specifications': specifications.trim(),
+          'tags': tags,
+        };
+
+  /// Body of `POST /products`: always a `variants` list, also for a single variant.
+  Json toJson({String? productId}) => {
+    ..._productJson(productId),
+    'variants': [for (final v in variants) v.toJson()],
   };
+
+  /// For a server that does not take `variants` yet: one variant, its fields beside the
+  /// product's (pictures are called `variantImages` there).
+  Json singleVariantJson(int index, {String? productId}) {
+    final variant = variants[index].toJson();
+    final images = variant.remove('images');
+    return {..._productJson(productId), ...variant, 'variantImages': images};
+  }
 }
 
 /// One variant on the product screen: the values being edited, next to what was loaded.
@@ -167,6 +310,7 @@ class VariantDraft {
     this.discountValue = 0,
     this.lowStockAlert = 5,
     this.image,
+    this.isActive = true,
   });
 
   /// Null for a variant added on this screen.
@@ -182,6 +326,9 @@ class VariantDraft {
   final int lowStockAlert;
   final String? image;
 
+  /// Off: the shop stops selling this option (there is no delete).
+  final bool isActive;
+
   bool get isNew => original == null;
 
   factory VariantDraft.of(InventoryVariant v) => VariantDraft(
@@ -194,6 +341,7 @@ class VariantDraft {
     discountValue: v.discountValue,
     lowStockAlert: v.lowStockAlert,
     image: v.image,
+    isActive: v.isActive,
   );
 
   String get label => attributes.map((a) => a.value).where((v) => v.isNotEmpty).join(' / ');
@@ -208,15 +356,19 @@ class VariantDraft {
   bool get priceChanged =>
       original != null && (buyingPrice != original!.buyingPrice || sellingPrice != original!.sellingPrice);
 
-  /// Anything the stock/price endpoint cannot carry.
+  bool get discountChanged {
+    final o = original;
+    if (o == null) return false;
+    final oldType = o.discountValue > 0 ? o.discountType : null;
+    return discountValue != o.discountValue || (discountValue > 0 && discountType != oldType);
+  }
+
+  /// Anything the stock/price endpoint cannot carry. (The options of an existing variant
+  /// cannot be edited here.)
   bool get detailsChanged {
     final o = original;
     if (o == null) return true;
-    final sameAttrs =
-        attributes.length == o.attributes.length &&
-        [for (var i = 0; i < attributes.length; i++) attributes[i].key == o.attributes[i].key && attributes[i].value == o.attributes[i].value].every((x) => x);
-    final oldType = o.discountValue > 0 ? o.discountType : null;
-    return !sameAttrs || discountValue != o.discountValue || (discountValue > 0 && discountType != oldType) || lowStockAlert != o.lowStockAlert;
+    return discountChanged || lowStockAlert != o.lowStockAlert || isActive != o.isActive;
   }
 
   bool get changed => stockChanged || priceChanged || detailsChanged;
@@ -229,16 +381,34 @@ class VariantDraft {
     if (discountValue > 0 && discountType == null) return 'm.stock.err.discount';
     if (discountType == 'percentage' && discountValue > 100) return 'm.stock.err.discount';
     if (discountType == 'flat' && discountValue > sellingPrice) return 'm.stock.err.discountFlat';
+    if (isNew && label.isEmpty) return 'm.stock.err.colorNeeded';
     if (isNew && stock > 0 && buyingPrice <= 0) return 'm.stock.err.buyingNeeded';
     return null;
   }
 
-  Json toJson(String fallbackImage) => {
-    if (original != null) '_id': original!.id,
+  /// The `offer` part of the product update: only what moved. [online] is sent when the
+  /// product's "sell online" switch was changed.
+  Json offerChanges({bool? online}) {
+    final o = original!;
+    return {
+      if (stockChanged) ...{'stock': stock, 'previousStock': o.stock},
+      if (buyingPrice != o.buyingPrice) 'buyingPrice': buyingPrice,
+      if (sellingPrice != o.sellingPrice) 'sellingPrice': sellingPrice,
+      if (discountChanged) ...{'discountType': discountValue > 0 ? discountType : null, 'discountValue': discountValue},
+      if (lowStockAlert != o.lowStockAlert) 'lowStockAlert': lowStockAlert,
+      if (isActive != o.isActive) 'isActive': isActive,
+      'isListedOnline': ?online,
+    };
+  }
+
+  /// One entry of `POST /product-variant/my-inventory/add/:productId`.
+  Json newJson(String fallbackImage, {required bool online}) => {
     'attributes': [
       for (final a in attributes)
         if (a.value.trim().isNotEmpty) {'key': a.key, 'value': a.value.trim()},
     ],
+    'condition': 'NEW',
+    'isListedOnline': online,
     'buyingPrice': buyingPrice,
     'sellingPrice': sellingPrice,
     'discountType': discountValue > 0 ? discountType : null,
@@ -257,6 +427,7 @@ class VariantDraft {
     bool clearDiscountType = false,
     double? discountValue,
     int? lowStockAlert,
+    bool? isActive,
   }) => VariantDraft(
     original: original,
     attributes: attributes ?? this.attributes,
@@ -267,6 +438,7 @@ class VariantDraft {
     discountValue: discountValue ?? this.discountValue,
     lowStockAlert: lowStockAlert ?? this.lowStockAlert,
     image: image,
+    isActive: isActive ?? this.isActive,
   );
 }
 
@@ -279,32 +451,31 @@ enum SaveKind {
   /// (it rejects a save when someone else changed the same numbers meanwhile).
   stockPrice,
 
-  /// Names, discounts, variants added / removed...: `PATCH /product-variant/inventory/update/:id`.
+  /// Names, discounts, options added or switched off: the product update and / or
+  /// the add-variants endpoint.
   full,
 }
 
-/// Everything edited on the product screen, and the request it turns into.
+/// Everything edited on the product screen, and the requests it turns into.
 class ProductEditDraft {
   const ProductEditDraft({
     required this.name,
     required this.description,
-    required this.showOnHomepage,
+    required this.listedOnline,
     required this.variants,
-    this.removed = const [],
     this.images = const [],
   });
 
   final String name;
   final String description;
-  final bool showOnHomepage;
+  final bool listedOnline;
   final List<VariantDraft> variants;
-  final List<InventoryVariant> removed;
   final List<String> images;
 
   factory ProductEditDraft.of(InventoryProduct p) => ProductEditDraft(
     name: p.name,
     description: p.description ?? '',
-    showOnHomepage: p.showOnHomepage,
+    listedOnline: p.listedOnline,
     variants: p.variants.map(VariantDraft.of).toList(),
     images: p.images,
   );
@@ -317,11 +488,15 @@ class ProductEditDraft {
     return false;
   }
 
-  bool productFieldsChanged(InventoryProduct p) =>
-      name.trim() != p.name || description.trim() != (p.description ?? '').trim() || showOnHomepage != p.showOnHomepage;
+  bool nameChanged(InventoryProduct p) => name.trim() != p.name;
+  bool descriptionChanged(InventoryProduct p) => description.trim() != (p.description ?? '').trim();
 
   SaveKind kindFor(InventoryProduct p) {
-    final structural = productFieldsChanged(p) || removed.isNotEmpty || variants.any((v) => v.isNew || v.detailsChanged);
+    final structural =
+        nameChanged(p) ||
+        descriptionChanged(p) ||
+        listedOnline != p.listedOnline ||
+        variants.any((v) => v.isNew || v.detailsChanged);
     if (structural) return SaveKind.full;
     if (variants.any((v) => v.stockChanged || v.priceChanged)) return SaveKind.stockPrice;
     return SaveKind.none;
@@ -335,21 +510,24 @@ class ProductEditDraft {
       final e = v.validate();
       if (e != null) return e;
     }
-    // a lone variant may have no options; with several, each needs some to be told apart
-    if (variants.length > 1 && variants.any((v) => v.label.isEmpty)) return 'm.stock.err.color';
-    // two variants may not share the same options
-    final seen = <String>{};
+    // a new option may not repeat one that is already there
+    String options(VariantDraft v) => (v.attributes
+            .where((a) => a.value.trim().isNotEmpty)
+            .map((a) => '${a.key.toLowerCase()}:${a.value.trim().toLowerCase()}')
+            .toList()
+          ..sort())
+        .join('|');
+    final seen = {for (final v in variants) if (!v.isNew) options(v)};
     for (final v in variants) {
-      final key = (v.attributes.map((a) => '${a.key.toLowerCase()}:${a.value.trim().toLowerCase()}').toList()..sort()).join('|');
-      if (!seen.add(key)) return 'm.stock.err.duplicateVariant';
+      if (v.isNew && !seen.add(options(v))) return 'm.stock.err.duplicateVariant';
     }
     return null;
   }
 
-  /// A full save needs a picture for every variant (the API refuses a variant without one).
+  /// A new variant needs a picture (the API refuses one without).
   bool missingPhoto(InventoryProduct p) {
     final cover = images.isNotEmpty ? images.first : p.image;
-    return cover == null && variants.any((v) => v.image == null);
+    return cover == null && variants.any((v) => v.isNew && v.image == null);
   }
 
   /// Stock / price edits of the variants that moved (for [SaveKind.stockPrice]).
@@ -359,19 +537,35 @@ class ProductEditDraft {
         StockPriceEdit(variant: v.original!, stock: v.stock, buyingPrice: v.buyingPrice, sellingPrice: v.sellingPrice),
   ];
 
-  /// Body of the full update; [categoryId] and [vendorId] are required by the API.
-  Json fullBody(InventoryProduct p, {required String categoryId, required String vendorId}) {
-    final fallback = images.isNotEmpty ? images.first : (p.image ?? '');
-    return {
-      'productId': p.id,
-      'productType': p.productType,
-      'name': name.trim(),
-      'categoryId': categoryId,
-      'vendorId': vendorId,
-      if (description.trim().isNotEmpty) 'description': description.trim(),
-      'showOnHomepage': showOnHomepage,
-      'variants': [for (final v in variants) v.toJson(fallback)],
-      'removedVariantIds': [for (final r in removed) r.id],
+  /// Body of `PATCH /product-variant/inventory/update/:id`, or null when nothing it covers
+  /// changed. Name and description are sent only when edited: a product that other shops
+  /// also sell refuses catalogue changes.
+  Json? updateBody(InventoryProduct p) {
+    final online = listedOnline != p.listedOnline ? listedOnline : null;
+    final catalog = <String, Object?>{
+      if (nameChanged(p)) 'name': name.trim(),
+      if (descriptionChanged(p)) 'description': description.trim().isEmpty ? null : description.trim(),
     };
+    final existing = [for (final v in variants) if (!v.isNew) v];
+    Json row(VariantDraft v, Json offer) => {
+      '_id': v.original!.id,
+      'offerId': v.original!.offerId,
+      if (offer.isNotEmpty) 'offer': offer,
+    };
+    var rows = <Json>[
+      for (final v in existing)
+        if (v.offerChanges(online: online) case final offer when offer.isNotEmpty) row(v, offer),
+    ];
+    if (rows.isEmpty) {
+      if (catalog.isEmpty || existing.isEmpty) return null;
+      rows = [row(existing.first, <String, dynamic>{})]; // the API wants at least one row
+    }
+    return {...catalog, 'variants': rows};
+  }
+
+  /// Options added on this screen, ready for the add-variants endpoint.
+  List<Json> newVariants(InventoryProduct p) {
+    final fallback = images.isNotEmpty ? images.first : (p.image ?? '');
+    return [for (final v in variants) if (v.isNew) v.newJson(fallback, online: listedOnline)];
   }
 }

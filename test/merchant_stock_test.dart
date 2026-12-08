@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:cartboat/core/l10n/strings.dart';
+import 'package:cartboat/core/network/api_client.dart';
 import 'package:cartboat/core/theme/app_theme.dart';
 import 'package:cartboat/data/models/inventory.dart';
 import 'package:cartboat/data/models/merchant.dart';
@@ -34,6 +36,9 @@ class _FakeMerchant implements MerchantRepository {
   final updates = <(String, List<StockPriceEdit>)>[];
 
   @override
+  Future<int> lowStockCount() async => 2;
+
+  @override
   Future<InventoryPage> inventory({int page = 1, int limit = 50, InventoryQuery query = const InventoryQuery()}) async =>
       InventoryPage(items: products, page: 1, total: products.length, hasNext: false);
 
@@ -58,11 +63,27 @@ class _FakeProducts implements MerchantProductRepository {
   Future<List<CategoryOption>> categories({String? search}) async =>
       (_fixture('category_tree')['data'] as List).map((e) => CategoryOption.fromJson(e as Map<String, dynamic>)).toList();
 
+  /// Fails the first attempt after saving this many variants.
+  int? failAfter;
+  final attachedTo = <String?>[];
+
   @override
-  Future<String> createProduct(NewProductDraft draft) async {
+  Future<String> createProduct(NewProductDraft draft, {String? productId}) async {
     created.add(draft);
+    attachedTo.add(productId);
+    final n = failAfter;
+    if (n != null) {
+      failAfter = null;
+      throw PartialProductException(productId: 'p-new', saved: n, cause: ApiException('Vendor not found'));
+    }
     return 'p-new';
   }
+
+  @override
+  Future<List<Vendor>> vendors() async => const [Vendor(id: 'v1', name: 'Own stock')];
+
+  @override
+  Future<Vendor> createVendor(String name, {String phone = ''}) async => Vendor(id: 'v2', name: name);
 
   @override
   Future<void> saveProduct(InventoryProduct product, ProductEditDraft draft) async => saved.add((product, draft));
@@ -71,7 +92,7 @@ class _FakeProducts implements MerchantProductRepository {
   Future<String> defaultVendorId() async => 'v1';
 
   @override
-  Future<void> setActive(String productId, bool active) async {}
+  Future<void> setActive(InventoryProduct product, bool active) async {}
 
   @override
   Future<void> setImages(String productId, List<String> images) async {}
@@ -86,6 +107,27 @@ class _FakeUpload implements UploadRepository {
   var n = 0;
   @override
   Future<String> uploadImage(PickedPhoto photo, {String folder = 'products'}) async => 'https://api.cartboat.com/uploads/$folder/up${++n}.webp';
+}
+
+/// `POST /products`: [answer] returns the new product id or throws.
+class _FakeApi implements ApiClient {
+  _FakeApi(this.answer);
+  final String Function(Map<String, dynamic> body) answer;
+  final bodies = <Map<String, dynamic>>[];
+
+  @override
+  Future<Map<String, dynamic>> post(String path, {Object? body}) async {
+    final json = body! as Map<String, dynamic>;
+    bodies.add(json);
+    return {
+      'data': {
+        'product': {'_id': answer(json)},
+      },
+    };
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 // ───────────────────────────────────────────── harness
@@ -162,11 +204,19 @@ void main() {
       expect(silk.totalStock, 15);
     });
 
-    test('a created product carries what the full update needs', () {
+    test('each variant row carries the shop\'s own offer', () {
       final p = _products('inventory_new_product').first;
-      expect(p.vendorId, isNotEmpty);
-      expect(p.productType, 'NEW');
-      expect(p.description, isNotNull);
+      expect(p.sku, startsWith('CB-PROD-'));
+      expect(p.description, 'Soft cotton');
+      expect(p.isActive, isTrue);
+      expect(p.listedOnline, isTrue);
+      final v = p.variants.single;
+      expect(v.offerId, isNotEmpty);
+      expect(v.offerId, isNot(v.id));
+      expect(v.key, v.offerId);
+      expect(v.condition, 'NEW');
+      expect(v.stock, 10);
+      expect(v.lowStockAlert, 3);
     });
 
     test('category and vendor lists', () {
@@ -207,140 +257,254 @@ void main() {
 
     test('search matches name and SKU; category narrows', () {
       expect(applyStockQuery(all, const StockQuery(search: 'speaker')).map((p) => p.name), ['Bluetooth Speaker']);
-      expect(applyStockQuery(all, const StockQuery(search: 'cottonsaree-v0')).map((p) => p.name), ['Cotton Saree']);
+      expect(applyStockQuery(all, StockQuery(search: _byName(all, 'Cotton Saree').variants.first.sku.toLowerCase())).map((p) => p.name), ['Cotton Saree']);
       final sarees = _byName(all, 'Cotton Saree').category!.id;
       expect(applyStockQuery(all, StockQuery(categoryId: sarees)), hasLength(2));
     });
   });
 
-  group('new product validation', () {
-    const ok = NewProductDraft(
-      name: 'Cotton Panjabi',
-      categoryId: 'c1',
-      color: 'White',
-      sellingPrice: 1500,
-      buyingPrice: 900,
-      stock: 10,
-      photos: ['https://api.cartboat.com/uploads/products/a.webp'],
+  group('new product', () {
+    const img = 'https://api.cartboat.com/uploads/products/a.webp';
+    const red = NewVariantDraft(color: 'Red', size: 'M', photos: [img], sellingPrice: 800, buyingPrice: 500, discountPercent: 10, stock: 20, vendorId: 'v1');
+    const blue = NewVariantDraft(
+      color: 'Blue',
+      size: 'L',
+      photos: [img],
+      sellingPrice: 850,
+      buyingPrice: 520,
+      stock: 30,
+      vendorId: 'v2',
+      payStatus: PayStatus.partial,
+      partialAmount: 5000,
     );
+    const ok = NewProductDraft(name: 'Cotton T-Shirt', categoryId: 'c1', brand: 'Nike', specifications: '100% cotton', tags: ['NEW_ARRIVAL'], variants: [red]);
 
-    test('a complete form passes and becomes the body the API accepts', () {
-      expect(ok.validate(), isEmpty);
-      final body = ok.toJson(vendorId: 'v1');
-      expect(body['name'], 'Cotton Panjabi');
-      expect(body['categoryId'], 'c1');
-      expect(body['color'], 'White');
-      expect(body['sellingPrice'], 1500);
-      expect(body['stock'], 10);
-      expect(body['image'], 'https://api.cartboat.com/uploads/products/a.webp');
-      expect(body['vendorId'], 'v1');
-      expect(body['status'], 'paid');
-      expect(body['productType'], 'NEW');
+    test('one variant is still sent as a variants list', () {
+      expect(ok.validate().isEmpty, isTrue);
+      expect(ok.toJson(), {
+        'name': 'Cotton T-Shirt',
+        'categoryId': 'c1',
+        'brand': 'Nike',
+        'specifications': '100% cotton',
+        'tags': ['NEW_ARRIVAL'],
+        'variants': [
+          {
+            'color': 'Red',
+            'size': 'M',
+            'images': [img],
+            'condition': 'NEW',
+            'isListedOnline': true,
+            'sellingPrice': 800,
+            'buyingPrice': 500,
+            'discount': 10,
+            'stock': 20,
+            'lowStockAlert': 5,
+            'vendorId': 'v1',
+            'status': 'paid',
+            'amount': 0,
+          },
+        ],
+      });
     });
 
-    test('color or type is optional: left empty it is not sent, so the product has a single plain variant', () {
-      final plain = ok.copyWith(color: '   ');
-      expect(plain.validate(), isEmpty);
-      expect(plain.validate().containsKey(ProductField.color), isFalse);
-      expect(plain.toJson(vendorId: 'v1').containsKey('color'), isFalse);
-      expect(ok.toJson(vendorId: 'v1')['color'], 'White');
+    test('each variant keeps its own supplier, payment and condition', () {
+      final used = red.copyWith(color: 'Black', preOwned: true, listedOnline: false, payStatus: PayStatus.due);
+      final rows = ok.copyWith(variants: [red, blue, used]).toJson()['variants'] as List;
+      expect(rows.map((v) => (v as Map)['vendorId']), ['v1', 'v2', 'v1']);
+      expect(rows.map((v) => (v as Map)['status']), ['paid', 'partial', 'due']);
+      expect(rows.map((v) => (v as Map)['amount']), [0, 5000, 0]);
+      expect((rows.last as Map)['condition'], 'PRE_OWNED');
+      expect((rows.last as Map)['isListedOnline'], isFalse);
+      // no stock, no purchase: no supplier is named
+      final none = red.copyWith(stock: 0).toJson();
+      expect(none.containsKey('vendorId'), isFalse);
+      expect(none['amount'], 0);
     });
 
-    test('editing: a lone variant may have no options, several need them to be told apart', () {
-      VariantDraft v(String color) => VariantDraft(
-        attributes: [if (color.isNotEmpty) VariantAttribute(key: 'color', value: color)],
-        stock: 0,
-        buyingPrice: 0,
-        sellingPrice: 100,
-      );
-      ProductEditDraft draft(List<VariantDraft> vs) => ProductEditDraft(name: 'Soap', description: '', showOnHomepage: true, variants: vs);
-      expect(draft([v('')]).validate(), isNull);
-      expect(draft([v(''), v('Red')]).validate(), 'm.stock.err.color');
-      expect(draft([v('Blue'), v('Red')]).validate(), isNull);
-      expect(v('').toJson('x')['attributes'], isEmpty);
+    test('a server without variant lists gets one flat body per variant', () {
+      final d = ok.copyWith(variants: [red, blue]);
+      final first = d.singleVariantJson(0);
+      expect(first['name'], 'Cotton T-Shirt');
+      expect(first['variantImages'], [img]);
+      expect(first.containsKey('images'), isFalse);
+      expect(first.containsKey('variants'), isFalse);
+      final second = d.singleVariantJson(1, productId: 'p1');
+      expect(second['productId'], 'p1');
+      expect(second['vendorId'], 'v2');
+      // the API refuses product details when attaching
+      for (final k in ['name', 'categoryId', 'brand', 'description', 'specifications']) {
+        expect(second.containsKey(k), isFalse, reason: k);
+      }
+      expect(second['tags'], isEmpty);
+    });
+
+    test('every tag has a label', () {
+      for (final tag in kProductTags) {
+        expect(kAllStrings.containsKey('m.stock.tag.$tag'), isTrue, reason: tag);
+      }
     });
 
     test('the same rules as the server', () {
-      expect(const NewProductDraft().validate().keys, containsAll([ProductField.name, ProductField.category, ProductField.sellingPrice, ProductField.photos]));
-      expect(ok.copyWith(name: 'x').validate()[ProductField.name], 'm.stock.err.name');
-      expect(ok.copyWith(buyingPrice: 0).validate()[ProductField.buyingPrice], 'm.stock.err.buyingNeeded'); // stock needs a cost
-      expect(ok.copyWith(stock: 0, buyingPrice: 0).validate(), isEmpty);
-      expect(ok.copyWith(discountPercent: 120).validate()[ProductField.discount], isNotNull);
-      expect(ok.copyWith(sellingPrice: 0).validate()[ProductField.sellingPrice], isNotNull);
-      expect(ok.copyWith(preOwned: true).toJson(vendorId: 'v')['productType'], 'PRE_OWNED');
+      final empty = const NewProductDraft().validate();
+      expect(empty.product.keys, containsAll([ProductField.name, ProductField.category]));
+      expect(empty.variants.single.keys, containsAll([VariantField.color, VariantField.photos, VariantField.sellingPrice]));
+
+      String? of(NewVariantDraft v, VariantField f) => v.validate()[f];
+      expect(of(red.copyWith(color: ' '), VariantField.color), 'm.stock.err.colorNeeded');
+      expect(of(red.copyWith(buyingPrice: 0), VariantField.buyingPrice), 'm.stock.err.buyingNeeded');
+      expect(red.copyWith(stock: 0, buyingPrice: 0).validate(), isEmpty);
+      expect(of(const NewVariantDraft(color: 'Red', photos: [img], sellingPrice: 5, buyingPrice: 2, stock: 1), VariantField.vendor), 'm.stock.err.vendor');
+      expect(of(red.copyWith(discountPercent: 120), VariantField.discount), isNotNull);
+      expect(of(blue.copyWith(partialAmount: 0), VariantField.amount), 'm.stock.err.amount');
+      expect(of(blue.copyWith(partialAmount: 15600), VariantField.amount), 'm.stock.err.amountHigh');
+      expect(blue.totalCost, 15600);
+
+      final twice = ok.copyWith(variants: [red, red.copyWith(color: 'red')]).validate();
+      expect(twice.variants[1][VariantField.color], 'm.stock.err.duplicateVariant');
+      expect(ok.copyWith(variants: [red, red.copyWith(preOwned: true)]).validate().isEmpty, isTrue);
+      // once the product exists only its variants are checked
+      expect(const NewProductDraft(variants: [red]).validate(productCreated: true).isEmpty, isTrue);
+    });
+  });
+
+  group('creating on the API', () {
+    const img = 'https://api.cartboat.com/uploads/products/a.webp';
+    const v = NewVariantDraft(color: 'Red', photos: [img], sellingPrice: 800);
+    final draft = NewProductDraft(name: 'Tee', categoryId: 'c1', variants: [v, v.copyWith(color: 'Blue'), v.copyWith(color: 'Black')]);
+    ApiException noVariants() => ApiException('Validation failed', statusCode: 400, fieldErrors: const {'': 'Unrecognized key: "variants"'});
+
+    test('sends everything in one request when the server takes it', () async {
+      final api = _FakeApi((body) => 'p1');
+      expect(await MerchantProductRepository(api).createProduct(draft), 'p1');
+      expect(api.bodies, hasLength(1));
+      expect(api.bodies.single['variants'], hasLength(3));
+    });
+
+    test('otherwise creates the product, then attaches the other variants', () async {
+      final api = _FakeApi((body) => body.containsKey('variants') ? throw noVariants() : 'p1');
+      expect(await MerchantProductRepository(api).createProduct(draft), 'p1');
+      expect(api.bodies.skip(1).map((b) => b['color']), ['Red', 'Blue', 'Black']);
+      expect(api.bodies.skip(1).map((b) => b['productId']), [null, 'p1', 'p1']);
+    });
+
+    test('reports how far it got when a later variant is refused', () async {
+      final api = _FakeApi((body) {
+        if (body.containsKey('variants')) throw noVariants();
+        if (body['color'] == 'Black') throw ApiException('Vendor not found', statusCode: 404);
+        return 'p1';
+      });
+      await expectLater(
+        MerchantProductRepository(api).createProduct(draft),
+        throwsA(isA<PartialProductException>().having((e) => e.saved, 'saved', 2).having((e) => e.productId, 'productId', 'p1')),
+      );
+    });
+
+    test('other refusals are passed on as they are', () async {
+      final api = _FakeApi((body) => throw ApiException('Category not found', statusCode: 404));
+      await expectLater(MerchantProductRepository(api).createProduct(draft), throwsA(isA<ApiException>()));
+      expect(api.bodies, hasLength(1));
     });
   });
 
   group('product edit draft', () {
     final product = _byName(_products(), 'Silk Saree Red');
+    final base = ProductEditDraft.of(product);
+    ProductEditDraft edit({String? name, bool? listedOnline, List<VariantDraft>? variants}) => ProductEditDraft(
+      name: name ?? base.name,
+      description: base.description,
+      listedOnline: listedOnline ?? base.listedOnline,
+      images: base.images,
+      variants: variants ?? base.variants,
+    );
+    Map<String, dynamic> offerOf(Map<String, dynamic> body, [int i = 0]) =>
+        ((body['variants'] as List)[i] as Map)['offer'] as Map<String, dynamic>;
 
     test('no edit means nothing to save', () {
-      expect(ProductEditDraft.of(product).kindFor(product), SaveKind.none);
+      expect(base.kindFor(product), SaveKind.none);
+      expect(base.updateBody(product), isNull);
+      expect(base.newVariants(product), isEmpty);
     });
 
-    test('stock and price edits use the stock endpoint and send only the changed variants', () {
-      final d = ProductEditDraft.of(product);
-      final moved = ProductEditDraft(
-        name: d.name,
-        description: d.description,
-        showOnHomepage: d.showOnHomepage,
-        images: d.images,
-        variants: [d.variants[0].copyWith(stock: d.variants[0].stock + 5), d.variants[1]],
-      );
+    test('stock and price edits use the stock endpoint and send only the changed offers', () {
+      final moved = edit(variants: [base.variants[0].copyWith(stock: base.variants[0].stock + 5), base.variants[1]]);
       expect(moved.kindFor(product), SaveKind.stockPrice);
       final edits = moved.stockEdits();
       expect(edits, hasLength(1));
-      expect(edits.single.variant.id, product.variants[0].id);
       expect(edits.single.stock, product.variants[0].stock + 5);
+      expect(edits.single.toJson()['offerId'], product.variants[0].offerId);
     });
 
-    test('a new name, discount or variant needs the full update', () {
-      final d = ProductEditDraft.of(product);
-      expect(
-        ProductEditDraft(name: 'Silk Saree Blue', description: d.description, showOnHomepage: d.showOnHomepage, variants: d.variants, images: d.images).kindFor(product),
-        SaveKind.full,
-      );
-      final discounted = ProductEditDraft(
-        name: d.name,
-        description: d.description,
-        showOnHomepage: d.showOnHomepage,
-        images: d.images,
-        variants: [d.variants[0].copyWith(discountType: 'percentage', discountValue: 10), d.variants[1]],
-      );
-      expect(discounted.kindFor(product), SaveKind.full);
-      final body = discounted.fullBody(product, categoryId: product.category!.id, vendorId: 'v1');
-      expect(body['productId'], product.id);
-      expect(body['removedVariantIds'], isEmpty);
-      final first = (body['variants'] as List).first as Map;
-      expect(first['_id'], product.variants[0].id);
-      expect(first['discountType'], 'percentage');
-      expect(first['discountValue'], 10);
-      expect(first['image'], isNotNull);
+    test('a discount goes into the changed offer only; the name is not resent', () {
+      final d = edit(variants: [base.variants[0].copyWith(discountType: 'percentage', discountValue: 10), base.variants[1]]);
+      expect(d.kindFor(product), SaveKind.full);
+      final body = d.updateBody(product)!;
+      expect(body.containsKey('name'), isFalse);
+      expect(body.containsKey('description'), isFalse);
+      expect(body['variants'], hasLength(1));
+      final row = (body['variants'] as List).single as Map;
+      expect(row['_id'], product.variants[0].id);
+      expect(row['offerId'], product.variants[0].offerId);
+      expect(offerOf(body), {'discountType': 'percentage', 'discountValue': 10});
     });
 
-    test('removing a variant is sent as removedVariantIds', () {
-      final d = ProductEditDraft.of(product);
-      final trimmed = ProductEditDraft(
-        name: d.name,
-        description: d.description,
-        showOnHomepage: d.showOnHomepage,
-        images: d.images,
-        variants: [d.variants[0]],
-        removed: [product.variants[1]],
+    test('a new name needs one row to carry it', () {
+      final d = edit(name: 'Silk Saree Maroon');
+      expect(d.kindFor(product), SaveKind.full);
+      final body = d.updateBody(product)!;
+      expect(body['name'], 'Silk Saree Maroon');
+      final row = (body['variants'] as List).single as Map;
+      expect(row.containsKey('offer'), isFalse);
+    });
+
+    test('there is no delete: an option is switched off', () {
+      final d = edit(variants: [base.variants[0], base.variants[1].copyWith(isActive: false)]);
+      expect(d.kindFor(product), SaveKind.full);
+      final body = d.updateBody(product)!;
+      expect(((body['variants'] as List).single as Map)['_id'], product.variants[1].id);
+      expect(offerOf(body), {'isActive': false});
+    });
+
+    test('"sell online" is applied to every offer', () {
+      final body = edit(listedOnline: false).updateBody(product)!;
+      expect(body['variants'], hasLength(2));
+      expect(offerOf(body, 0), {'isListedOnline': false});
+      expect(offerOf(body, 1), {'isListedOnline': false});
+    });
+
+    test('a new option goes to the add endpoint, with the cover as its picture', () {
+      const green = VariantDraft(
+        attributes: [VariantAttribute(key: 'color', value: 'Green')],
+        stock: 0,
+        buyingPrice: 0,
+        sellingPrice: 2600,
       );
-      expect(trimmed.kindFor(product), SaveKind.full);
-      expect(trimmed.fullBody(product, categoryId: 'c', vendorId: 'v')['removedVariantIds'], [product.variants[1].id]);
+      final d = edit(variants: [...base.variants, green]);
+      expect(d.kindFor(product), SaveKind.full);
+      expect(d.validate(), isNull);
+      expect(d.updateBody(product), isNull); // nothing about the existing offers moved
+      final added = d.newVariants(product).single;
+      expect(added['attributes'], [
+        {'key': 'color', 'value': 'Green'},
+      ]);
+      expect(added['image'], product.images.first);
+      expect(added['sellingPrice'], 2600);
+      expect(added['isListedOnline'], isTrue);
+      const repeat = VariantDraft(
+        attributes: [VariantAttribute(key: 'color', value: 'blue')],
+        stock: 0,
+        buyingPrice: 0,
+        sellingPrice: 2600,
+      );
+      expect(edit(variants: [...base.variants, repeat]).validate(), 'm.stock.err.duplicateVariant');
     });
 
     test('validation catches the same mistakes as the API', () {
-      final d = ProductEditDraft.of(product);
-      ProductEditDraft with0(VariantDraft v) =>
-          ProductEditDraft(name: d.name, description: d.description, showOnHomepage: d.showOnHomepage, variants: [v], images: d.images);
-      expect(with0(d.variants[0].copyWith(sellingPrice: 0)).validate(), 'm.stock.err.sellingPrice');
-      expect(with0(d.variants[0].copyWith(discountType: 'percentage', discountValue: 150)).validate(), 'm.stock.err.discount');
-      expect(with0(d.variants[0].copyWith(discountType: 'flat', discountValue: 99999)).validate(), 'm.stock.err.discountFlat');
-      expect(with0(d.variants[0]).validate(), isNull);
-      expect(ProductEditDraft(name: 'x', description: '', showOnHomepage: false, variants: d.variants).validate(), 'm.stock.err.name');
+      ProductEditDraft one(VariantDraft v) => edit(variants: [v]);
+      expect(one(base.variants[0].copyWith(sellingPrice: 0)).validate(), 'm.stock.err.sellingPrice');
+      expect(one(base.variants[0].copyWith(discountType: 'percentage', discountValue: 150)).validate(), 'm.stock.err.discount');
+      expect(one(base.variants[0].copyWith(discountType: 'flat', discountValue: 99999)).validate(), 'm.stock.err.discountFlat');
+      expect(one(base.variants[0]).validate(), isNull);
+      expect(edit(name: 'x').validate(), 'm.stock.err.name');
     });
   });
 
@@ -412,16 +576,25 @@ void main() {
         await tester.pump(const Duration(seconds: 4));
 
         // photo
+        await tester.ensureVisible(find.text('Add photo'));
         await tester.tap(find.text('Add photo'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Choose from gallery'));
         await tester.pumpAndSettle();
 
-        await tester.enterText(find.widgetWithText(TextField, 'Product name'), 'Cotton Panjabi');
-        await tester.enterText(find.widgetWithText(TextField, 'Color or type (optional)'), 'White');
-        await tester.enterText(find.widgetWithText(TextField, 'Selling price'), '1500');
-        await tester.enterText(find.widgetWithText(TextField, 'Buying price (cost)'), '900');
-        await tester.enterText(find.widgetWithText(TextField, 'Opening stock'), '10');
+        Future<void> type(String label, String value, {int at = 0}) async {
+          final field = find.widgetWithText(TextField, label).at(at);
+          await tester.ensureVisible(field);
+          await tester.enterText(field, value);
+          await tester.pump();
+        }
+
+        await type('Product name', 'Cotton Panjabi');
+        await type('Brand (optional)', 'Deshi');
+        await type('Color or type', 'White');
+        await type('Selling price', '1500');
+        await type('Buying price (cost)', '900');
+        await type('Opening stock', '10');
 
         // category
         await tester.ensureVisible(find.text('Category'));
@@ -430,17 +603,43 @@ void main() {
         await tester.tap(find.text('Panjabi').last);
         await tester.pumpAndSettle();
 
+        // a second variant copies price and supplier, not colour or photos
+        await tester.ensureVisible(find.text('Add another variant'));
+        await tester.tap(find.text('Add another variant'));
+        await tester.pumpAndSettle();
+        expect(find.text('Variant 2'), findsOneWidget);
+        await type('Color or type', 'Blue'); // the first card is folded away
+        await tester.ensureVisible(find.text('Add photo'));
+        await tester.tap(find.text('Add photo'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Choose from gallery'));
+        await tester.pumpAndSettle();
+
+        // the server saves the first variant only: the second stays on the form
+        products.failAfter = 1;
         await tester.tap(find.text('Add product').last);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(products.created, hasLength(1));
         final d = products.created.single;
         expect(d.name, 'Cotton Panjabi');
+        expect(d.brand, 'Deshi');
         expect(d.categoryPath, 'Garments > Panjabi');
-        expect(d.sellingPrice, 1500);
-        expect(d.buyingPrice, 900);
-        expect(d.stock, 10);
-        expect(d.photos, ['https://api.cartboat.com/uploads/products/up1.webp']);
+        expect(d.variants.map((v) => v.color), ['White', 'Blue']);
+        expect(d.variants.map((v) => v.sellingPrice), [1500, 1500]);
+        expect(d.variants.map((v) => v.stock), [10, 0]);
+        expect(d.variants.map((v) => v.vendorId), ['v1', 'v1']); // the shop's only supplier
+        expect(d.variants[0].photos, ['https://api.cartboat.com/uploads/products/up1.webp']);
+        expect(d.variants[1].photos, ['https://api.cartboat.com/uploads/products/up2.webp']);
+        await tester.pump(const Duration(seconds: 4));
+        expect(find.text('Variant 2'), findsNothing);
+        expect(find.text('Product name'), findsNothing); // already created
+
+        await tester.tap(find.text('Add product').last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(products.attachedTo.last, 'p-new');
+        expect(products.created.last.variants.single.color, 'Blue');
         await tester.pump(const Duration(seconds: 4));
         expect(errors, isEmpty, reason: errors.join('\n'));
       });

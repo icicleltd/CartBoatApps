@@ -19,7 +19,7 @@ abstract final class ChatLauncher {
   static Future<void> productChat(
     BuildContext context,
     WidgetRef ref, {
-    required String variantId,
+    required String offerId,
     required String productName,
   }) => _start(
     context,
@@ -27,7 +27,7 @@ abstract final class ChatLauncher {
     title: context.tr('f.ask_the_seller'),
     subtitle: productName,
     hint: context.tr('f.hi_is_this_still_available'),
-    create: (repo, message) => repo.startProductChat(variantId: variantId, message: message),
+    create: (repo, message) => repo.startProductChat(offerId: offerId, message: message),
   );
 
   static Future<void> orderChat(

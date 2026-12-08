@@ -1,6 +1,6 @@
 import '../../core/utils/json.dart';
 
-/// `/public/products` returns `sellerId` as `{_id, name}`; other routes as a bare id.
+/// A shop reference is `{_id, name}` on some routes and a bare id on others.
 String _refId(Object? v) => v is Map ? str(v['_id'] ?? v['id']) : str(v);
 String? _refName(Object? v) => v is Map ? strOrNull(v['name']) : null;
 String? _refSlug(Object? v) => v is Map ? strOrNull(v['slug']) : null;
@@ -16,6 +16,11 @@ enum ProductCondition {
   static ProductCondition fromApi(Object? v) =>
       v?.toString() == 'PRE_OWNED' ? ProductCondition.preOwned : ProductCondition.brandNew;
 }
+
+/// The public product list ignores `condition` and cannot sort by price at the moment
+/// (the backend drops both). Their controls stay hidden until that is fixed.
+const kPublicConditionFilter = false;
+const kPublicPriceSort = false;
 
 /// Human labels for the backend's product tag enum.
 abstract final class ProductTags {
@@ -130,7 +135,7 @@ class ProductSummary {
   factory ProductSummary.fromJson(Json j) {
     final images = strList(j['images']).map(usableImageUrl).whereType<String>().toList();
     final cat = j['categoryId'];
-    final price = numOf(j['sellingPrice']);
+    final price = numOf(j['sellingPrice'], numOf(j['displayPriceMin'])); // the catalogue list has no sellingPrice
     return ProductSummary(
       id: str(j['_id']),
       name: str(j['name']).trim(),
@@ -181,46 +186,91 @@ class VariantAttribute {
   Json toJson() => {'key': key, 'value': value};
 }
 
-class ProductVariant {
-  const ProductVariant({
+/// One shop's price and stock for a variant (`variants[].offers[]` on the product
+/// page, `offers[]` on `cart/view`). The shopper buys an offer, not a product.
+class ProductOffer {
+  const ProductOffer({
     required this.id,
-    required this.productId,
-    required this.sellerId,
-    required this.attributes,
-    required this.sku,
-    required this.image,
     required this.price,
+    required this.listPrice,
     required this.stock,
-    required this.discountType,
-    required this.discountValue,
-    required this.isActive,
+    this.condition = ProductCondition.brandNew,
+    this.sellerId = '',
+    this.sellerName,
+    this.sellerSlug,
   });
 
   final String id;
-  final String productId;
+
+  /// What the shopper pays for one, after the shop's discount.
+  final double price;
+
+  /// Before the discount.
+  final double listPrice;
+
+  /// Capped by the server (it never reveals the real shelf count).
+  final int stock;
+  final ProductCondition condition;
   final String sellerId;
+  final String? sellerName;
+  final String? sellerSlug;
+
+  factory ProductOffer.fromJson(Json j) {
+    final seller = asJson(j['seller']);
+    final list = numOf(j['sellingPrice']);
+    return ProductOffer(
+      id: str(j['offerId'] ?? j['_id']),
+      price: numOf(j['finalPrice'], list),
+      listPrice: list,
+      stock: intOf(j['stock']),
+      condition: ProductCondition.fromApi(j['condition']),
+      sellerId: str(seller['_id']),
+      sellerName: strOrNull(seller['name']),
+      sellerSlug: strOrNull(seller['slug']),
+    );
+  }
+}
+
+/// A colour / size of a product, priced by the chosen [offer].
+class ProductVariant {
+  const ProductVariant({
+    required this.id,
+    required this.attributes,
+    required this.sku,
+    this.image,
+    this.offers = const [],
+    this.offer,
+  });
+
+  final String id;
   final List<VariantAttribute> attributes;
   final String sku;
   final String? image;
-  final double price;
-  final int stock;
-  final String? discountType;
-  final double discountValue;
-  final bool isActive;
 
-  bool get inStock => stock > 0 && isActive;
+  /// Every shop that sells this variant online, cheapest first.
+  final List<ProductOffer> offers;
+
+  /// Null when no shop has it right now.
+  final ProductOffer? offer;
+
+  String get offerId => offer?.id ?? '';
+  String get sellerId => offer?.sellerId ?? '';
+  double get price => offer?.price ?? 0;
+  int get stock => offer?.stock ?? 0;
+  bool get inStock => stock > 0;
 
   double get originalPrice {
-    if (discountValue <= 0) return price;
-    if (discountType == 'percentage') return _originalPrice(price, discountValue);
-    return price + discountValue;
+    final list = offer?.listPrice ?? 0;
+    return list > price ? list : price;
   }
 
-  double get discountPercent {
-    if (discountValue <= 0) return 0;
-    if (discountType == 'percentage') return discountValue;
-    final orig = originalPrice;
-    return orig <= 0 ? 0 : (orig - price) / orig * 100;
+  double get discountPercent => originalPrice <= price ? 0 : (originalPrice - price) / originalPrice * 100;
+
+  /// The same variant bought from another shop; unknown ids keep the current one.
+  ProductVariant withOffer(String? offerId) {
+    final match = offers.where((o) => o.id == offerId).firstOrNull;
+    if (match == null) return this;
+    return ProductVariant(id: id, attributes: attributes, sku: sku, image: image, offers: offers, offer: match);
   }
 
   String? valueOf(String key) {
@@ -233,31 +283,26 @@ class ProductVariant {
   String get label => attributes.map((a) => a.value).join(' · ');
 
   factory ProductVariant.fromJson(Json j) {
-    final pid = j['productId'];
+    final offers = asJsonList(j['offers']).map(ProductOffer.fromJson).where((o) => o.id.isNotEmpty).toList();
+    final best = asJson(j['bestOffer']);
     return ProductVariant(
       id: str(j['_id']),
-      productId: pid is Map ? str(pid['_id']) : str(pid),
-      sellerId: _refId(j['sellerId']),
       attributes: asJsonList(j['attributes']).map(VariantAttribute.fromJson).toList(),
       sku: str(j['sku']),
-      image: usableImageUrl(j['image']),
-      price: numOf(j['sellingPrice']),
-      stock: intOf(j['stock']),
-      discountType: strOrNull(j['discountType']),
-      discountValue: numOf(j['discountValue']),
-      isActive: boolOf(j['isActive'], true),
+      image: strList(j['images']).map(usableImageUrl).whereType<String>().firstOrNull,
+      offers: offers,
+      offer: (best.isEmpty ? null : offers.where((o) => o.id == str(best['_id'] ?? best['offerId'])).firstOrNull) ??
+          offers.firstOrNull,
     );
   }
 }
 
 class ProductDetail {
-  const ProductDetail({required this.summary, required this.variants, this.specification, this.sku, this.sellerName});
+  const ProductDetail({required this.summary, required this.variants, this.specification});
 
   final ProductSummary summary;
   final List<ProductVariant> variants;
   final String? specification;
-  final String? sku;
-  final String? sellerName;
 
   List<String> get images {
     final all = <String>[...summary.images];
@@ -289,14 +334,14 @@ class ProductDetail {
 
   factory ProductDetail.fromJson(Json data) {
     final p = asJson(data['product']);
-    final summary = ProductSummary.fromJson(p);
+    final variants = asJsonList(data['variants']).map(ProductVariant.fromJson).toList();
+    // the product itself has no stock any more: add up what the shops offer, so a
+    // product saved to the wishlist from here does not look sold out
+    final stock = variants.fold<int>(0, (a, v) => a + v.offers.fold<int>(0, (b, o) => b + o.stock));
     return ProductDetail(
-      summary: summary,
-      variants: asJsonList(data['variants']).map(ProductVariant.fromJson).where((v) => v.isActive).toList(),
+      summary: ProductSummary.fromJson({...p, 'totalStock': stock}),
+      variants: variants,
       specification: strOrNull(p['specification']),
-      sku: strOrNull(p['sku']),
-      // The shop, not the user who created the listing (`createdBy`).
-      sellerName: summary.sellerName,
     );
   }
 }
@@ -321,6 +366,10 @@ enum ProductSort {
   final String label;
   final String field;
   final String order;
+
+  /// The sort choices to offer.
+  static List<ProductSort> get offered =>
+      [for (final s in values) if (kPublicPriceSort || (s != priceLow && s != priceHigh)) s];
 }
 
 /// Everything that identifies a product listing. Value-equal so it can key
@@ -370,7 +419,7 @@ class ProductQuery {
     'search': search,
     'categorySlug': categorySlug,
     'tags': tag,
-    'productType': condition?.api,
+    'condition': condition?.api,
     if (onlyDiscounted) 'hasDiscount': 'true',
     'sortBy': sort.field,
     'sortOrder': sort.order,

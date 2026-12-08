@@ -78,6 +78,16 @@ class DashboardStats {
 
   double get todayTotal => todayOnline + todayOffline;
 
+  DashboardStats withLowStock(int count) => DashboardStats(
+    totalSales: totalSales,
+    offlineIncome: offlineIncome,
+    onlineIncome: onlineIncome,
+    todayOnline: todayOnline,
+    todayOffline: todayOffline,
+    activeOrders: activeOrders,
+    lowStockAlerts: count,
+  );
+
   factory DashboardStats.fromJson(Json j) {
     final today = asJson(j['today']);
     return DashboardStats(

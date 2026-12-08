@@ -4,7 +4,7 @@ import '../data/models/inventory.dart';
 
 double round2(double v) => (v * 100).roundToDouble() / 100;
 
-/// One variant in the POS cart. The product and variant are snapshots taken when the
+/// One of the shop's offers in the POS cart. The product and variant are snapshots taken when the
 /// line was added; the server re-prices and re-checks stock when the sale is made.
 class PosCartLine {
   const PosCartLine({required this.product, required this.variant, required this.quantity});
@@ -13,7 +13,7 @@ class PosCartLine {
   final InventoryVariant variant;
   final int quantity;
 
-  String get key => variant.id;
+  String get key => variant.key;
 
   /// Shelf price × quantity.
   double get gross => round2(variant.sellingPrice * quantity);
@@ -43,9 +43,9 @@ class PosCartNotifier extends Notifier<List<PosCartLine>> {
   @override
   List<PosCartLine> build() => const [];
 
-  int quantityOf(String variantId) {
+  int quantityOf(String key) {
     for (final l in state) {
-      if (l.key == variantId) return l.quantity;
+      if (l.key == key) return l.quantity;
     }
     return 0;
   }
@@ -53,7 +53,7 @@ class PosCartNotifier extends Notifier<List<PosCartLine>> {
   /// Adds one unit of [variant]. Never goes over the stock on hand.
   CartAdd add(InventoryProduct product, InventoryVariant variant) {
     if (variant.stock <= 0) return CartAdd.outOfStock;
-    final i = state.indexWhere((l) => l.key == variant.id);
+    final i = state.indexWhere((l) => l.key == variant.key);
     if (i < 0) {
       state = [...state, PosCartLine(product: product, variant: variant, quantity: 1)];
       return CartAdd.added;
@@ -65,17 +65,17 @@ class PosCartNotifier extends Notifier<List<PosCartLine>> {
   }
 
   /// Sets the quantity (clamped to 1..stock); use [remove] to delete a line.
-  void setQuantity(String variantId, int quantity) {
-    final i = state.indexWhere((l) => l.key == variantId);
+  void setQuantity(String key, int quantity) {
+    final i = state.indexWhere((l) => l.key == key);
     if (i < 0) return;
     final max = state[i].variant.stock;
     final q = quantity.clamp(1, max < 1 ? 1 : max);
     state = [...state]..[i] = state[i].withQuantity(q);
   }
 
-  void remove(String variantId) => state = [
+  void remove(String key) => state = [
     for (final l in state)
-      if (l.key != variantId) l,
+      if (l.key != key) l,
   ];
 
   void clear() => state = const [];

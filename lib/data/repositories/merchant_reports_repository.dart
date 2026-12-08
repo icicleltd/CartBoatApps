@@ -4,6 +4,7 @@ import '../../core/network/api_client.dart';
 import '../../core/utils/json.dart';
 import '../models/merchant_reports.dart';
 import '../models/product.dart' show Paged;
+import 'merchant_repository.dart';
 
 class CustomerPage extends Paged<ShopCustomer> {
   const CustomerPage({required super.items, required super.page, required super.total, required super.hasNext});
@@ -32,7 +33,25 @@ class MerchantReportsRepository {
       '/accounts/summary',
       query: {'from': r.from.toIso8601String(), 'to': r.to.toIso8601String()},
     );
-    return AccountsSummary.fromJson(asJson(res['data']));
+    final summary = AccountsSummary.fromJson(asJson(res['data']));
+    return summary.stockUnits > 0 ? summary : _withStock(summary);
+  }
+
+  /// The summary's stock figures stay at 0 since stock moved to offers: take them from
+  /// the inventory report and the low-stock filter.
+  Future<AccountsSummary> _withStock(AccountsSummary summary) async {
+    try {
+      final shop = MerchantRepository(_api);
+      final totals = await shop.inventoryTotals();
+      return summary.withStock(
+        units: totals.totalStock,
+        cost: totals.stockCost,
+        retail: totals.stockValue,
+        low: await shop.lowStockCount(),
+      );
+    } catch (_) {
+      return summary;
+    }
   }
 
   // ── manual income / expense entries

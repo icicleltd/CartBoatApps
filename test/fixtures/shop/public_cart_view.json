@@ -1,0 +1,85 @@
+{
+  "status": 200,
+  "success": true,
+  "message": "Product details fetch successfully",
+  "data": {
+    "product": {
+      "_id": "6b1695ed21d739e46bc2d912",
+      "brand": null,
+      "name": "Silk Saree Red",
+      "slug": "silk-saree-red",
+      "description": null,
+      "specification": null,
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "taxRate": 0,
+      "ratingAvg": 0,
+      "ratingCount": 0
+    },
+    "variant": {
+      "_id": "6b1695ed21d739e46bc2d913",
+      "attributes": [
+        {
+          "key": "color",
+          "value": "Red"
+        }
+      ],
+      "sku": "TNVWGC9EYBV-RED",
+      "images": [
+        "https://api.cartboat.com/uploads/products/p1.webp"
+      ],
+      "variantCode": "CB-VAR-000001"
+    },
+    "offers": [
+      {
+        "offerId": "6b1695ee21d739e46bc2d926",
+        "condition": "NEW",
+        "seller": {
+          "_id": "6b1695eda2ba85d76e937026",
+          "name": "Second Shop",
+          "slug": "second-shop",
+          "isPlatform": false
+        },
+        "sellingPrice": 2400,
+        "discountType": null,
+        "discountValue": 0,
+        "finalPrice": 2400,
+        "stock": 5,
+        "stockStatus": "low"
+      },
+      {
+        "offerId": "6b1695ed21d739e46bc2d914",
+        "condition": "NEW",
+        "seller": {
+          "_id": "6b1695eda2ba85d76e937024",
+          "name": "Blue Door Boutique",
+          "slug": "blue-door",
+          "isPlatform": false
+        },
+        "sellingPrice": 2500,
+        "discountType": null,
+        "discountValue": 0,
+        "finalPrice": 2500,
+        "stock": 12,
+        "stockStatus": "in_stock"
+      }
+    ],
+    "bestOffer": {
+      "offerId": "6b1695ee21d739e46bc2d926",
+      "condition": "NEW",
+      "seller": {
+        "_id": "6b1695eda2ba85d76e937026",
+        "name": "Second Shop",
+        "slug": "second-shop",
+        "isPlatform": false
+      },
+      "sellingPrice": 2400,
+      "discountType": null,
+      "discountValue": 0,
+      "finalPrice": 2400,
+      "stock": 5,
+      "stockStatus": "low"
+    }
+  }
+}

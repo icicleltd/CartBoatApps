@@ -24,6 +24,9 @@ class _FakeMerchant implements MerchantRepository {
   final List<InventoryProduct>? products;
 
   @override
+  Future<int> lowStockCount() async => 2;
+
+  @override
   Future<MerchantShop> myShop() async => MerchantShop.fromJson(_fixture('my_company')['data'] as Map<String, dynamic>);
 
   @override

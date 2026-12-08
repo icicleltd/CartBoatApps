@@ -227,7 +227,7 @@ class _VariantSheet extends ConsumerWidget {
                 separatorBuilder: (_, _) => Divider(height: 1, color: p.line),
                 itemBuilder: (context, i) {
                   final v = variants[i];
-                  final n = qty(v.id);
+                  final n = qty(v.key);
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Row(
@@ -273,8 +273,8 @@ class _VariantSheet extends ConsumerWidget {
                             value: n,
                             max: v.stock,
                             onMinus: () => n <= 1
-                                ? ref.read(posCartProvider.notifier).remove(v.id)
-                                : ref.read(posCartProvider.notifier).setQuantity(v.id, n - 1),
+                                ? ref.read(posCartProvider.notifier).remove(v.key)
+                                : ref.read(posCartProvider.notifier).setQuantity(v.key, n - 1),
                             onPlus: () => addToPosCart(context, ref, product, v),
                           ),
                       ],

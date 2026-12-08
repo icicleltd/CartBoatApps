@@ -5,13 +5,16 @@
   "data": {
     "products": [
       {
-        "_id": "6b129dcddb5c784f5393992c",
+        "_id": "6b1695ee21d739e46bc2d91d",
         "name": "Cotton Saree",
         "slug": "cotton-saree",
-        "sku": "SKU-COTTONSAREE",
+        "asin": "TYVGK9R6U4H",
+        "productCode": "CB-PROD-000003",
         "variants": [
           {
-            "_id": "6b129dcddb5c784f5393992d",
+            "_id": "6b1695ee21d739e46bc2d91e",
+            "offerId": "6b1695ee21d739e46bc2d91f",
+            "condition": "NEW",
             "stock": 40,
             "lowStockAlert": 5,
             "buyingPrice": 300,
@@ -33,13 +36,16 @@
         "openingStock": 40
       },
       {
-        "_id": "6b129dcddb5c784f5393992e",
+        "_id": "6b1695ee21d739e46bc2d919",
         "name": "Bluetooth Speaker",
         "slug": "bluetooth-speaker",
-        "sku": "SKU-BLUETOOTHSPEAKER",
+        "asin": "TWXZEV8NG68",
+        "productCode": "CB-PROD-000002",
         "variants": [
           {
-            "_id": "6b129dcddb5c784f5393992f",
+            "_id": "6b1695ee21d739e46bc2d91a",
+            "offerId": "6b1695ee21d739e46bc2d91b",
+            "condition": "NEW",
             "stock": 2,
             "lowStockAlert": 5,
             "buyingPrice": 300,
@@ -61,17 +67,20 @@
         "openingStock": 2
       },
       {
-        "_id": "6b129dcddb5c784f53939929",
+        "_id": "6b1695ed21d739e46bc2d912",
         "name": "Silk Saree Red",
         "slug": "silk-saree-red",
-        "sku": "SKU-SILKSAREERED",
+        "asin": "TNVWGC9EYBV",
+        "productCode": "CB-PROD-000001",
         "variants": [
           {
-            "_id": "6b129dcddb5c784f5393992b",
-            "stock": 3,
+            "_id": "6b1695ed21d739e46bc2d913",
+            "offerId": "6b1695ed21d739e46bc2d914",
+            "condition": "NEW",
+            "stock": 12,
             "lowStockAlert": 5,
             "buyingPrice": 300,
-            "sellingPrice": 2700,
+            "sellingPrice": 2500,
             "todaySale": {
               "pos": 0,
               "online": 0,
@@ -79,11 +88,13 @@
             }
           },
           {
-            "_id": "6b129dcddb5c784f5393992a",
-            "stock": 12,
+            "_id": "6b1695ee21d739e46bc2d916",
+            "offerId": "6b1695ee21d739e46bc2d917",
+            "condition": "NEW",
+            "stock": 3,
             "lowStockAlert": 5,
             "buyingPrice": 300,
-            "sellingPrice": 2500,
+            "sellingPrice": 2700,
             "todaySale": {
               "pos": 0,
               "online": 0,

@@ -162,6 +162,24 @@ class AccountsSummary {
   final int lowStockCount;
   final List<DailyPoint> daily;
 
+  AccountsSummary withStock({required int units, required double cost, required double retail, required int low}) =>
+      AccountsSummary(
+        incomeOrders: incomeOrders,
+        incomePos: incomePos,
+        incomeManual: incomeManual,
+        incomeTotal: incomeTotal,
+        ordersCount: ordersCount,
+        posCount: posCount,
+        expenseTotal: expenseTotal,
+        expenseByCategory: expenseByCategory,
+        profit: profit,
+        stockUnits: units,
+        stockCost: cost,
+        stockRetail: retail,
+        lowStockCount: low,
+        daily: daily,
+      );
+
   factory AccountsSummary.fromJson(Json j) {
     final income = asJson(j['income']);
     final expense = asJson(j['expense']);

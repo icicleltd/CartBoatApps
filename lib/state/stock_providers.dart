@@ -121,3 +121,7 @@ final stockProductProvider = FutureProvider.autoDispose.family<InventoryProduct?
 final categoryOptionsProvider = FutureProvider.autoDispose<List<CategoryOption>>(
   (ref) => ref.watch(merchantProductRepositoryProvider).categories(),
 );
+
+final vendorsProvider = FutureProvider.autoDispose<List<Vendor>>(
+  (ref) => ref.watch(merchantProductRepositoryProvider).vendors(),
+);

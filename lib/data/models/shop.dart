@@ -60,7 +60,7 @@ class Shop {
   );
 }
 
-/// A category a shop sells in (`/public/shops/:slug/categories`).
+/// A category a shop sells in (`/public/product-filter-categories?sellerId=`).
 class ShopCategory {
   const ShopCategory({required this.id, required this.name, required this.slug, required this.slugPath, this.depth = 0});
 
@@ -68,7 +68,7 @@ class ShopCategory {
   final String name;
   final String slug;
 
-  /// The full ancestor chain; the shop products endpoint wants it joined with `/`.
+  /// The full ancestor chain.
   final List<String> slugPath;
   final int depth;
 

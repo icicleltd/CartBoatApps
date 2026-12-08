@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/env.dart';
+import '../core/network/api_client.dart';
 import '../core/storage/prefs.dart';
 import '../data/models/cart_item.dart';
+import '../data/models/product.dart';
 import '../data/repositories/catalog_repository.dart';
 
 class CartController extends Notifier<List<CartItem>> {
@@ -20,7 +22,7 @@ class CartController extends Notifier<List<CartItem>> {
   /// Adds (or merges) a line. Returns the resulting quantity.
   int add(CartItem item) {
     final items = [...state];
-    final idx = items.indexWhere((i) => i.variantId == item.variantId);
+    final idx = items.indexWhere((i) => i.key == item.key);
     int qty;
     if (idx >= 0) {
       final existing = items[idx];
@@ -34,20 +36,20 @@ class CartController extends Notifier<List<CartItem>> {
     return qty;
   }
 
-  void setQuantity(String variantId, int quantity) {
+  void setQuantity(String key, int quantity) {
     if (quantity <= 0) {
-      remove(variantId);
+      remove(key);
       return;
     }
     _commit([
       for (final i in state)
-        if (i.variantId == variantId) i.copyWith(quantity: quantity.clamp(1, i.maxQuantity)) else i,
+        if (i.key == key) i.copyWith(quantity: quantity.clamp(1, i.maxQuantity)) else i,
     ]);
   }
 
-  CartItem? remove(String variantId) {
-    final removed = state.where((i) => i.variantId == variantId).firstOrNull;
-    _commit(state.where((i) => i.variantId != variantId).toList());
+  CartItem? remove(String key) {
+    final removed = state.where((i) => i.key == key).firstOrNull;
+    _commit(state.where((i) => i.key != key).toList());
     return removed;
   }
 
@@ -60,24 +62,32 @@ class CartController extends Notifier<List<CartItem>> {
   void clear() => _commit(const []);
 
   /// Re-syncs price and stock for every line from the server (in parallel).
-  /// Merges into the CURRENT cart by variant id, so lines edited or removed while
+  /// Merges into the CURRENT cart by line key, so lines edited or removed while
   /// the requests were in flight are not resurrected. Returns true if anything changed.
   Future<bool> refreshPrices() async {
     final repo = ref.read(catalogRepositoryProvider);
     final snapshot = [...state];
     final fresh = await Future.wait(snapshot.map((i) => refreshedLine(repo, i)));
-    final byVariant = {for (final f in fresh) f.variantId: f};
+    final byKey = {for (var i = 0; i < snapshot.length; i++) snapshot[i].key: fresh[i]};
     var changed = false;
     final merged = <CartItem>[];
     for (final current in state) {
-      final f = byVariant[current.variantId];
+      final f = byKey[current.key];
       if (f == null) {
         merged.add(current); // added after the snapshot
         continue;
       }
       // keep the quantity the user has NOW, but never above fresh stock
       final qty = f.stock > 0 ? current.quantity.clamp(1, f.stock) : current.quantity;
-      final next = current.copyWith(price: f.price, stock: f.stock, quantity: qty);
+      final next = current.copyWith(
+        offerId: f.offerId,
+        sellerId: f.sellerId,
+        sellerName: f.sellerName,
+        price: f.price,
+        originalPrice: f.originalPrice,
+        stock: f.stock,
+        quantity: qty,
+      );
       if (next.price != current.price || next.stock != current.stock || next.quantity != current.quantity) {
         changed = true;
       }
@@ -88,15 +98,32 @@ class CartController extends Notifier<List<CartItem>> {
   }
 }
 
-/// One line re-priced from the server; falls back to the old line on failure.
+/// The offer this cart line is buying. A line saved before offers existed takes the
+/// same shop's offer. Null when that shop no longer sells it.
+ProductOffer? offerFor(CartItem item, List<ProductOffer> offers) {
+  if (item.offerId.isNotEmpty) return offers.where((o) => o.id == item.offerId).firstOrNull;
+  if (item.sellerId.isEmpty) return offers.firstOrNull;
+  return offers.where((o) => o.sellerId == item.sellerId).firstOrNull;
+}
+
+/// One line re-priced from the server. A line that can no longer be bought comes back
+/// with no stock; on any other failure the old line is kept.
 Future<CartItem> refreshedLine(CatalogRepository repo, CartItem item) async {
   try {
-    final v = await repo.cartView(productId: item.productId, variantId: item.variantId);
+    final offers = await repo.cartOffers(productId: item.productId, variantId: item.variantId);
+    final offer = offerFor(item, offers);
+    if (offer == null) return item.copyWith(stock: 0);
     return item.copyWith(
-      price: v.price,
-      stock: v.stock,
-      quantity: v.stock > 0 ? item.quantity.clamp(1, v.stock) : item.quantity,
+      offerId: offer.id,
+      sellerId: offer.sellerId,
+      sellerName: offer.sellerName,
+      price: offer.price,
+      originalPrice: offer.listPrice > offer.price ? offer.listPrice : offer.price,
+      stock: offer.stock,
+      quantity: offer.stock > 0 ? item.quantity.clamp(1, offer.stock) : item.quantity,
     );
+  } on ApiException catch (e) {
+    return e.statusCode == 404 ? item.copyWith(stock: 0) : item;
   } catch (_) {
     return item;
   }
@@ -115,7 +142,7 @@ class BuyNowController extends Notifier<CartItem?> {
     final item = state;
     if (item == null) return false;
     final fresh = await refreshedLine(ref.read(catalogRepositoryProvider), item);
-    if (state?.variantId != item.variantId) return false;
+    if (state?.key != item.key) return false;
     final changed = fresh.price != item.price || fresh.stock != item.stock || fresh.quantity != item.quantity;
     state = fresh;
     return changed;

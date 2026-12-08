@@ -25,7 +25,7 @@ Future<ProductSort?> showSortSheet(BuildContext context, ProductSort current) {
             children: [
               Text(context.tr('f.sort_by'), style: context.text.titleLarge),
               const SizedBox(height: 12),
-              for (final s in ProductSort.values)
+              for (final s in ProductSort.offered)
                 Pressable(
                   selected: s == current,
                   onTap: () {
@@ -131,16 +131,18 @@ class _FilterSheetState extends State<_FilterSheet> {
               controller: scroll,
               padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, 24),
               children: [
-                _label(context, context.tr('f.condition')),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    _chip(context, context.tr('f.any'), _condition == null, () => setState(() => _condition = null)),
-                    for (final c in ProductCondition.values)
-                      _chip(context, context.trText(c.label), _condition == c, () => setState(() => _condition = c)),
-                  ],
-                ),
-                const SizedBox(height: 22),
+                if (kPublicConditionFilter) ...[
+                  _label(context, context.tr('f.condition')),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      _chip(context, context.tr('f.any'), _condition == null, () => setState(() => _condition = null)),
+                      for (final c in ProductCondition.values)
+                        _chip(context, context.trText(c.label), _condition == c, () => setState(() => _condition = c)),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                ],
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(16)),

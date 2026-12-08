@@ -37,7 +37,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _refresh() async {
     ref.invalidate(categoryMenuProvider);
     ref.invalidate(shopsRailProvider);
-    for (final q in [_flash, _deals, _newArrivals, _preOwned, _trending]) {
+    for (final q in [_flash, _deals, _newArrivals, if (kPublicConditionFilter) _preOwned, _trending]) {
       ref.invalidate(productRailProvider(q));
     }
     await ref.read(productListProvider(_forYou).notifier).refresh();
@@ -171,16 +171,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     heroScope: 'deals',
                   ),
                 ),
-                gap(28),
-                const SliverToBoxAdapter(child: PreOwnedBanner()),
-                gap(18),
-                SliverToBoxAdapter(
-                  child: ProductRailSection(
-                    title: context.tr('f.second_life_finds'),
-                    query: _preOwned,
-                    heroScope: 'preowned',
+                if (kPublicConditionFilter) ...[
+                  gap(28),
+                  const SliverToBoxAdapter(child: PreOwnedBanner()),
+                  gap(18),
+                  SliverToBoxAdapter(
+                    child: ProductRailSection(
+                      title: context.tr('f.second_life_finds'),
+                      query: _preOwned,
+                      heroScope: 'preowned',
+                    ),
                   ),
-                ),
+                ],
                 gap(28),
                 SliverToBoxAdapter(
                   child: ProductRailSection(

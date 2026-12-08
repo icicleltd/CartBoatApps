@@ -50,6 +50,8 @@ const Set<String> kProseAllowlist = {
   'refresh unavailable',
   'verify your account',
   'profile not found',
+  'Unrecognized key',
+  '"variants"',
   'own review',
   'midnight green',
   'space gray',

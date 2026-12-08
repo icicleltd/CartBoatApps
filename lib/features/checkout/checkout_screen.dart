@@ -152,8 +152,27 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
       return;
     }
-    final summary = ref.read(checkoutSummaryProvider);
+    var summary = ref.read(checkoutSummaryProvider);
     if (summary.groups.isEmpty) return;
+    // a line saved by an older app has no offer yet: price it before ordering
+    if (summary.groups.any((g) => g.items.any((i) => i.offerId.isEmpty))) {
+      setState(() => _placing = true);
+      await _refreshPrices();
+      if (!mounted) return;
+      setState(() => _placing = false);
+      summary = ref.read(checkoutSummaryProvider);
+      final stuck = [for (final g in summary.groups) ...g.items.where((i) => i.offerId.isEmpty && i.stock > 0)];
+      if (stuck.isNotEmpty) {
+        AppToast.show(
+          context,
+          message: context.tr('cart.readd', {'name': stuck.first.name}),
+          icon: PhosphorIconsFill.warningCircle,
+          tone: ToastTone.error,
+          bottomOffset: 110,
+        );
+        return;
+      }
+    }
     final soldOut = [for (final g in summary.groups) ...g.items.where((i) => i.stock <= 0)];
     if (soldOut.isNotEmpty) {
       HapticFeedback.heavyImpact();
@@ -186,7 +205,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         'email': _email.text.trim().isEmpty ? null : _email.text.trim(),
         'items': [
           for (final g in summary.groups)
-            for (final i in g.items) {'variantId': i.variantId, 'quantity': i.quantity},
+            for (final i in g.items) {'offerId': i.offerId, 'quantity': i.quantity},
         ],
         'shippingAddress': shipping,
         'paymentMethod': _payment,
@@ -256,7 +275,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       final cart = ref.read(cartProvider.notifier);
       for (final g in summary.groups) {
         for (final i in g.items) {
-          cart.remove(i.variantId);
+          cart.remove(i.key);
         }
       }
     }

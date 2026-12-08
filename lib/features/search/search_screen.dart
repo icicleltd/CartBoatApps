@@ -171,12 +171,13 @@ class _Discover extends ConsumerWidget {
         const ProductQuery(tag: 'NEW_ARRIVAL', sort: ProductSort.newest),
         p.primary,
       ),
-      (
-        PhosphorIconsDuotone.recycle,
-        context.trText('Pre-owned'),
-        const ProductQuery(condition: ProductCondition.preOwned),
-        BrandColors.tide800,
-      ),
+      if (kPublicConditionFilter)
+        (
+          PhosphorIconsDuotone.recycle,
+          context.trText('Pre-owned'),
+          const ProductQuery(condition: ProductCondition.preOwned),
+          BrandColors.tide800,
+        ),
     ];
 
     return ListView(

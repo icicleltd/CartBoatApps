@@ -47,6 +47,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   final _barOpacity = ValueNotifier<double>(0);
 
   ProductVariant? _variant;
+
+  /// The shop picked by hand; null buys the cheapest one.
+  String? _offerId;
   int _qty = 1;
   double _galleryHeight = 360;
 
@@ -126,11 +129,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       );
     }
 
-    final variant = _variant ?? (detail == null ? null : defaultVariant(detail));
+    final variant = (_variant ?? (detail == null ? null : defaultVariant(detail)))?.withOffer(_offerId);
+    final offer = variant?.offer;
     final images = detail?.images ?? summary.images;
-    final price = variant?.price ?? summary.displayPrice;
-    final original = variant?.originalPrice ?? (summary.hasDiscount ? summary.originalPrice : price);
-    final discountPct = variant?.discountPercent ?? summary.discount;
+    final price = offer?.price ?? summary.displayPrice;
+    final original = offer != null ? variant!.originalPrice : (summary.hasDiscount ? summary.originalPrice : price);
+    final discountPct = offer != null ? variant!.discountPercent : summary.discount;
     final stock = variant?.stock ?? summary.totalStock;
     _galleryHeight = (MediaQuery.sizeOf(context).width * 0.95).clamp(280.0, 520.0);
 
@@ -157,7 +161,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _Badges(summary: summary),
+                        _Badges(summary: summary, condition: offer?.condition),
                         const SizedBox(height: 12),
                         Text(summary.name, style: context.text.headlineSmall),
                         if (summary.category != null) ...[
@@ -223,6 +227,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                         onChanged: (v) {
                                           setState(() {
                                             _variant = v;
+                                            _offerId = null;
                                             _qty = _qty.clamp(1, v.stock < 1 ? 1 : v.stock);
                                           });
                                           final idx = detail.images.indexOf(v.image ?? '');
@@ -234,6 +239,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                             );
                                           }
                                         },
+                                      ),
+                                    if (variant != null && variant.offers.length > 1)
+                                      _ShopChooser(
+                                        offers: variant.offers,
+                                        selected: variant.offerId,
+                                        onChanged: (o) => setState(() {
+                                          _offerId = o.id;
+                                          _qty = _qty.clamp(1, o.stock < 1 ? 1 : o.stock);
+                                        }),
                                       ),
                                     Row(
                                       children: [
@@ -249,7 +263,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                 ),
                         ),
                         const SizedBox(height: 24),
-                        _Assurances(sellerName: detail?.sellerName, sellerSlug: detail?.summary.sellerSlug),
+                        _Assurances(sellerName: offer?.sellerName, sellerSlug: offer?.sellerSlug),
                         if ((summary.description ?? '').isNotEmpty) ...[
                           const SizedBox(height: 28),
                           Text(context.tr('f.about_this_item'), style: context.text.titleLarge),
@@ -262,10 +276,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           const SizedBox(height: 12),
                           _SpecTable(rows: parseSpecifications(detail.specification)),
                         ],
-                        if (detail?.sku != null) ...[
+                        if ((variant?.sku ?? '').isNotEmpty) ...[
                           const SizedBox(height: 16),
                           Text(
-                            context.tr('f.sku', {'sku': variant?.sku ?? detail!.sku}),
+                            context.tr('f.sku', {'sku': variant!.sku}),
                             style: context.text.bodySmall,
                           ),
                         ],
@@ -280,15 +294,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (variant != null)
+                      if (offer != null)
                         SecondaryButton(
                           label: context.tr('f.chat_with_seller'),
                           icon: PhosphorIconsDuotone.envelopeOpen,
                           height: 50,
                           onPressed: () =>
-                              ChatLauncher.productChat(context, ref, variantId: variant.id, productName: summary.name),
+                              ChatLauncher.productChat(context, ref, offerId: offer.id, productName: summary.name),
                         ),
-                      if (variant != null) const SizedBox(height: 28),
+                      if (offer != null) const SizedBox(height: 28),
                       ReviewsSection(productId: summary.id),
                     ],
                   ),
@@ -511,8 +525,11 @@ class _GalleryState extends State<_Gallery> {
 }
 
 class _Badges extends StatelessWidget {
-  const _Badges({required this.summary});
+  const _Badges({required this.summary, this.condition});
   final ProductSummary summary;
+
+  /// Of the offer on screen; unknown until the page has loaded.
+  final ProductCondition? condition;
 
   @override
   Widget build(BuildContext context) {
@@ -522,14 +539,15 @@ class _Badges extends StatelessWidget {
       spacing: 6,
       runSpacing: 6,
       children: [
-        summary.condition == ProductCondition.preOwned
-            ? Pill(
-                context.tr('f.pre_owned'),
-                icon: PhosphorIconsBold.recycle,
-                color: BrandColors.tide800,
-                background: BrandColors.seafoamSoft,
-              )
-            : Pill(context.tr('f.brand_new'), icon: PhosphorIconsBold.sparkle, color: p.primary),
+        if (condition == ProductCondition.preOwned)
+          Pill(
+            context.tr('f.pre_owned'),
+            icon: PhosphorIconsBold.recycle,
+            color: BrandColors.tide800,
+            background: BrandColors.seafoamSoft,
+          )
+        else if (condition == ProductCondition.brandNew)
+          Pill(context.tr('f.brand_new'), icon: PhosphorIconsBold.sparkle, color: p.primary),
         for (final t in tags)
           Pill(
             ProductTags.label(t),
@@ -636,6 +654,69 @@ class _StockLine extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Several shops sell the same item: pick who to buy from.
+class _ShopChooser extends StatelessWidget {
+  const _ShopChooser({required this.offers, required this.selected, required this.onChanged});
+  final List<ProductOffer> offers;
+  final String selected;
+  final ValueChanged<ProductOffer> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(context.tr('pdp.chooseShop', {'n': offers.length}), style: context.text.titleSmall),
+        const SizedBox(height: 10),
+        for (final o in offers)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Pressable(
+              onTap: () => onChanged(o),
+              selected: o.id == selected,
+              scale: 0.98,
+              child: AnimatedContainer(
+                duration: Motion.medium,
+                curve: Motion.emphasized,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: BoxDecoration(
+                  color: o.id == selected ? p.primarySoft : p.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: o.id == selected ? p.primary : p.line, width: o.id == selected ? 1.8 : 1.2),
+                ),
+                child: Row(
+                  children: [
+                    AppIcon(PhosphorIconsRegular.storefront, size: 18, color: o.id == selected ? p.primary : p.muted),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            o.sellerName ?? context.tr('pdp.soldByGeneric'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.labelLarge,
+                          ),
+                          if (o.condition == ProductCondition.preOwned)
+                            Text(context.tr('f.pre_owned'), style: context.text.bodySmall),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(money(o.price), style: context.text.titleSmall),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(height: 10),
+      ],
     );
   }
 }

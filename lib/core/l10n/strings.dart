@@ -81,6 +81,8 @@ const Map<String, List<String>> kStrings = {
   'cart.empty.action': ['Start shopping', 'কেনাকাটা শুরু করুন'],
   'cart.total': ['Total', 'মোট'],
   'cart.checkout': ['Checkout', 'চেকআউট'],
+  'cart.readd': ['Please remove {name} and add it again', '{name} সরিয়ে আবার যোগ করুন'],
+  'pdp.chooseShop': ['Sold by {n} shops', '{n}টি দোকান বিক্রি করছে'],
 
   // ── checkout
   'checkout.title': ['Checkout', 'চেকআউট'],

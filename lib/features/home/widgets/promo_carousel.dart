@@ -56,16 +56,17 @@ const promos = [
     listTitle: 'Flash Sale',
     query: ProductQuery(tag: 'FLASH_SALE'),
   ),
-  Promo(
-    eyebrow: 'SUSTAINABLE STYLE',
-    title: 'Pre-owned\npicks',
-    body: 'A second life for great products. Gentle on your wallet.',
-    cta: 'Explore pre-owned',
-    icon: PhosphorIconsDuotone.recycle,
-    colors: [Color(0xFF1E3A44), Color(0xFF0B1B22)],
-    listTitle: 'Pre-owned picks',
-    query: ProductQuery(condition: ProductCondition.preOwned),
-  ),
+  if (kPublicConditionFilter)
+    Promo(
+      eyebrow: 'SUSTAINABLE STYLE',
+      title: 'Pre-owned\npicks',
+      body: 'A second life for great products. Gentle on your wallet.',
+      cta: 'Explore pre-owned',
+      icon: PhosphorIconsDuotone.recycle,
+      colors: [Color(0xFF1E3A44), Color(0xFF0B1B22)],
+      listTitle: 'Pre-owned picks',
+      query: ProductQuery(condition: ProductCondition.preOwned),
+    ),
   Promo(
     eyebrow: 'SEASON SAVINGS',
     title: 'Curated deals,\nupdated weekly',

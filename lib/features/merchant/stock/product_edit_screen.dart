@@ -50,7 +50,8 @@ class _VarForm {
        discountType = (original != null && original.discountValue > 0)
            ? original.discountType
            : null,
-       image = original?.image;
+       image = original?.image,
+       onSale = original?.isActive ?? true;
 
   factory _VarForm.of(InventoryVariant v) => _VarForm(
     v,
@@ -71,6 +72,9 @@ class _VarForm {
       size;
   String? discountType;
   String? image;
+
+  /// "Selling this option".
+  bool onSale;
 
   void dispose() {
     for (final c in [stock, buying, selling, discount, lowAlert, color, size]) {
@@ -96,6 +100,7 @@ class _VarForm {
       discountValue: value,
       lowStockAlert: int.tryParse(lowAlert.text.trim()) ?? 5,
       image: image,
+      isActive: onSale,
     );
   }
 }
@@ -104,11 +109,10 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
   InventoryProduct? _product;
   final _name = TextEditingController();
   final _description = TextEditingController();
-  bool _homepage = false;
+  bool _online = false;
   bool _active = true;
   List<String> _images = const [];
   final List<_VarForm> _vars = [];
-  final List<InventoryVariant> _removed = [];
   bool _saving = false;
   bool _togglingActive = false;
 
@@ -126,21 +130,19 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
     _product = p;
     _name.text = p.name;
     _description.text = p.description ?? '';
-    _homepage = p.showOnHomepage;
+    _online = p.listedOnline;
     _active = p.isActive;
     _images = p.images;
     _vars
       ..clear()
       ..addAll(p.variants.map(_VarForm.of));
-    _removed.clear();
   }
 
   ProductEditDraft _draft() => ProductEditDraft(
     name: _name.text,
     description: _description.text,
-    showOnHomepage: _homepage,
+    listedOnline: _online,
     variants: [for (final v in _vars) v.toDraft()],
-    removed: _removed,
     images: _images,
   );
 
@@ -193,10 +195,16 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
     }
     setState(() => _togglingActive = true);
     try {
-      await ref.read(merchantProductRepositoryProvider).setActive(p.id, value);
+      await ref.read(merchantProductRepositoryProvider).setActive(p, value);
       if (!mounted) return;
       refreshInventory(ref.invalidate);
-      setState(() => _active = value);
+      setState(() {
+        _active = value;
+        for (final f in _vars) {
+          if (f.original != null) f.onSale = value;
+        }
+        _product = p.copyWith(variants: [for (final v in p.variants) v.copyWith(isActive: value)]);
+      });
       AppToast.success(
         context,
         context.tr(value ? 'm.stock.shown.done' : 'm.stock.hidden.done'),
@@ -208,6 +216,7 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
     }
   }
 
+  /// Only for an option added here and not saved yet.
   Future<void> _removeVariant(int i) async {
     if (!await _confirm(
       heading: 'm.stock.removeVariant.title',
@@ -217,11 +226,7 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
     )) {
       return;
     }
-    setState(() {
-      final f = _vars.removeAt(i);
-      if (f.original != null) _removed.add(f.original!);
-      f.dispose();
-    });
+    setState(() => _vars.removeAt(i).dispose());
   }
 
   void _addVariant() {
@@ -246,7 +251,7 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
       AppToast.error(context, context.tr(error));
       return;
     }
-    if (d.kindFor(p) == SaveKind.full && d.missingPhoto(p)) {
+    if (d.missingPhoto(p)) {
       AppToast.error(context, context.tr('m.stock.err.photos'));
       return;
     }
@@ -403,8 +408,8 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
                         contentPadding: EdgeInsets.zero,
                         title: Text(context.tr('m.stock.homepage')),
                         subtitle: Text(context.tr('m.stock.homepageHelp')),
-                        value: _homepage,
-                        onChanged: (v) => setState(() => _homepage = v),
+                        value: _online,
+                        onChanged: (v) => setState(() => _online = v),
                       ),
                     ],
                   ),
@@ -421,7 +426,8 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
                   key: ObjectKey(_vars[i]),
                   form: _vars[i],
                   index: i,
-                  canRemove: _vars.length > 1,
+                  canRemove: _vars[i].original == null && _vars.length > 1,
+                  canSwitch: _vars[i].original != null && _vars.length > 1,
                   onChanged: () => setState(() {}),
                   onRemove: () => _removeVariant(i),
                 ),
@@ -469,6 +475,7 @@ class _VariantCard extends StatelessWidget {
     required this.form,
     required this.index,
     required this.canRemove,
+    required this.canSwitch,
     required this.onChanged,
     required this.onRemove,
   });
@@ -476,6 +483,7 @@ class _VariantCard extends StatelessWidget {
   final _VarForm form;
   final int index;
   final bool canRemove;
+  final bool canSwitch;
   final VoidCallback onChanged;
   final VoidCallback onRemove;
 
@@ -537,6 +545,20 @@ class _VariantCard extends StatelessWidget {
             Text(
               context.tr('m.stock.sku', {'sku': original.sku}),
               style: context.text.bodySmall?.copyWith(color: p.muted),
+            ),
+          if (canSwitch)
+            Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text(context.tr('m.stock.variant.selling')),
+                value: form.onSale,
+                onChanged: (v) {
+                  form.onSale = v;
+                  onChanged();
+                },
+              ),
             ),
           const SizedBox(height: 12),
           if (original == null) ...[

@@ -34,8 +34,14 @@ class ShopRepository {
     return Shop.fromJson(asJson(res['data']));
   }
 
+  // The shop's own `/products` and `/categories` routes still look for a seller on the
+  // product itself and come back empty, so both go through the public list by seller id.
+  final _ids = <String, String>{};
+
+  Future<String> _idOf(String slug) async => _ids[slug] ??= (await shop(slug)).id;
+
   Future<List<ShopCategory>> categories(String slug) async {
-    final res = await _api.get('/public/shops/${Uri.encodeComponent(slug)}/categories');
+    final res = await _api.get('/public/product-filter-categories', query: {'sellerId': await _idOf(slug)});
     return asJsonList(res['data']).map(ShopCategory.fromJson).where((c) => c.slug.isNotEmpty).toList();
   }
 
@@ -47,11 +53,13 @@ class ShopRepository {
     int limit = 20,
   }) async {
     final res = await _api.get(
-      '/public/shops/${Uri.encodeComponent(slug)}/products',
+      '/public/products',
       query: {
+        'sellerId': await _idOf(slug),
         'page': page,
         'limit': limit,
-        'categorySlug': categoryPath,
+        // the list matches one category slug (and everything under it), not a path
+        'categorySlug': categoryPath?.split('/').last,
         'sortBy': sort.field,
         'sortOrder': sort.order,
       },

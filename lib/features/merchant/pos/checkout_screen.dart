@@ -84,7 +84,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           .createSale(
             SaleRequest(
               items: [
-                for (final l in lines) {'productId': l.product.id, 'variantId': l.variant.id, 'quantity': l.quantity},
+                for (final l in lines)
+                  {
+                    'productId': l.product.id,
+                    'variantId': l.variant.id,
+                    if (l.variant.offerId.isNotEmpty) 'offerId': l.variant.offerId,
+                    'quantity': l.quantity,
+                  },
               ],
               paymentMethod: _method,
               paidAmount: _method == 'cash' ? _paidValue(totals.net) : 0,

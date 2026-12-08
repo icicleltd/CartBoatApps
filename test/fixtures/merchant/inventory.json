@@ -4,213 +4,286 @@
   "message": "My inventory get  successfully",
   "data": [
     {
-      "_id": "6b129dcddb5c784f5393992c",
+      "_id": "6b1695ee21d739e46bc2d91d",
+      "brand": null,
       "name": "Cotton Saree",
       "slug": "cotton-saree",
-      "sku": "SKU-COTTONSAREE",
-      "asin": "ACOTTONSAREE",
-      "productType": "NEW",
+      "asin": "TYVGK9R6U4H",
+      "description": "Soft cotton",
+      "specification": null,
       "images": [
         "https://api.cartboat.com/uploads/products/p1.webp"
       ],
-      "isActive": true,
-      "showOnHomepage": true,
       "tags": [
         "NEW_ARRIVAL"
       ],
-      "displayPriceMin": 1200,
-      "displayPriceMax": 1200,
+      "isActive": true,
+      "status": "approved",
+      "productCode": "CB-PROD-000003",
       "category": {
-        "_id": "6b129dcddb5c784f53939924",
+        "_id": "6b1695ed21d739e46bc2d909",
         "name": "Sarees",
         "slug": "sarees",
         "slugPath": [
           "fashion",
           "sarees"
-        ]
+        ],
+        "image": null
       },
-      "vendor": null,
-      "vendorId": null,
       "variants": [
         {
-          "_id": "6b129dcddb5c784f5393992d",
-          "sellerId": "6b129dcddb5c784f53939927",
-          "productId": "6b129dcddb5c784f5393992c",
-          "sku": "COTTONSAREE-V0",
-          "sellingPrice": 1200,
-          "buyingPrice": 300,
+          "productId": "6b1695ee21d739e46bc2d91d",
+          "condition": "NEW",
+          "isListedOnline": true,
           "stock": 40,
           "lowStockAlert": 5,
+          "buyingPrice": 300,
+          "profit": 900,
+          "profitMargin": 75,
+          "sellingPrice": 1200,
+          "discountType": "percentage",
+          "discountValue": 10,
           "isActive": true,
+          "offerCode": "CB-OFF-000004",
+          "createdAt": "2026-12-07T11:18:06.261Z",
+          "updatedAt": "2026-12-07T11:18:06.261Z",
+          "_id": "6b1695ee21d739e46bc2d91e",
+          "offerId": "6b1695ee21d739e46bc2d91f",
+          "variantCode": "CB-VAR-000004",
+          "sku": "TYVGK9R6U4H-FREE-WHITE",
           "attributes": [
             {
               "key": "color",
-              "value": "c0"
+              "value": "White"
+            },
+            {
+              "key": "size",
+              "value": "Free"
             }
           ],
+          "images": [
+            "https://api.cartboat.com/uploads/products/p1.webp"
+          ],
           "image": "https://api.cartboat.com/uploads/products/p1.webp",
-          "discountType": "percentage",
-          "discountValue": 10,
-          "createdAt": "2026-12-04T11:02:37.567Z",
-          "updatedAt": "2026-12-04T11:02:37.567Z",
           "todaySale": {
             "pos": 0,
             "online": 0,
             "total": 0
+          },
+          "lastVendor": {
+            "_id": "6b1695ed21d739e46bc2d911",
+            "name": "Own stock"
           }
         }
       ],
       "totalStock": 40,
       "variantCount": 1,
-      "todaySale": 0
+      "displayPriceMin": 1200,
+      "displayPriceMax": 1200,
+      "inventoryCreatedAt": "2026-12-07T11:18:06.261Z",
+      "inventoryUpdatedAt": "2026-12-07T11:18:06.261Z",
+      "todaySale": 0,
+      "vendor": {
+        "_id": "6b1695ed21d739e46bc2d911",
+        "name": "Own stock"
+      }
     },
     {
-      "_id": "6b129dcddb5c784f5393992e",
+      "_id": "6b1695ee21d739e46bc2d919",
+      "brand": null,
       "name": "Bluetooth Speaker",
       "slug": "bluetooth-speaker",
-      "sku": "SKU-BLUETOOTHSPEAKER",
-      "asin": "ABLUETOOTHSPEAKER",
-      "productType": "NEW",
+      "asin": "TWXZEV8NG68",
+      "description": null,
+      "specification": null,
       "images": [
         "https://api.cartboat.com/uploads/products/p1.webp"
       ],
+      "tags": [],
       "isActive": true,
-      "showOnHomepage": true,
-      "tags": [
-        "NEW_ARRIVAL"
-      ],
-      "displayPriceMin": 1800,
-      "displayPriceMax": 1800,
+      "status": "approved",
+      "productCode": "CB-PROD-000002",
       "category": {
-        "_id": "6b129dcddb5c784f53939925",
+        "_id": "6b1695ed21d739e46bc2d90b",
         "name": "Electronics",
         "slug": "electronics",
         "slugPath": [
           "electronics"
-        ]
+        ],
+        "image": null
       },
-      "vendor": null,
-      "vendorId": null,
       "variants": [
         {
-          "_id": "6b129dcddb5c784f5393992f",
-          "sellerId": "6b129dcddb5c784f53939927",
-          "productId": "6b129dcddb5c784f5393992e",
-          "sku": "BLUETOOTHSPEAKER-V0",
-          "sellingPrice": 1800,
-          "buyingPrice": 300,
+          "productId": "6b1695ee21d739e46bc2d919",
+          "condition": "NEW",
+          "isListedOnline": true,
           "stock": 2,
           "lowStockAlert": 5,
+          "buyingPrice": 300,
+          "profit": 1500,
+          "profitMargin": 83.33,
+          "sellingPrice": 1800,
+          "discountType": null,
+          "discountValue": 0,
           "isActive": true,
+          "offerCode": "CB-OFF-000003",
+          "createdAt": "2026-12-07T11:18:06.165Z",
+          "updatedAt": "2026-12-07T11:18:06.165Z",
+          "_id": "6b1695ee21d739e46bc2d91a",
+          "offerId": "6b1695ee21d739e46bc2d91b",
+          "variantCode": "CB-VAR-000003",
+          "sku": "TWXZEV8NG68-BLACK",
           "attributes": [
             {
               "key": "color",
-              "value": "c0"
+              "value": "Black"
             }
           ],
+          "images": [
+            "https://api.cartboat.com/uploads/products/p1.webp"
+          ],
           "image": "https://api.cartboat.com/uploads/products/p1.webp",
-          "discountType": null,
-          "discountValue": 0,
-          "createdAt": "2026-12-04T11:02:37.567Z",
-          "updatedAt": "2026-12-04T11:02:37.567Z",
           "todaySale": {
             "pos": 0,
             "online": 0,
             "total": 0
+          },
+          "lastVendor": {
+            "_id": "6b1695ed21d739e46bc2d911",
+            "name": "Own stock"
           }
         }
       ],
       "totalStock": 2,
       "variantCount": 1,
-      "todaySale": 0
+      "displayPriceMin": 1800,
+      "displayPriceMax": 1800,
+      "inventoryCreatedAt": "2026-12-07T11:18:06.165Z",
+      "inventoryUpdatedAt": "2026-12-07T11:18:06.165Z",
+      "todaySale": 0,
+      "vendor": {
+        "_id": "6b1695ed21d739e46bc2d911",
+        "name": "Own stock"
+      }
     },
     {
-      "_id": "6b129dcddb5c784f53939929",
+      "_id": "6b1695ed21d739e46bc2d912",
+      "brand": null,
       "name": "Silk Saree Red",
       "slug": "silk-saree-red",
-      "sku": "SKU-SILKSAREERED",
-      "asin": "ASILKSAREERED",
-      "productType": "NEW",
+      "asin": "TNVWGC9EYBV",
+      "description": null,
+      "specification": null,
       "images": [
         "https://api.cartboat.com/uploads/products/p1.webp"
       ],
+      "tags": [],
       "isActive": true,
-      "showOnHomepage": true,
-      "tags": [
-        "NEW_ARRIVAL"
-      ],
-      "displayPriceMin": 2500,
-      "displayPriceMax": 2700,
+      "status": "approved",
+      "productCode": "CB-PROD-000001",
       "category": {
-        "_id": "6b129dcddb5c784f53939924",
+        "_id": "6b1695ed21d739e46bc2d909",
         "name": "Sarees",
         "slug": "sarees",
         "slugPath": [
           "fashion",
           "sarees"
-        ]
+        ],
+        "image": null
       },
-      "vendor": null,
-      "vendorId": null,
       "variants": [
         {
-          "_id": "6b129dcddb5c784f5393992b",
-          "sellerId": "6b129dcddb5c784f53939927",
-          "productId": "6b129dcddb5c784f53939929",
-          "sku": "SILKSAREERED-V1",
-          "sellingPrice": 2700,
-          "buyingPrice": 300,
-          "stock": 3,
-          "lowStockAlert": 5,
-          "isActive": true,
-          "attributes": [
-            {
-              "key": "color",
-              "value": "Blue"
-            }
-          ],
-          "image": "https://api.cartboat.com/uploads/products/p1.webp",
-          "discountType": null,
-          "discountValue": 0,
-          "createdAt": "2026-12-04T11:02:37.567Z",
-          "updatedAt": "2026-12-04T11:02:37.567Z",
-          "todaySale": {
-            "pos": 0,
-            "online": 0,
-            "total": 0
-          }
-        },
-        {
-          "_id": "6b129dcddb5c784f5393992a",
-          "sellerId": "6b129dcddb5c784f53939927",
-          "productId": "6b129dcddb5c784f53939929",
-          "sku": "SILKSAREERED-V0",
-          "sellingPrice": 2500,
-          "buyingPrice": 300,
+          "productId": "6b1695ed21d739e46bc2d912",
+          "condition": "NEW",
+          "isListedOnline": true,
           "stock": 12,
           "lowStockAlert": 5,
+          "buyingPrice": 300,
+          "profit": 2200,
+          "profitMargin": 88,
+          "sellingPrice": 2500,
+          "discountType": null,
+          "discountValue": 0,
           "isActive": true,
+          "offerCode": "CB-OFF-000001",
+          "createdAt": "2026-12-07T11:18:05.959Z",
+          "updatedAt": "2026-12-07T11:18:05.959Z",
+          "_id": "6b1695ed21d739e46bc2d913",
+          "offerId": "6b1695ed21d739e46bc2d914",
+          "variantCode": "CB-VAR-000001",
+          "sku": "TNVWGC9EYBV-RED",
           "attributes": [
             {
               "key": "color",
               "value": "Red"
             }
           ],
+          "images": [
+            "https://api.cartboat.com/uploads/products/p1.webp"
+          ],
           "image": "https://api.cartboat.com/uploads/products/p1.webp",
-          "discountType": null,
-          "discountValue": 0,
-          "createdAt": "2026-12-04T11:02:37.567Z",
-          "updatedAt": "2026-12-04T11:02:37.567Z",
           "todaySale": {
             "pos": 0,
             "online": 0,
             "total": 0
+          },
+          "lastVendor": {
+            "_id": "6b1695ed21d739e46bc2d911",
+            "name": "Own stock"
+          }
+        },
+        {
+          "productId": "6b1695ed21d739e46bc2d912",
+          "condition": "NEW",
+          "isListedOnline": true,
+          "stock": 3,
+          "lowStockAlert": 5,
+          "buyingPrice": 300,
+          "profit": 2400,
+          "profitMargin": 88.89,
+          "sellingPrice": 2700,
+          "discountType": null,
+          "discountValue": 0,
+          "isActive": true,
+          "offerCode": "CB-OFF-000002",
+          "createdAt": "2026-12-07T11:18:06.048Z",
+          "updatedAt": "2026-12-07T11:18:06.048Z",
+          "_id": "6b1695ee21d739e46bc2d916",
+          "offerId": "6b1695ee21d739e46bc2d917",
+          "variantCode": "CB-VAR-000002",
+          "sku": "TNVWGC9EYBV-BLUE",
+          "attributes": [
+            {
+              "key": "color",
+              "value": "Blue"
+            }
+          ],
+          "images": [
+            "https://api.cartboat.com/uploads/products/p1.webp"
+          ],
+          "image": "https://api.cartboat.com/uploads/products/p1.webp",
+          "todaySale": {
+            "pos": 0,
+            "online": 0,
+            "total": 0
+          },
+          "lastVendor": {
+            "_id": "6b1695ed21d739e46bc2d911",
+            "name": "Own stock"
           }
         }
       ],
       "totalStock": 15,
       "variantCount": 2,
-      "todaySale": 0
+      "displayPriceMin": 2500,
+      "displayPriceMax": 2700,
+      "inventoryCreatedAt": "2026-12-07T11:18:05.959Z",
+      "inventoryUpdatedAt": "2026-12-07T11:18:06.048Z",
+      "todaySale": 0,
+      "vendor": {
+        "_id": "6b1695ed21d739e46bc2d911",
+        "name": "Own stock"
+      }
     }
   ],
   "pagination": {
