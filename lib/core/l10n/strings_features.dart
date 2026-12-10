@@ -200,7 +200,7 @@ const Map<String, List<String>> kStringsFeatures = {
   'f.item_2': ['{itemCount} item{s}', '{itemCount}টি পণ্য'],
   'f.item_details_are_not_available': ['Item details are not available.', 'পণ্যের বিবরণ পাওয়া যায়নি।'],
   'f.items': ['Items', 'পণ্য'],
-  'f.just_for_you': ['Just for you', 'শুধু আপনার জন্য'],
+  'f.just_for_you': ['All Products', 'সব পণ্য'],
   'f.keep_items': ['Keep items', 'পণ্য রেখে দিন'],
   'f.keep_open': ['Keep open', 'খোলা রাখুন'],
   'f.laptops_computers': ['Laptops & Computers', 'ল্যাপটপ ও কম্পিউটার'],
@@ -547,7 +547,7 @@ const Map<String, List<String>> kStringsFeatures = {
     'আপনি যে আপনিই, তা নিশ্চিত করতে আমরা আপনার ফোনে ৬ সংখ্যার একটি কোড এসএমএস করব।',
   ],
   'f.we_re_here_to_help': ['We\'re here to help', 'আমরা সাহায্যের জন্য আছি'],
-  'f.welcome_aboard': ['Welcome aboard', 'স্বাগতম'],
+  'f.welcome_aboard': ['Welcome to CartBoat', 'CartBoat-এ স্বাগতম'],
   'f.welcome_to_cartboat': ['Welcome to CartBoat, {firstName}!', 'CartBoat-এ স্বাগতম, {firstName}!'],
   'f.what_do_you_need_help_with': ['What do you need help with?', 'কী নিয়ে সাহায্য দরকার?'],
   'f.when_you_place_an_order_it': [
