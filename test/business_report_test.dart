@@ -35,6 +35,9 @@ StockReport _stock() => StockReport.fromProducts([
 
 String _t(String key, [Map<String, Object?>? args]) => Strings.english.t(key, args);
 
+AccountsSummary _accounts() =>
+    AccountsSummary.fromJson(_fixture('accounts_summary_week')['data'] as Map<String, dynamic>);
+
 void main() {
   group('ReportRange', () {
     // 8 Dec 2026, 20:00 UTC = 9 Dec 02:00 in Dhaka
@@ -128,6 +131,54 @@ void main() {
     });
   });
 
+  group('ProfitLoss', () {
+    test('profit takes the cost of the goods off, not only the expenses', () {
+      final pl = ProfitLoss(
+        accounts: _accounts(),
+        sales: SalesDetail(sales: _sales()),
+        stock: _stock(),
+      );
+      // 5 units of products that cost 300 each (matched by name: the old SKUs differ);
+      // the Leather Wallet is not in the inventory
+      expect(pl.costOfGoods, 1500);
+      expect((pl.unitsSold, pl.unpricedUnits), (6, 1));
+      // income 7117 (POS 6417 + other 700), expenses 5000
+      expect(pl.income, 7117);
+      expect(pl.grossProfit, 6417 - 1500);
+      expect(pl.profit, 7117 - 1500 - 5000);
+      expect(pl.accounts.profit, 2117); // the server's figure leaves the goods out
+    });
+
+    test('a sale of a product with no buying price is counted, not guessed', () {
+      final pl = ProfitLoss(
+        accounts: _accounts(),
+        sales: SalesDetail(
+          sales: [
+            SaleHistoryRow(
+              id: 'x',
+              code: 'X',
+              date: DateTime.utc(2026, 12, 4),
+              amount: 500,
+              channel: 'pos',
+              lines: const [SaleLine(name: 'Gone', sku: 'NOPE', quantity: 2, unitPrice: 250, lineTotal: 500)],
+            ),
+          ],
+        ),
+        stock: _stock(),
+      );
+      expect((pl.costOfGoods, pl.unpricedUnits), (0, 2));
+    });
+
+    test('accounts periods map to whole Dhaka days', () {
+      // Wednesday 9 Dec 2026, 02:00 in Dhaka
+      final now = DateTime.utc(2026, 12, 8, 20);
+      expect(ReportRange.forPeriod(ReportPeriod.today, now).fromIso, '2026-12-09');
+      final week = ReportRange.forPeriod(ReportPeriod.week, now);
+      expect((week.fromIso, week.toIso), ('2026-12-05', '2026-12-09')); // from Saturday
+      expect(ReportRange.forPeriod(ReportPeriod.month, now).fromIso, '2026-12-01');
+    });
+  });
+
   group('CSV', () {
     test('cells are quoted and guarded', () {
       expect(csvCell('plain'), 'plain');
@@ -170,9 +221,14 @@ void main() {
         shopName: 'Blue Door Boutique',
         range: range,
         sales: SalesDetail(sales: _sales()),
-        accounts: AccountsSummary.fromJson(_fixture('accounts_summary_week')['data'] as Map<String, dynamic>),
+        profit: ProfitLoss(
+          accounts: _accounts(),
+          sales: SalesDetail(sales: _sales()),
+          stock: _stock(),
+        ),
         stock: _stock(),
       );
+      expect(summary.any((r) => r.isNotEmpty && r[0] == 'Cost of goods sold'), isTrue);
       expect(summary.first, ['CartBoat business summary', 'Blue Door Boutique']);
       expect(summary.any((r) => r.isNotEmpty && r[0] == 'Sales amount' && r[1] == 8397), isTrue);
       expect(summary.last, ['2026-12-05', 0, 0, 0]);

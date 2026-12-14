@@ -544,7 +544,7 @@ void main() {
         expect(find.text('Silk Saree Red'), findsWidgets);
         expect(find.text('Save changes'), findsNothing); // clean form: no save bar
 
-        final stockFields = find.widgetWithText(TextField, 'Stock');
+        final stockFields = find.widgetWithText(TextField, 'Inventory');
         expect(stockFields, findsWidgets);
         await tester.enterText(stockFields.first, '20');
         await tester.pump();
@@ -594,7 +594,7 @@ void main() {
         await type('Color or type', 'White');
         await type('Selling price', '1500');
         await type('Buying price (cost)', '900');
-        await type('Opening stock', '10');
+        await type('Opening inventory', '10');
 
         // category
         await tester.ensureVisible(find.text('Category'));
@@ -663,7 +663,7 @@ void main() {
     expect(merchant.updates.single.$1, cotton.id);
     expect(merchant.updates.single.$2.single.stock, 42);
     expect(merchant.updates.single.$2.single.variant.stock, 40);
-    expect(find.text('Stock set to 42'), findsOneWidget);
+    expect(find.text('Inventory set to 42'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 600)); // the toast slides in
     expect(find.text('Undo'), findsOneWidget);
 

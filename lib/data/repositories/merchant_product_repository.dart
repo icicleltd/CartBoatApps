@@ -44,7 +44,7 @@ class MerchantProductRepository {
   }
 
   /// The supplier a new product's opening stock is booked against. Uses the shop's first
-  /// active supplier, or creates one called "Own stock" so the owner never has to think about it.
+  /// active supplier, or creates one called "Own inventory" so the owner never has to think about it.
   Future<String> defaultVendorId() async {
     final res = await _api.get('/vendor', query: {'limit': 50, 'page': 1});
     final vendors = asJsonList(res['data']).map(Vendor.fromJson).where((v) => v.isActive && v.id.isNotEmpty).toList();

@@ -23,6 +23,14 @@ final rangeSummaryProvider = FutureProvider.autoDispose.family<AccountsSummary, 
   (ref, range) => ref.watch(merchantReportsRepositoryProvider).accountsSummaryFor(range),
 );
 
+/// Profit and loss for a span of days, with the cost of the goods sold taken off.
+final profitLossProvider = FutureProvider.autoDispose.family<ProfitLoss, ReportRange>((ref, range) async {
+  final accounts = ref.watch(rangeSummaryProvider(range).future);
+  final sales = ref.watch(salesDetailProvider(range).future);
+  final stock = ref.watch(stockReportProvider.future);
+  return ProfitLoss(accounts: await accounts, sales: await sales, stock: await stock);
+});
+
 /// The whole inventory as report rows.
 final stockReportProvider = FutureProvider.autoDispose<StockReport>(
   (ref) => ref.watch(merchantReportsRepositoryProvider).stockReport(),

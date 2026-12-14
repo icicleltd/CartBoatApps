@@ -83,10 +83,10 @@ const Map<String, List<String>> kStringsMOrders = {
   'm.orders.action.deliver': ['Mark as delivered', 'ডেলিভারি হয়েছে'],
   'm.orders.action.cancel': ['Cancel order', 'অর্ডার বাতিল করুন'],
   'm.orders.action.returned': ['Mark as returned', 'ফেরত এসেছে'],
-  'm.orders.action.restock': ['Add goods back to stock', 'পণ্য স্টকে ফেরত দিন'],
+  'm.orders.action.restock': ['Add goods back to inventory', 'পণ্য ইনভেন্টরিতে ফেরত দিন'],
   'm.orders.updated': ['Order updated', 'অর্ডার আপডেট হয়েছে'],
-  'm.orders.restocked': ['Added back to stock', 'স্টকে ফেরত দেওয়া হয়েছে'],
-  'm.orders.alreadyRestocked': ['Already added back to stock', 'আগেই স্টকে ফেরত দেওয়া হয়েছে'],
+  'm.orders.restocked': ['Added back to inventory', 'ইনভেন্টরিতে ফেরত দেওয়া হয়েছে'],
+  'm.orders.alreadyRestocked': ['Already added back to inventory', 'আগেই ইনভেন্টরিতে ফেরত দেওয়া হয়েছে'],
 
   'm.orders.ship.sheetTitle': ['Hand over the parcel', 'পার্সেল হস্তান্তর করুন'],
   'm.orders.ship.sheetBody': [

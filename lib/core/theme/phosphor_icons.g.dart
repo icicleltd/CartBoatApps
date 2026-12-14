@@ -163,6 +163,7 @@ abstract final class PhosphorIconsDuotone {
   static const envelopeOpen = IconData(0xe217, fontFamily: 'PhosphorDuotone');
   static const eye = IconData(0xe221, fontFamily: 'PhosphorDuotone');
   static const fileCsv = IconData(0xeb1d, fontFamily: 'PhosphorDuotone');
+  static const filePdf = IconData(0xe703, fontFamily: 'PhosphorDuotone');
   static const firstAidKit = IconData(0xe571, fontFamily: 'PhosphorDuotone');
   static const flowerTulip = IconData(0xeacd, fontFamily: 'PhosphorDuotone');
   static const gameController = IconData(0xe26f, fontFamily: 'PhosphorDuotone');
@@ -255,6 +256,7 @@ const phosphorDuotoneSecondary = <int, IconData>{
   0xe217: IconData(0xe216, fontFamily: 'PhosphorDuotone'),
   0xe221: IconData(0xe220, fontFamily: 'PhosphorDuotone'),
   0xeb1d: IconData(0xeb1c, fontFamily: 'PhosphorDuotone'),
+  0xe703: IconData(0xe702, fontFamily: 'PhosphorDuotone'),
   0xe571: IconData(0xe570, fontFamily: 'PhosphorDuotone'),
   0xeacd: IconData(0xeacc, fontFamily: 'PhosphorDuotone'),
   0xe26f: IconData(0xe26e, fontFamily: 'PhosphorDuotone'),

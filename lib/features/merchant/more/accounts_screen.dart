@@ -7,12 +7,14 @@ import '../../../core/l10n/strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../data/models/business_report.dart';
 import '../../../data/models/merchant_reports.dart';
 import '../../../data/repositories/merchant_reports_repository.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/toast.dart';
 import '../../../state/merchant_more_providers.dart';
 import 'more_widgets.dart';
+import 'profit_breakdown.dart';
 
 /// Income, expenses and profit for a period, and the manual ledger (rent, salary, ads...).
 class AccountsScreen extends ConsumerStatefulWidget {
@@ -38,11 +40,17 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
     }
   }
 
+  /// The days the chosen period covers, as the reports count them.
+  ReportRange get _range => ReportRange.forPeriod(_period, DateTime.now());
+
   Future<void> _refresh() async {
-    ref.invalidate(accountsSummaryProvider(_period));
+    final range = _range;
+    ref.invalidate(rangeSummaryProvider(range));
+    ref.invalidate(salesDetailProvider(range));
+    ref.invalidate(stockReportProvider);
     ref.invalidate(accountEntriesProvider);
     await Future.wait([
-      ref.read(accountsSummaryProvider(_period).future).then((_) {}).catchError((_) {}),
+      ref.read(profitLossProvider(range).future).then((_) {}).catchError((_) {}),
       ref.read(accountEntriesProvider.future).then((_) {}).catchError((_) {}),
     ]);
   }
@@ -50,7 +58,8 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final summary = ref.watch(accountsSummaryProvider(_period));
+    final range = _range;
+    final summary = ref.watch(profitLossProvider(range));
     final entries = ref.watch(accountEntriesProvider);
     return Scaffold(
       appBar: moreAppBar(context, context.tr('m.more.accounts')),
@@ -64,48 +73,36 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
             const SizedBox(height: 16),
             summary.when(
               loading: () => const MoreSkeleton(rows: 2, height: 90),
-              error: (e, _) => InlineError(onRetry: () => ref.invalidate(accountsSummaryProvider(_period))),
-              data: (s) => Column(
+              error: (e, _) => InlineError(onRetry: _refresh),
+              data: (pl) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   StatGrid(
                     children: [
                       StatCard(
                         label: context.tr('m.more.rep.income'),
-                        value: money(s.incomeTotal),
+                        value: money(pl.income),
                         icon: PhosphorIconsDuotone.trendUp,
                         color: p.success,
                       ),
                       StatCard(
                         label: context.tr('m.more.rep.expense'),
-                        value: money(s.expenseTotal),
+                        value: money(pl.expenses),
                         icon: PhosphorIconsDuotone.trendDown,
                         color: p.danger,
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  SurfaceCard(
-                    child: Column(
-                      children: [
-                        SummaryRow(context.tr('m.more.rep.fromPos'), money(s.incomePos)),
-                        SummaryRow(context.tr('m.more.rep.fromOrders'), money(s.incomeOrders)),
-                        SummaryRow(context.tr('m.more.rep.fromOther'), money(s.incomeManual)),
-                        const Divider(),
-                        SummaryRow(
-                          context.tr(s.profit < 0 ? 'm.more.rep.loss' : 'm.more.rep.profitLabel'),
-                          money(s.profit),
-                          emphasize: true,
-                          valueColor: s.profit < 0 ? p.danger : p.success,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (s.expenseByCategory.isNotEmpty) ...[
+                  ProfitBreakdown(pl: pl),
+                  if (pl.accounts.expenseByCategory.isNotEmpty) ...[
                     MoreSectionTitle(context.tr('m.more.acc.expenseBy')),
                     SurfaceCard(
                       child: Column(
-                        children: [for (final c in s.expenseByCategory) SummaryRow(context.trValue(c.category), money(c.total))],
+                        children: [
+                          for (final c in pl.accounts.expenseByCategory)
+                            SummaryRow(context.trValue(c.category), money(c.total)),
+                        ],
                       ),
                     ),
                   ],
@@ -197,7 +194,12 @@ class _EntryRow extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(context.trValue(e.category), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
+                Text(
+                  context.trValue(e.category),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.titleSmall,
+                ),
                 Text(
                   e.note == null ? shortDate(e.date) : '${shortDate(e.date)} · ${e.note}',
                   maxLines: 2,
@@ -208,10 +210,7 @@ class _EntryRow extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            '${e.isIncome ? '+' : '-'}${money(e.amount)}',
-            style: context.text.titleSmall?.copyWith(color: tone),
-          ),
+          Text('${e.isIncome ? '+' : '-'}${money(e.amount)}', style: context.text.titleSmall?.copyWith(color: tone)),
           IconButton(
             tooltip: context.tr('m.more.acc.delete'),
             constraints: const BoxConstraints(minWidth: kMinInteractiveDimension, minHeight: kMinInteractiveDimension),
@@ -321,10 +320,7 @@ class _AddEntryFormState extends ConsumerState<AddEntryForm> {
             runSpacing: 4,
             children: [
               for (final c in kEntryCategories)
-                ActionChip(
-                  label: Text(context.trValue(c)),
-                  onPressed: () => setState(() => _category.text = c),
-                ),
+                ActionChip(label: Text(context.trValue(c)), onPressed: () => setState(() => _category.text = c)),
             ],
           ),
           const SizedBox(height: 12),

@@ -1,4 +1,5 @@
 import 'inventory.dart';
+import 'merchant_reports.dart';
 import 'sale.dart';
 
 /// Bangladesh time, all year. Report days are cut here, like the server cuts them.
@@ -52,6 +53,20 @@ class ReportRange {
     };
   }
 
+  /// The days an Accounts period covers: today, this week (from Saturday) or this month.
+  factory ReportRange.forPeriod(ReportPeriod period, DateTime now) {
+    final today = dhakaDay(now);
+    return switch (period) {
+      ReportPeriod.today => ReportRange(from: today, to: today, preset: RangePreset.today),
+      // DateTime.weekday: Mon=1 … Sat=6, Sun=7. Days since the last Saturday.
+      ReportPeriod.week => ReportRange(
+        from: today.subtract(Duration(days: (today.weekday + 1) % 7)),
+        to: today,
+      ),
+      ReportPeriod.month => ReportRange.preset(RangePreset.thisMonth, now),
+    };
+  }
+
   /// Two calendar days (any time of day), in either order.
   factory ReportRange.custom(DateTime a, DateTime b) {
     final x = DateTime.utc(a.year, a.month, a.day);
@@ -69,7 +84,8 @@ class ReportRange {
 
   /// First and last instant of the range, for APIs that take timestamps.
   DateTime get startInstant => from.subtract(_dhakaOffset);
-  DateTime get endInstant => to.add(const Duration(days: 1)).subtract(_dhakaOffset).subtract(const Duration(milliseconds: 1));
+  DateTime get endInstant =>
+      to.add(const Duration(days: 1)).subtract(_dhakaOffset).subtract(const Duration(milliseconds: 1));
 
   List<DateTime> get dayList => [for (var i = 0; i < days; i++) from.add(Duration(days: i))];
 
@@ -154,10 +170,7 @@ class SalesDetail {
   late final double commission = sales.fold(0.0, (a, s) => a + s.commission);
   late final double earning = sales.fold(0.0, (a, s) => a + (s.isPos ? s.amount : s.earning));
   late final int units = sales.fold(0, (a, s) => a + s.itemCount);
-  late final double discount = sales.fold(
-    0.0,
-    (a, s) => a + s.lines.fold<double>(0, (b, l) => b + l.discountAmount),
-  );
+  late final double discount = sales.fold(0.0, (a, s) => a + s.lines.fold<double>(0, (b, l) => b + l.discountAmount));
   double get avgSale => count == 0 ? 0 : amount / count;
 
   ChannelSales _channel(bool pos) {
@@ -219,7 +232,10 @@ class SalesDetail {
       final name = (s.customerName ?? '').trim();
       final phone = (s.customerPhone ?? '').trim();
       if (name.isEmpty && phone.isEmpty) continue;
-      final c = map.putIfAbsent(phone.isNotEmpty ? phone : name.toLowerCase(), () => CustomerSales(name: name, phone: phone));
+      final c = map.putIfAbsent(
+        phone.isNotEmpty ? phone : name.toLowerCase(),
+        () => CustomerSales(name: name, phone: phone),
+      );
       c.count++;
       c.amount += s.amount;
     }
@@ -376,4 +392,93 @@ class StockReport {
     });
     return StockReport(rows: list, truncated: truncated);
   }
+}
+
+/// Profit and loss for a span of days.
+///
+/// The server's "profit" is income minus expenses, which leaves out what the goods cost, so it
+/// equals the income whenever no expense is written down. Here the cost of every unit sold is
+/// taken off too: each sold line is matched to its product (by SKU, else by name and colour /
+/// size) and costed at that product's buying price. The server does not keep the cost of a sale, so today's buying price stands in,
+/// and units whose product has no buying price (or is gone) are counted as [unpricedUnits].
+class ProfitLoss {
+  ProfitLoss._({
+    required this.accounts,
+    required this.costOfGoods,
+    required this.unitsSold,
+    required this.unpricedUnits,
+    required this.salesTruncated,
+  });
+
+  factory ProfitLoss({required AccountsSummary accounts, required SalesDetail sales, required StockReport stock}) {
+    String key(String s) => s.trim().toLowerCase();
+    final costBySku = <String, double>{};
+    final costByNameLabel = <String, double>{};
+    // per product name, its buying prices; usable when every colour / size costs the same
+    final pricesByName = <String, Set<double>>{};
+    for (final r in stock.rows) {
+      final c = r.variant.buyingPrice;
+      if (c <= 0) continue;
+      if (r.sku.isNotEmpty) costBySku[key(r.sku)] = c;
+      costByNameLabel['${key(r.name)}|${key(r.label)}'] = c;
+      pricesByName.putIfAbsent(key(r.name), () => {}).add(c);
+    }
+    double? costOf(SaleLine l) {
+      if (l.sku.isNotEmpty && costBySku[key(l.sku)] != null) return costBySku[key(l.sku)];
+      final byLabel = costByNameLabel['${key(l.name)}|${key(l.variantLabel)}'];
+      if (byLabel != null) return byLabel;
+      final prices = pricesByName[key(l.name)];
+      return prices != null && prices.length == 1 ? prices.first : null;
+    }
+
+    var cost = 0.0;
+    var units = 0;
+    var unpriced = 0;
+    for (final sale in sales.sales) {
+      for (final line in sale.lines) {
+        if (line.quantity <= 0) continue;
+        units += line.quantity;
+        final unitCost = costOf(line);
+        if (unitCost == null) {
+          unpriced += line.quantity;
+        } else {
+          cost += unitCost * line.quantity;
+        }
+      }
+    }
+    return ProfitLoss._(
+      accounts: accounts,
+      costOfGoods: cost,
+      unitsSold: units,
+      unpricedUnits: unpriced,
+      salesTruncated: sales.truncated || stock.truncated,
+    );
+  }
+
+  final AccountsSummary accounts;
+
+  /// What the units sold cost the shop to buy.
+  final double costOfGoods;
+  final int unitsSold;
+
+  /// Units sold whose buying price is unknown; they add nothing to [costOfGoods].
+  final int unpricedUnits;
+
+  /// Not every sale or product could be loaded, so the cost may be low.
+  final bool salesTruncated;
+
+  /// Delivered orders (after commission) and POS sales.
+  double get salesIncome => accounts.incomeOrders + accounts.incomePos;
+  double get otherIncome => accounts.incomeManual;
+  double get income => accounts.incomeTotal;
+  double get expenses => accounts.expenseTotal;
+
+  /// Sales income minus what the goods cost.
+  double get grossProfit => salesIncome - costOfGoods;
+
+  /// Everything earned minus the cost of the goods and the expenses.
+  double get profit => income - costOfGoods - expenses;
+
+  /// Profit as a share of income (0 when there is no income).
+  double get margin => income <= 0 ? 0 : profit / income;
 }

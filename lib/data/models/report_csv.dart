@@ -1,5 +1,4 @@
 import 'business_report.dart';
-import 'merchant_reports.dart';
 
 /// `context.tr` or `Strings.t`: column titles follow the app's language.
 typedef Tr = String Function(String key, [Map<String, Object?>? args]);
@@ -11,6 +10,8 @@ String _dhakaTime(DateTime d) {
   return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 }
 
+String _same(String raw) => raw;
+
 String _channel(Tr t, bool pos) => t(pos ? 'rep.ch.pos' : 'rep.ch.online');
 
 /// Business summary: the period, sales, profit and loss, stock and the days, one file.
@@ -19,8 +20,9 @@ List<List<Object?>> summaryCsv(
   required String shopName,
   required ReportRange range,
   SalesDetail? sales,
-  AccountsSummary? accounts,
+  ProfitLoss? profit,
   StockReport? stock,
+  String Function(String raw) category = _same,
 }) {
   final rows = <List<Object?>>[
     [t('rep.csv.summaryTitle'), shopName],
@@ -42,17 +44,22 @@ List<List<Object?>> summaryCsv(
       [t('rep.ch.online'), sales.online.amount, t('rep.csv.salesN', {'n': sales.online.count})],
     ]);
   }
-  if (accounts != null) {
+  if (profit != null) {
+    final a = profit.accounts;
     rows.addAll([
       [],
       [t('m.more.rep.profit')],
-      [t('m.more.rep.income'), accounts.incomeTotal],
-      [t('m.more.rep.fromPos'), accounts.incomePos],
-      [t('m.more.rep.fromOrders'), accounts.incomeOrders],
-      [t('m.more.rep.fromOther'), accounts.incomeManual],
-      [t('m.more.rep.expense'), accounts.expenseTotal],
-      for (final c in accounts.expenseByCategory) ['  ${c.category}', c.total],
-      [t(accounts.profit < 0 ? 'm.more.rep.loss' : 'm.more.rep.profitLabel'), accounts.profit],
+      [t('m.more.rep.income'), profit.income],
+      [t('m.more.rep.fromPos'), a.incomePos],
+      [t('m.more.rep.fromOrders'), a.incomeOrders],
+      [t('m.more.rep.fromOther'), a.incomeManual],
+      [t('rep.pl.cogs'), profit.costOfGoods],
+      [t('rep.pl.gross'), profit.grossProfit],
+      [t('m.more.rep.expense'), profit.expenses],
+      for (final c in a.expenseByCategory) ['  ${category(c.category)}', c.total],
+      [t(profit.profit < 0 ? 'm.more.rep.loss' : 'm.more.rep.profitLabel'), profit.profit],
+      [t('rep.pl.costNote')],
+      if (profit.unpricedUnits > 0) [t('rep.pl.unpriced', {'n': profit.unpricedUnits})],
     ]);
   }
   if (stock != null) {

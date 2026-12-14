@@ -463,7 +463,7 @@ void main() {
     testWidgets('a returned order offers the stock action, a cancelled one nothing', (tester) async {
       final repo = _FakeRepo(detail: _detail(status: 'returned'));
       await _pump(tester, const MerchantOrderDetailScreen(orderId: id), repo: repo);
-      await tester.tap(find.text('Add goods back to stock'));
+      await tester.tap(find.text('Add goods back to inventory'));
       await tester.pumpAndSettle();
       expect(repo.restocks, 1);
 

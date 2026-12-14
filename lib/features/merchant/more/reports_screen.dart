@@ -12,6 +12,7 @@ import '../../../data/models/business_report.dart';
 import '../../../data/models/inventory.dart' show StockFilter;
 import '../../../data/models/merchant_reports.dart';
 import '../../../data/models/report_csv.dart';
+import '../../../data/models/report_pdf_docs.dart';
 import '../../../data/models/sale.dart';
 import '../../../shared/widgets/common.dart';
 import '../../../shared/widgets/pressable.dart';
@@ -20,6 +21,7 @@ import '../../../state/merchant_more_providers.dart';
 import '../../../state/merchant_providers.dart';
 import '../orders/merchant_order_widgets.dart' show OrdersSearchField;
 import 'more_widgets.dart';
+import 'profit_breakdown.dart';
 import 'report_export.dart';
 
 /// How many rows a long list shows before "Show more".
@@ -105,45 +107,63 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 
   void _openDownloads() {
     final t = context.tr;
+    final value = context.trValue;
     final range = _range;
     final shopName = ref.read(myShopProvider).value?.shop.name ?? '';
     Future<SalesDetail> sales() => ref.read(salesDetailProvider(range).future);
     Future<StockReport> stock() => ref.read(stockReportProvider.future);
     Future<T?> optional<T>(Future<T> f) => f.then<T?>((v) => v).catchError((_) => null);
+    Future<ProfitLoss?> profit() => optional(ref.read(profitLossProvider(range).future));
+    Future<SalesDetail> shownSales() async => (await sales()).where(channel: _channel, search: _salesSearch.text);
+    Future<StockReport> shownStock() async =>
+        (await stock()).where(status: _status, category: _category, search: _stockSearch.text, sort: _sort);
+    final today = isoDay(dhakaDay(DateTime.now()));
     showReportDownloads(context, [
       ReportFile(
         titleKey: 'rep.dl.summary',
         subtitleKey: 'rep.dl.summarySub',
-        fileName: 'cartboat-summary-${range.fileTag}.csv',
+        baseName: 'cartboat-summary-${range.fileTag}',
+        pdf: () async => summaryPdf(
+          t,
+          shopName: shopName,
+          range: range,
+          now: DateTime.now(),
+          sales: await optional(sales()),
+          profit: await profit(),
+          stock: await optional(stock()),
+          category: value,
+        ),
         rows: () async => summaryCsv(
           t,
           shopName: shopName,
           range: range,
           sales: await optional(sales()),
-          accounts: await optional(ref.read(rangeSummaryProvider(range).future)),
+          profit: await profit(),
           stock: await optional(stock()),
+          category: value,
         ),
       ),
       ReportFile(
         titleKey: 'rep.dl.sales',
         subtitleKey: 'rep.dl.salesSub',
-        fileName: 'cartboat-sales-${range.fileTag}.csv',
-        rows: () async => salesCsv(t, (await sales()).where(channel: _channel, search: _salesSearch.text)),
+        baseName: 'cartboat-sales-${range.fileTag}',
+        pdf: () async => salesPdf(t, shopName: shopName, range: range, now: DateTime.now(), sales: await shownSales()),
+        rows: () async => salesCsv(t, await shownSales()),
       ),
       ReportFile(
         titleKey: 'rep.dl.products',
         subtitleKey: 'rep.dl.productsSub',
-        fileName: 'cartboat-products-sold-${range.fileTag}.csv',
-        rows: () async => productSalesCsv(t, (await sales()).where(channel: _channel, search: _salesSearch.text)),
+        baseName: 'cartboat-products-sold-${range.fileTag}',
+        pdf: () async =>
+            productSalesPdf(t, shopName: shopName, range: range, now: DateTime.now(), sales: await shownSales()),
+        rows: () async => productSalesCsv(t, await shownSales()),
       ),
       ReportFile(
         titleKey: 'rep.dl.stock',
         subtitleKey: 'rep.dl.stockSub',
-        fileName: 'cartboat-stock-${isoDay(dhakaDay(DateTime.now()))}.csv',
-        rows: () async => stockCsv(
-          t,
-          (await stock()).where(status: _status, category: _category, search: _stockSearch.text, sort: _sort),
-        ),
+        baseName: 'cartboat-inventory-$today',
+        pdf: () async => stockPdf(t, shopName: shopName, now: DateTime.now(), stock: await shownStock()),
+        rows: () async => stockCsv(t, await shownStock()),
       ),
     ]);
   }
@@ -190,7 +210,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   List<Widget> _businessTab() {
     final p = context.palette;
     final sales = ref.watch(salesDetailProvider(_range));
-    final summary = ref.watch(rangeSummaryProvider(_range));
+    final summary = ref.watch(profitLossProvider(_range));
     final stock = ref.watch(stockReportProvider);
     final stats = ref.watch(dashboardStatsProvider);
     return [
@@ -213,8 +233,13 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       MoreSectionTitle(context.tr('m.more.rep.profit')),
       summary.when(
         loading: () => const MoreSkeleton(rows: 3, height: 90),
-        error: (e, _) => InlineError(onRetry: () => ref.invalidate(rangeSummaryProvider(_range))),
-        data: (a) => _ProfitSection(summary: a),
+        error: (e, _) => InlineError(
+          onRetry: () => ref
+            ..invalidate(rangeSummaryProvider(_range))
+            ..invalidate(salesDetailProvider(_range))
+            ..invalidate(stockReportProvider),
+        ),
+        data: (pl) => _ProfitSection(pl: pl),
       ),
       MoreSectionTitle(
         context.tr('rep.stock.now'),
@@ -303,7 +328,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final days = s.byDay(_range);
     final products = s.products;
     return [
-      if (s.truncated) ...[_Note(text: context.tr('rep.truncated', {'n': s.count})), const SizedBox(height: 12)],
+      if (s.truncated) ...[
+        _Note(text: context.tr('rep.truncated', {'n': s.count})),
+        const SizedBox(height: 12),
+      ],
       StatGrid(
         children: [
           StatCard(label: context.tr('rep.sales.amount'), value: money(s.amount), icon: PhosphorIconsDuotone.coins),
@@ -326,11 +354,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             icon: PhosphorIconsDuotone.package,
             color: p.accentInk,
           ),
-          StatCard(
-            label: context.tr('rep.sales.avg'),
-            value: money(s.avgSale),
-            icon: PhosphorIconsDuotone.chartBar,
-          ),
+          StatCard(label: context.tr('rep.sales.avg'), value: money(s.avgSale), icon: PhosphorIconsDuotone.chartBar),
           StatCard(
             label: context.tr('rep.sales.discount'),
             value: money(s.discount),
@@ -340,10 +364,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         ],
       ),
       if (_channel == SalesChannel.all) ...[const SizedBox(height: 14), _ShareCard(detail: s)],
-      if (days.length > 1) ...[
-        const SizedBox(height: 14),
-        _DailySalesCard(days: days),
-      ],
+      if (days.length > 1) ...[const SizedBox(height: 14), _DailySalesCard(days: days)],
       MoreSectionTitle(
         context.tr('rep.sales.products'),
         trailing: Text(context.tr('rep.productsN', {'n': products.length}), style: context.text.bodySmall),
@@ -355,10 +376,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         ],
       ),
       if (products.length > _productsShown)
-        _ShowMore(
-          left: products.length - _productsShown,
-          onTap: () => setState(() => _productsShown += _pageRows),
-        ),
+        _ShowMore(left: products.length - _productsShown, onTap: () => setState(() => _productsShown += _pageRows)),
       if (s.customers.isNotEmpty) ...[
         MoreSectionTitle(context.tr('rep.sales.customers')),
         _ListCard(
@@ -379,9 +397,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                             style: context.text.titleSmall,
                           ),
                           Text(
-                            [if (c.name.isNotEmpty) c.phone, context.tr('rep.csv.salesN', {'n': c.count})]
-                                .where((x) => x.isNotEmpty)
-                                .join(' · '),
+                            [
+                              if (c.name.isNotEmpty) c.phone,
+                              context.tr('rep.csv.salesN', {'n': c.count}),
+                            ].where((x) => x.isNotEmpty).join(' · '),
                             style: context.text.bodySmall,
                           ),
                         ],
@@ -399,9 +418,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         context.tr('rep.sales.list'),
         trailing: Text(context.tr('rep.csv.salesN', {'n': s.count}), style: context.text.bodySmall),
       ),
-      _ListCard(
-        children: [for (final sale in s.sales.take(_salesShown)) _SaleTile(sale: sale)],
-      ),
+      _ListCard(children: [for (final sale in s.sales.take(_salesShown)) _SaleTile(sale: sale)]),
       if (s.count > _salesShown)
         _ShowMore(left: s.count - _salesShown, onTap: () => setState(() => _salesShown += _pageRows)),
     ];
@@ -526,10 +543,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               icon: PhosphorIconsRegular.tag,
               label: category ?? context.tr('rep.stock.allCategories'),
               active: category != null,
-              options: [
-                (null, context.tr('rep.stock.allCategories')),
-                for (final c in all.categories) (c, c),
-              ],
+              options: [(null, context.tr('rep.stock.allCategories')), for (final c in all.categories) (c, c)],
               onSelected: (v) => setState(() {
                 _category = v;
                 _stockShown = _pageRows;
@@ -669,14 +683,15 @@ class _ListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Container(
-      decoration: BoxDecoration(color: p.surface, borderRadius: Radii.card, border: Border.all(color: p.line)),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: Radii.card,
+        border: Border.all(color: p.line),
+      ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: p.line),
-            children[i],
-          ],
+          for (var i = 0; i < children.length; i++) ...[if (i > 0) Divider(height: 1, color: p.line), children[i]],
         ],
       ),
     );
@@ -719,7 +734,9 @@ class _MenuChip<T> extends StatelessWidget {
     return PopupMenuButton<int>(
       tooltip: label,
       onSelected: (i) => onSelected(options[i].$1),
-      itemBuilder: (_) => [for (var i = 0; i < options.length; i++) PopupMenuItem(value: i, child: Text(options[i].$2))],
+      itemBuilder: (_) => [
+        for (var i = 0; i < options.length; i++) PopupMenuItem(value: i, child: Text(options[i].$2)),
+      ],
       child: Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -776,11 +793,7 @@ class _StockTotals extends StatelessWidget {
           icon: PhosphorIconsDuotone.wallet,
           color: p.accentInk,
         ),
-        StatCard(
-          label: context.tr('m.more.rep.stockRetail'),
-          value: money(s.value),
-          icon: PhosphorIconsDuotone.coins,
-        ),
+        StatCard(label: context.tr('m.more.rep.stockRetail'), value: money(s.value), icon: PhosphorIconsDuotone.coins),
         StatCard(
           label: context.tr('rep.stock.profit'),
           value: money(s.profit),
@@ -1099,15 +1112,17 @@ class _ShareCard extends StatelessWidget {
               height: 16,
               width: double.infinity,
               child: CustomPaint(
-                painter: ShareBarPainter(share: detail.posShare, posColor: p.primary, onlineColor: p.accent, track: p.line),
+                painter: ShareBarPainter(
+                  share: detail.posShare,
+                  posColor: p.primary,
+                  onlineColor: p.accent,
+                  track: p.line,
+                ),
               ),
             ),
           ),
           const SizedBox(height: 12),
-          SummaryRow(
-            '${context.tr('m.more.rep.pos')} · $posPct%',
-            '${money(detail.pos.amount)} (${detail.pos.count})',
-          ),
+          SummaryRow('${context.tr('m.more.rep.pos')} · $posPct%', '${money(detail.pos.amount)} (${detail.pos.count})'),
           SummaryRow(
             '${context.tr('m.more.rep.online')} · ${100 - posPct}%',
             '${money(detail.online.amount)} (${detail.online.count})',
@@ -1129,7 +1144,11 @@ class _Legend extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 6),
         Flexible(child: Text('$label  $value', style: context.text.bodySmall)),
       ],
@@ -1168,14 +1187,14 @@ class ShareBarPainter extends CustomPainter {
 }
 
 class _ProfitSection extends StatelessWidget {
-  const _ProfitSection({required this.summary});
-  final AccountsSummary summary;
+  const _ProfitSection({required this.pl});
+  final ProfitLoss pl;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final s = summary;
-    final loss = s.profit < 0;
+    final s = pl.accounts;
+    final loss = pl.profit < 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1183,45 +1202,32 @@ class _ProfitSection extends StatelessWidget {
           children: [
             StatCard(
               label: context.tr('m.more.rep.income'),
-              value: money(s.incomeTotal),
+              value: money(pl.income),
               icon: PhosphorIconsDuotone.trendUp,
               color: p.success,
             ),
             StatCard(
+              label: context.tr('rep.pl.cogsShort'),
+              value: money(pl.costOfGoods),
+              icon: PhosphorIconsDuotone.package,
+              color: p.warning,
+            ),
+            StatCard(
               label: context.tr('m.more.rep.expense'),
-              value: money(s.expenseTotal),
+              value: money(pl.expenses),
               icon: PhosphorIconsDuotone.trendDown,
               color: p.danger,
             ),
             StatCard(
               label: context.tr(loss ? 'm.more.rep.loss' : 'm.more.rep.profitLabel'),
-              value: money(s.profit),
+              value: money(pl.profit),
               icon: PhosphorIconsDuotone.coins,
               color: loss ? p.danger : p.success,
             ),
-            StatCard(
-              label: context.tr('m.more.rep.lowStock'),
-              value: '${s.lowStockCount}',
-              icon: PhosphorIconsDuotone.warning,
-              color: p.warning,
-            ),
           ],
         ),
-        if (s.incomeTotal > 0) ...[
-          const SizedBox(height: 14),
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.tr('m.more.rep.incomeFrom'), style: context.text.titleSmall),
-                const SizedBox(height: 8),
-                SummaryRow(context.tr('m.more.rep.fromPos'), money(s.incomePos)),
-                SummaryRow(context.tr('m.more.rep.fromOrders'), money(s.incomeOrders)),
-                SummaryRow(context.tr('m.more.rep.fromOther'), money(s.incomeManual)),
-              ],
-            ),
-          ),
-        ],
+        const SizedBox(height: 14),
+        ProfitBreakdown(pl: pl),
         if (s.daily.length > 1) ...[
           const SizedBox(height: 14),
           SurfaceCard(

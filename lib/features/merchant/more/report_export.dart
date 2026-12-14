@@ -7,19 +7,51 @@ import 'package:cartboat/core/theme/app_icons.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/csv.dart';
+import '../../../core/utils/report_pdf.dart';
+import '../../../data/models/report_pdf_docs.dart';
+import '../../../shared/widgets/segmented_tabs.dart';
 import '../../../shared/widgets/toast.dart';
 import 'more_widgets.dart';
 
-/// One file the Download sheet offers. [rows] is only built when the person asks for it.
+/// One report the Download sheet offers, as a PDF or a spreadsheet (CSV). Nothing is built
+/// until the person asks for it.
 class ReportFile {
-  const ReportFile({required this.titleKey, required this.subtitleKey, required this.fileName, required this.rows});
+  const ReportFile({
+    required this.titleKey,
+    required this.subtitleKey,
+    required this.baseName,
+    required this.pdf,
+    required this.rows,
+  });
   final String titleKey;
   final String subtitleKey;
-  final String fileName;
+
+  /// The file name without its ending, e.g. `cartboat-sales-2026-12-01_to_2026-12-07`.
+  final String baseName;
+  final Future<PdfReport> Function() pdf;
   final Future<List<List<Object?>>> Function() rows;
 }
 
-/// Lists the report files, each with "Save to phone" and "Share".
+/// The two kinds of file a report can be saved as.
+enum ReportFormat {
+  pdf('rep.dl.pdf', 'pdf', 'application/pdf'),
+  csv('rep.dl.csv', 'csv', 'text/csv');
+
+  const ReportFormat(this.labelKey, this.ending, this.mimeType);
+  final String labelKey;
+  final String ending;
+  final String mimeType;
+}
+
+/// The bytes of [f] in [format].
+Future<Uint8List> reportBytes(ReportFile f, ReportFormat format) async {
+  if (format == ReportFormat.csv) return csvBytes(await f.rows());
+  final r = await f.pdf();
+  return buildReportPdf(title: r.title, subtitle: r.subtitle, blocks: r.blocks, landscape: r.landscape);
+}
+
+/// Lists the report files, each with "Save to phone" and "Share"; PDF unless the person picks
+/// a spreadsheet.
 Future<void> showReportDownloads(BuildContext context, List<ReportFile> files) {
   return showMoreSheet<void>(
     context,
@@ -38,26 +70,29 @@ class _DownloadList extends StatefulWidget {
 
 class _DownloadListState extends State<_DownloadList> {
   String? _busy;
+  ReportFormat _format = ReportFormat.pdf;
 
   Future<void> _run(ReportFile f, {required bool share}) async {
     if (_busy != null) return;
-    setState(() => _busy = f.fileName);
+    final format = _format;
+    final name = '${f.baseName}.${format.ending}';
+    setState(() => _busy = f.baseName);
     try {
-      final bytes = csvBytes(await f.rows());
+      final bytes = await reportBytes(f, format);
       if (!mounted) return;
       if (share) {
         await SharePlus.instance.share(
           ShareParams(
-            files: [XFile.fromData(bytes, mimeType: 'text/csv', name: f.fileName)],
-            fileNameOverrides: [f.fileName],
+            files: [XFile.fromData(bytes, mimeType: format.mimeType, name: name)],
+            fileNameOverrides: [name],
             subject: context.tr(f.titleKey),
           ),
         );
       } else {
-        final saved = await FilePicker.saveFile(fileName: f.fileName, bytes: bytes, mimeType: 'text/csv');
+        final saved = await FilePicker.saveFile(fileName: name, bytes: bytes, mimeType: format.mimeType);
         // the web downloads straight away and reports nothing back
         if (mounted && (saved != null || kIsWeb)) {
-          AppToast.success(context, context.tr('rep.dl.saved', {'name': f.fileName}));
+          AppToast.success(context, context.tr('rep.dl.saved', {'name': name}));
         }
       }
     } catch (e) {
@@ -73,7 +108,16 @@ class _DownloadListState extends State<_DownloadList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(context.tr('rep.dl.help'), style: context.text.bodySmall?.copyWith(color: p.muted)),
+        SegmentedTabs(
+          labels: [for (final f in ReportFormat.values) context.tr(f.labelKey)],
+          index: _format.index,
+          onChanged: (i) => setState(() => _format = ReportFormat.values[i]),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          context.tr(_format == ReportFormat.pdf ? 'rep.dl.helpPdf' : 'rep.dl.help'),
+          style: context.text.bodySmall?.copyWith(color: p.muted),
+        ),
         const SizedBox(height: 10),
         for (final f in widget.files)
           Padding(
@@ -84,7 +128,11 @@ class _DownloadListState extends State<_DownloadList> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(12)),
-                  child: AppIcon(PhosphorIconsDuotone.fileCsv, color: p.primary, size: 22),
+                  child: AppIcon(
+                    _format == ReportFormat.pdf ? PhosphorIconsDuotone.filePdf : PhosphorIconsDuotone.fileCsv,
+                    color: p.primary,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -101,7 +149,7 @@ class _DownloadListState extends State<_DownloadList> {
                     ],
                   ),
                 ),
-                if (_busy == f.fileName)
+                if (_busy == f.baseName)
                   const Padding(
                     padding: EdgeInsets.all(12),
                     child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4)),

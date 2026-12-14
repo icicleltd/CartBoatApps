@@ -76,7 +76,9 @@ class _FakeRepo implements MerchantReportsRepository {
           earning: 810,
           customerName: 'Nadia Islam',
           customerPhone: '+8801711111111',
-          lines: const [SaleLine(name: 'Leather Wallet', sku: 'WALLET-V0', quantity: 1, unitPrice: 900, lineTotal: 900)],
+          lines: const [
+            SaleLine(name: 'Leather Wallet', sku: 'WALLET-V0', quantity: 1, unitPrice: 900, lineTotal: 900),
+          ],
         ),
         for (final j in _fixture('sales_my')['data'] as List) SaleHistoryRow.fromJson(j as Map<String, dynamic>),
       ],
@@ -102,8 +104,12 @@ class _FakeRepo implements MerchantReportsRepository {
   );
 
   @override
-  Future<AccountEntry> addEntry({required bool income, required String category, required double amount, String? note}) =>
-      throw UnimplementedError();
+  Future<AccountEntry> addEntry({
+    required bool income,
+    required String category,
+    required double amount,
+    String? note,
+  }) => throw UnimplementedError();
 
   @override
   Future<void> deleteEntry(String id) async {}
@@ -125,8 +131,12 @@ class _FakeRepo implements MerchantReportsRepository {
   }
 
   @override
-  Future<ShopCustomer> settleDue({required String customerId, required double amount, String method = 'cash', String? note}) =>
-      throw UnimplementedError();
+  Future<ShopCustomer> settleDue({
+    required String customerId,
+    required double amount,
+    String method = 'cash',
+    String? note,
+  }) => throw UnimplementedError();
 
   @override
   Future<List<ShopCoupon>> coupons() async =>
@@ -154,7 +164,8 @@ class _FakeRepo implements MerchantReportsRepository {
   Future<void> deleteCoupon(String id) async {}
 
   @override
-  Future<ShopProfile> profile() async => ShopProfile.fromJson(_fixture('update_profile')['data'] as Map<String, dynamic>);
+  Future<ShopProfile> profile() async =>
+      ShopProfile.fromJson(_fixture('update_profile')['data'] as Map<String, dynamic>);
 
   @override
   Future<void> updateProfile({
@@ -215,8 +226,10 @@ Future<void> _pump(
       ],
       child: MaterialApp(
         theme: theme ?? AppTheme.light(),
-        builder: (context, child) =>
-            MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
         home: home,
       ),
     ),
@@ -255,7 +268,9 @@ void main() {
     });
 
     test('entries, customers and coupons', () {
-      final e = (_fixture('account_entries')['data'] as List).map((j) => AccountEntry.fromJson(j as Map<String, dynamic>));
+      final e = (_fixture('account_entries')['data'] as List).map(
+        (j) => AccountEntry.fromJson(j as Map<String, dynamic>),
+      );
       expect(e.first.isIncome, isTrue);
       expect(e.last.category, 'Rent');
       expect(e.last.note, 'December shop rent');
@@ -311,7 +326,13 @@ void main() {
     for (final scale in [1.0, 2.0]) {
       testWidgets('shows the shop and the business tools at ${scale}x', (tester) async {
         final errors = <String>[];
-        await _pump(tester, const Scaffold(body: MerchantMoreScreen()), repo: _FakeRepo(), scale: scale, errors: errors);
+        await _pump(
+          tester,
+          const Scaffold(body: MerchantMoreScreen()),
+          repo: _FakeRepo(),
+          scale: scale,
+          errors: errors,
+        );
         expect(find.text('Blue Door Boutique'), findsWidgets);
         expect(find.text('Reports'), findsOneWidget);
         expect(find.text('Customers'), findsOneWidget);
@@ -347,8 +368,15 @@ void main() {
         expect(find.text('Sales amount'), findsOneWidget);
         expect(repo.salesRanges.single.days, 1);
         await tester.scrollUntilVisible(find.text('Profit & loss'), 400, scrollable: find.byType(Scrollable).first);
-        await tester.scrollUntilVisible(find.text('Stock right now'), 400, scrollable: find.byType(Scrollable).first);
-        expect(find.text('Units in stock'), findsOneWidget);
+        // profit takes the cost of the goods off, not just the expenses
+        await tester.scrollUntilVisible(find.text('Cost of goods'), 400, scrollable: find.byType(Scrollable).first);
+        await tester.scrollUntilVisible(find.text('Gross profit'), 400, scrollable: find.byType(Scrollable).first);
+        await tester.scrollUntilVisible(
+          find.text('Inventory right now'),
+          400,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Units in inventory'), findsOneWidget);
         expect(errors, isEmpty, reason: errors.join('\n'));
       });
 
@@ -391,7 +419,11 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(lowChip);
         await tester.pump();
-        await tester.scrollUntilVisible(find.text('Bluetooth Speaker · Black'), 400, scrollable: find.byType(Scrollable).first);
+        await tester.scrollUntilVisible(
+          find.text('Bluetooth Speaker · Black'),
+          400,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.textContaining('Cotton Saree'), findsNothing);
         expect(errors, isEmpty, reason: errors.join('\n'));
       });
@@ -401,9 +433,16 @@ void main() {
       await _pump(tester, const ReportsScreen(), repo: _FakeRepo());
       await tester.tap(find.byTooltip('Download report'));
       await tester.pumpAndSettle();
-      for (final t in ['Business summary', 'Every sale', 'Sales by product', 'Stock list']) {
+      for (final t in ['Business summary', 'Every sale', 'Sales by product', 'Inventory list']) {
         expect(find.text(t), findsOneWidget);
       }
+      // PDF unless the person picks a spreadsheet
+      expect(find.text('PDF'), findsOneWidget);
+      expect(find.text('Excel (CSV)'), findsOneWidget);
+      expect(find.textContaining('Ready to print'), findsOneWidget);
+      await tester.tap(find.text('Excel (CSV)'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Ready to print'), findsNothing);
       expect(find.byTooltip('Save to phone'), findsNWidgets(4));
       expect(find.byTooltip('Share'), findsNWidgets(4));
     });
@@ -477,6 +516,11 @@ void main() {
       testWidgets('accounts show profit and entries (${scale}x)', (tester) async {
         final errors = <String>[];
         await _pump(tester, const AccountsScreen(), repo: _FakeRepo(), scale: scale, errors: errors);
+        await tester.scrollUntilVisible(
+          find.text('Cost of goods sold'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.scrollUntilVisible(find.text('Add income'), 300, scrollable: find.byType(Scrollable).first);
         expect(find.text('Add income'), findsOneWidget);
         await tester.scrollUntilVisible(find.text('Recent entries'), 300, scrollable: find.byType(Scrollable).first);

@@ -69,7 +69,7 @@ const Map<String, List<String>> kStringsMMore = {
   'm.more.rep.fromOther': ['Other income', 'অন্যান্য আয়'],
   'm.more.rep.daily': ['Day by day', 'দিন অনুযায়ী'],
   'm.more.rep.stock': ['Inventory', 'ইনভেন্টরি'],
-  'm.more.rep.stockUnits': ['Units in stock', 'স্টকে থাকা পণ্য'],
+  'm.more.rep.stockUnits': ['Units in inventory', 'ইনভেন্টরিতে থাকা পণ্য'],
   'm.more.rep.stockCost': ['Cost value', 'কেনা দামে মূল্য'],
   'm.more.rep.stockRetail': ['Selling value', 'বিক্রয় মূল্যে মূল্য'],
   'm.more.rep.allTime': ['All time', 'শুরু থেকে এ পর্যন্ত'],
