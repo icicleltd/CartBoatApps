@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- tide700, the app's brand blue: tints the notification icon -->
+    <color name="notification_color">#FF014FD3</color>
+</resources>

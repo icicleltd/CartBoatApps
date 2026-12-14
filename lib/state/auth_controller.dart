@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/push/order_alerts.dart';
 import '../core/network/api_client.dart';
 import '../core/storage/prefs.dart';
 import '../core/storage/token_store.dart';
@@ -92,6 +93,8 @@ class AuthController extends AsyncNotifier<AppUser?> {
   /// Signs out on this device and, best effort, on the server.
   Future<void> logout() async {
     final refresh = _tokens.cachedRefresh;
+    // while the session still works: this phone stops getting the shop's order alerts
+    await ref.read(orderAlertsProvider).signOut();
     unawaited(_repo.logout(refresh));
     await _clearLocal();
   }

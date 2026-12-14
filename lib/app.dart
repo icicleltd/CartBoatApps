@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/l10n/strings.dart';
 import 'core/network/session_events.dart';
+import 'core/push/order_alerts.dart';
 import 'core/realtime/socket_service.dart';
 import 'core/router/app_router.dart';
 import 'core/router/routes.dart';
@@ -22,6 +23,8 @@ class CartBoatApp extends ConsumerWidget {
     final lang = ref.watch(languageProvider);
     // Opens the realtime connection once the user is signed in (chat & support).
     ref.watch(socketServiceProvider);
+    // Shop owners: a new online order rings the phone (registers it after sign-in).
+    ref.watch(orderAlertsProvider);
     // The HTTP layer could not refresh the session: sign out once, explain why.
     ref.listen<int>(sessionExpiredProvider, (prev, next) async {
       await ref.read(authControllerProvider.notifier).expireSession();

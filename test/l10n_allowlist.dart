@@ -61,6 +61,9 @@ const Set<String> kProseAllowlist = {
   // diagnostic log format (developer-facing)
   r'[error:$source] $message',
   'prefsProvider must be overridden at startup',
+  // push setup logs (debug console only)
+  r'[Push] could not register this phone: $e',
+  r'[Push] Firebase is not set up: $e',
   // regexes and route patterns
   r'^[A-Za-z0-9]{6,12}$',
   r'^https?://[^/]+/api/v1/payments/sslcommerz/result/(success|fail|cancel)(?:[/?#]|$)',

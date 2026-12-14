@@ -2,6 +2,12 @@
 /// unique across every l10n table (`test/strings_test.dart` checks).
 const Map<String, List<String>> kStringsMOrders = {
   'm.orders.title': ['Orders', 'অর্ডার'],
+  // new-order alert (the phone's notification settings show these)
+  'push.channel': ['New orders', 'নতুন অর্ডার'],
+  'push.channelHelp': [
+    'Rings for a while when a customer orders from your shop',
+    'দোকানে কেউ অর্ডার করলে কিছুক্ষণ ধরে বাজবে',
+  ],
   'm.orders.salesTitle': ['Sales history', 'বিক্রির ইতিহাস'],
   'm.orders.seg.online': ['Online orders', 'অনলাইন অর্ডার'],
   'm.orders.seg.pos': ['POS sales', 'পিওএস বিক্রি'],
