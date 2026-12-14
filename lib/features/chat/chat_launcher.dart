@@ -56,8 +56,9 @@ abstract final class ChatLauncher {
     required Future<String> Function(ChatRepository repo, String message) create,
   }) async {
     if (ref.read(currentUserProvider) == null) {
-      context.push(Paths.login);
-      return;
+      // sign in, then carry on with the same conversation instead of making them tap again
+      await context.push(Paths.login);
+      if (!context.mounted || ref.read(currentUserProvider) == null) return;
     }
     final message = await showModalBottomSheet<String>(
       context: context,
