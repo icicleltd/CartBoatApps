@@ -13,6 +13,7 @@ const Map<String, List<String>> kStringsMHome = {
     '{shop} এই মুহূর্তে বিক্রি করতে পারছে না। কারণ জানতে CartBoat সহায়তায় যোগাযোগ করুন।',
   ],
   'm.home.pendingCheck': ['Check again', 'আবার দেখুন'],
+  'm.home.marketHome': ['CartBoat home', 'CartBoat হোম'],
   'm.home.viewShop': ['See your shop as customers do', 'গ্রাহকের চোখে আপনার দোকান দেখুন'],
   'm.home.searchHint': ['Search your products', 'আপনার পণ্য খুঁজুন'],
   'm.home.todaySales': ["Today's sales",'আজকের বিক্রি'],

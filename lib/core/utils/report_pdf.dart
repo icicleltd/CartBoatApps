@@ -67,14 +67,56 @@ Future<Uint8List> buildReportPdf({
   bool landscape = false,
   String footer = 'CartBoat',
   String Function(int page, int pages)? pageLabel,
+}) async => pagesToPdf(
+  await renderReportPages(
+    title: title,
+    subtitle: subtitle,
+    blocks: blocks,
+    landscape: landscape,
+    footer: footer,
+    pageLabel: pageLabel,
+  ),
+);
+
+/// A report drawn as A4 pages: what the preview shows and the PDF is made of.
+class ReportPages {
+  const ReportPages({required this.title, required this.images, required this.width, required this.height});
+  final String title;
+
+  /// One PNG per page, [pixelRatio] pixels per PDF point.
+  final List<Uint8List> images;
+
+  /// Page size in PDF points (A4, portrait or landscape).
+  final double width;
+  final double height;
+
+  static const double pixelRatio = _scale;
+  bool get landscape => width > height;
+}
+
+Future<ReportPages> renderReportPages({
+  required String title,
+  List<String> subtitle = const [],
+  required List<PdfBlock> blocks,
+  bool landscape = false,
+  String footer = 'CartBoat',
+  String Function(int page, int pages)? pageLabel,
 }) async {
   final format = landscape ? PdfPageFormat.a4.landscape : PdfPageFormat.a4;
   final pages = _Layout(width: format.width, height: format.height, title: title, subtitle: subtitle).run(blocks);
-
-  final doc = pw.Document(title: title, creator: 'CartBoat');
+  final images = <Uint8List>[];
   for (var i = 0; i < pages.length; i++) {
     final label = pageLabel?.call(i + 1, pages.length) ?? '${i + 1} / ${pages.length}';
-    final png = await _paint(pages[i], format.width, format.height, '$footer · $label');
+    images.add(await _paint(pages[i], format.width, format.height, '$footer · $label'));
+  }
+  return ReportPages(title: title, images: images, width: format.width, height: format.height);
+}
+
+/// The PDF of already drawn [pages] (one full-page picture each).
+Future<Uint8List> pagesToPdf(ReportPages pages) {
+  final format = PdfPageFormat(pages.width, pages.height);
+  final doc = pw.Document(title: pages.title, creator: 'CartBoat');
+  for (final png in pages.images) {
     doc.addPage(
       pw.Page(
         pageFormat: format,

@@ -19,6 +19,7 @@ import '../../../shared/widgets/net_image.dart';
 import '../../../shared/widgets/pressable.dart';
 import '../../../shared/widgets/toast.dart';
 import '../../../state/merchant_providers.dart';
+import 'stock_table.dart';
 
 /// The colour family of a stock level: out (red), low (amber), fine (green).
 enum StockLevel { out, low, ok }
@@ -48,10 +49,14 @@ class StockPill extends StatelessWidget {
   }
 }
 
-/// Totals at the top of the Stock tab.
+/// Totals at the top of the Inventory tab: the counts, then the money written out as a sum.
 class StockSummary extends ConsumerWidget {
-  const StockSummary({super.key, this.onLowTap});
+  const StockSummary({super.key, this.onLowTap, this.onOutTap, this.outCount});
   final VoidCallback? onLowTap;
+  final VoidCallback? onOutTap;
+
+  /// Products with nothing left (from the loaded list); hidden until known.
+  final int? outCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,10 +74,19 @@ class StockSummary extends ConsumerWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(value, maxLines: 1, style: context.text.titleMedium?.copyWith(color: color, fontWeight: FontWeight.w800)),
+              child: Text(
+                value,
+                maxLines: 1,
+                style: context.text.titleMedium?.copyWith(color: color, fontWeight: FontWeight.w800),
+              ),
             ),
             const SizedBox(height: 2),
-            Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodySmall?.copyWith(color: p.muted)),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.bodySmall?.copyWith(color: p.muted),
+            ),
           ],
         ),
       ),
@@ -100,19 +114,21 @@ class StockSummary extends ConsumerWidget {
                 color: low > 0 ? p.warning : null,
                 onTap: low > 0 ? onLowTap : null,
               ),
+              if (outCount != null) ...[
+                const SizedBox(width: 10),
+                cell(
+                  context.tr('m.stock.filter.out'),
+                  '$outCount',
+                  color: outCount! > 0 ? p.danger : null,
+                  onTap: outCount! > 0 ? onOutTap : null,
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              cell(context.tr('m.stock.sum.cost'), money(totals.stockCost)),
-              const SizedBox(width: 10),
-              cell(context.tr('m.stock.sum.value'), money(totals.stockValue)),
-              const SizedBox(width: 10),
-              cell(context.tr('m.stock.sum.profit'), money(totals.expectedProfit), color: p.success),
-            ],
-          ),
+          const SizedBox(height: 12),
+          Divider(height: 1, color: p.line),
+          const SizedBox(height: 8),
+          InventoryMoney(cost: totals.stockCost, value: totals.stockValue, profit: totals.expectedProfit),
         ],
       ),
     );
@@ -191,7 +207,12 @@ class _StockTileState extends ConsumerState<StockTile> {
   Future<void> _undo(MerchantRepository repo, String productId, InventoryVariant before, int current) async {
     try {
       await repo.updateStockAndPrice(productId, [
-        StockPriceEdit(variant: before.copyWith(stock: current), stock: before.stock, buyingPrice: before.buyingPrice, sellingPrice: before.sellingPrice),
+        StockPriceEdit(
+          variant: before.copyWith(stock: current),
+          stock: before.stock,
+          buyingPrice: before.buyingPrice,
+          sellingPrice: before.sellingPrice,
+        ),
       ]);
       if (!mounted) return;
       setState(() => _shown = before.stock);
@@ -202,7 +223,9 @@ class _StockTileState extends ConsumerState<StockTile> {
   }
 
   Future<void> _typeStock(int current) async {
-    final ctl = TextEditingController(text: '$current');
+    // all selected: typing replaces the old count instead of adding to it
+    final ctl = TextEditingController(text: '$current')
+      ..selection = TextSelection(baseOffset: 0, extentOffset: '$current'.length);
     final result = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -217,7 +240,10 @@ class _StockTileState extends ConsumerState<StockTile> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('m.stock.cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, int.tryParse(ctl.text)), child: Text(ctx.tr('m.stock.save'))),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, int.tryParse(ctl.text)),
+            child: Text(ctx.tr('m.stock.save')),
+          ),
         ],
       ),
     );
@@ -259,7 +285,10 @@ class _StockTileState extends ConsumerState<StockTile> {
                   child: SizedBox(
                     width: 60,
                     height: 60,
-                    child: Opacity(opacity: product.isActive ? 1 : 0.45, child: NetImage(product.image, decodeWidth: 60)),
+                    child: Opacity(
+                      opacity: product.isActive ? 1 : 0.45,
+                      child: NetImage(product.image, decodeWidth: 60),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -270,7 +299,12 @@ class _StockTileState extends ConsumerState<StockTile> {
                       Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
                       if (meta.isNotEmpty) ...[
                         const SizedBox(height: 2),
-                        Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall?.copyWith(color: p.muted)),
+                        Text(
+                          meta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodySmall?.copyWith(color: p.muted),
+                        ),
                       ],
                       const SizedBox(height: 4),
                       Text(
@@ -284,6 +318,10 @@ class _StockTileState extends ConsumerState<StockTile> {
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            VariantStockTable(product: product),
+            const SizedBox(height: 8),
+            ProductStockMoney(product: product),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -297,7 +335,10 @@ class _StockTileState extends ConsumerState<StockTile> {
                     ],
                   ),
                 ),
-                if (v != null && shown != null) ...[const SizedBox(width: 8), _Stepper(value: shown, onChanged: _set, onTapValue: () => _typeStock(shown))],
+                if (v != null && shown != null) ...[
+                  const SizedBox(width: 8),
+                  _Stepper(value: shown, onChanged: _set, onTapValue: () => _typeStock(shown)),
+                ],
               ],
             ),
           ],
@@ -339,7 +380,11 @@ class _Stepper extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 44),
             child: Center(
-              child: Text('$value', maxLines: 1, style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              child: Text(
+                '$value',
+                maxLines: 1,
+                style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              ),
             ),
           ),
         ),

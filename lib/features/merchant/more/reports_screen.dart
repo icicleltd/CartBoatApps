@@ -207,30 +207,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 
   // ───────────────────────────────────────────── business
 
+  /// Money only: what came in, what the goods and expenses cost, what is left. Sale
+  /// counts live on the Sales tab and inventory on the Inventory tab, so nothing repeats.
   List<Widget> _businessTab() {
-    final p = context.palette;
-    final sales = ref.watch(salesDetailProvider(_range));
     final summary = ref.watch(profitLossProvider(_range));
-    final stock = ref.watch(stockReportProvider);
-    final stats = ref.watch(dashboardStatsProvider);
     return [
-      sales.when(
-        loading: () => const MoreSkeleton(rows: 2, height: 90),
-        error: (e, _) => InlineError(onRetry: () => ref.invalidate(salesDetailProvider(_range))),
-        data: (s) => StatGrid(
-          children: [
-            StatCard(label: context.tr('rep.sales.amount'), value: money(s.amount), icon: PhosphorIconsDuotone.coins),
-            StatCard(
-              label: context.tr('rep.sales.count'),
-              value: '${s.count}',
-              hint: context.tr('m.more.rep.unitsCount', {'n': s.units}),
-              icon: PhosphorIconsDuotone.receipt,
-              color: p.seafoam,
-            ),
-          ],
-        ),
-      ),
-      MoreSectionTitle(context.tr('m.more.rep.profit')),
       summary.when(
         loading: () => const MoreSkeleton(rows: 3, height: 90),
         error: (e, _) => InlineError(
@@ -240,35 +221,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             ..invalidate(stockReportProvider),
         ),
         data: (pl) => _ProfitSection(pl: pl),
-      ),
-      MoreSectionTitle(
-        context.tr('rep.stock.now'),
-        trailing: _LinkButton(label: context.tr('rep.seeAll'), onTap: () => setState(() => _tab = 2)),
-      ),
-      stock.when(
-        loading: () => const MoreSkeleton(rows: 1, height: 90),
-        error: (e, _) => InlineError(onRetry: () => ref.invalidate(stockReportProvider)),
-        data: (s) => _StockTotals(report: s),
-      ),
-      MoreSectionTitle(context.tr('m.more.rep.allTime')),
-      stats.when(
-        loading: () => const MoreSkeleton(rows: 1, height: 90),
-        error: (e, _) => InlineError(onRetry: () => ref.invalidate(dashboardStatsProvider)),
-        data: (s) => StatGrid(
-          children: [
-            StatCard(
-              label: context.tr('m.more.rep.allTimeSales'),
-              value: money(s.totalSales),
-              icon: PhosphorIconsDuotone.trendUp,
-            ),
-            StatCard(
-              label: context.tr('m.more.rep.activeOrders'),
-              value: '${s.activeOrders}',
-              icon: PhosphorIconsDuotone.receipt,
-              color: p.warning,
-            ),
-          ],
-        ),
       ),
     ];
   }
@@ -659,20 +611,6 @@ class _Note extends StatelessWidget {
       ),
     );
   }
-}
-
-class _LinkButton extends StatelessWidget {
-  const _LinkButton({required this.label, required this.onTap});
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    semanticLabel: label,
-    minTapTarget: kMinTapTarget,
-    child: Text(label, style: context.text.labelLarge?.copyWith(color: context.palette.primary)),
-  );
 }
 
 class _ListCard extends StatelessWidget {
@@ -1194,39 +1132,9 @@ class _ProfitSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final s = pl.accounts;
-    final loss = pl.profit < 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        StatGrid(
-          children: [
-            StatCard(
-              label: context.tr('m.more.rep.income'),
-              value: money(pl.income),
-              icon: PhosphorIconsDuotone.trendUp,
-              color: p.success,
-            ),
-            StatCard(
-              label: context.tr('rep.pl.cogsShort'),
-              value: money(pl.costOfGoods),
-              icon: PhosphorIconsDuotone.package,
-              color: p.warning,
-            ),
-            StatCard(
-              label: context.tr('m.more.rep.expense'),
-              value: money(pl.expenses),
-              icon: PhosphorIconsDuotone.trendDown,
-              color: p.danger,
-            ),
-            StatCard(
-              label: context.tr(loss ? 'm.more.rep.loss' : 'm.more.rep.profitLabel'),
-              value: money(pl.profit),
-              icon: PhosphorIconsDuotone.coins,
-              color: loss ? p.danger : p.success,
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
         ProfitBreakdown(pl: pl),
         if (s.daily.length > 1) ...[
           const SizedBox(height: 14),

@@ -238,7 +238,7 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
         buying: first == null ? '' : fmtNum(first.buyingPrice),
         selling: first == null ? '' : fmtNum(first.sellingPrice),
       );
-      f.image = first?.image ?? _product?.image;
+      // its own photo is picked on the card; without one the product cover is used on save
       _vars.add(f);
     });
   }
@@ -562,6 +562,20 @@ class _VariantCard extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           if (original == null) ...[
+            PhotoStrip(
+              urls: [?form.image],
+              max: 1,
+              onChanged: (v) {
+                form.image = v.isEmpty ? null : v.first;
+                onChanged();
+              },
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.tr('m.stock.photos.newVariantHint'),
+              style: context.text.bodySmall?.copyWith(color: p.muted),
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(

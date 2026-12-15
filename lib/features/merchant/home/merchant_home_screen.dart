@@ -22,6 +22,7 @@ import '../../../shared/widgets/skeleton.dart';
 import '../../../state/auth_controller.dart';
 import '../../../state/merchant_providers.dart';
 import '../../../state/order_providers.dart';
+import '../../../state/shopping_mode.dart';
 
 /// The home tab of a shop owner: their own storefront, laid out like the marketplace home
 /// (brand header, banner, categories, product rails) but made of THEIR categories and THEIR
@@ -109,6 +110,16 @@ class _MerchantHomeScreenState extends ConsumerState<MerchantHomeScreen> {
                           ],
                         ),
                       ),
+                      // the CartBoat marketplace home, as a customer sees it ("Back to my shop" returns)
+                      CircleIconButton(
+                        icon: PhosphorIconsRegular.house,
+                        tooltip: context.tr('m.home.marketHome'),
+                        onTap: () {
+                          ref.read(shoppingModeProvider.notifier).set(true);
+                          context.go(Paths.home);
+                        },
+                      ),
+                      const SizedBox(width: 8),
                       if (slug != null) ...[
                         CircleIconButton(
                           icon: PhosphorIconsRegular.eye,

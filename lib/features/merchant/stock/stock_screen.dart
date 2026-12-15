@@ -92,7 +92,10 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                           minTapTarget: kMinTapTarget,
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(Radii.pill)),
+                            decoration: BoxDecoration(
+                              color: p.primary,
+                              borderRadius: BorderRadius.circular(Radii.pill),
+                            ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -103,7 +106,10 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                                     context.tr('m.stock.add'),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: context.text.labelMedium?.copyWith(color: p.onPrimary, fontWeight: FontWeight.w800),
+                                    style: context.text.labelMedium?.copyWith(
+                                      color: p.onPrimary,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -116,7 +122,13 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                 ),
               ),
               gap(14),
-              SliverToBoxAdapter(child: StockSummary(onLowTap: () => ref.read(stockQueryProvider.notifier).setFilter(StockFilter.low))),
+              SliverToBoxAdapter(
+                child: StockSummary(
+                  onLowTap: () => ref.read(stockQueryProvider.notifier).setFilter(StockFilter.low),
+                  onOutTap: () => ref.read(stockQueryProvider.notifier).setFilter(StockFilter.out),
+                  outCount: view.hasData ? view.count(StockFilter.out) : null,
+                ),
+              ),
               gap(14),
               SliverToBoxAdapter(
                 child: Padding(

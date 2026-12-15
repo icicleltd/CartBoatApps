@@ -9,12 +9,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/csv.dart';
 import '../../../core/utils/report_pdf.dart';
 import '../../../data/models/report_pdf_docs.dart';
-import '../../../shared/widgets/segmented_tabs.dart';
 import '../../../shared/widgets/toast.dart';
 import 'more_widgets.dart';
 
-/// One report the Download sheet offers, as a PDF or a spreadsheet (CSV). Nothing is built
-/// until the person asks for it.
+/// One report the Reports sheet offers. Nothing is built until the person opens it.
 class ReportFile {
   const ReportFile({
     required this.titleKey,
@@ -34,66 +32,123 @@ class ReportFile {
 
 /// The two kinds of file a report can be saved as.
 enum ReportFormat {
-  pdf('rep.dl.pdf', 'pdf', 'application/pdf'),
-  csv('rep.dl.csv', 'csv', 'text/csv');
+  pdf('pdf', 'application/pdf'),
+  csv('csv', 'text/csv');
 
-  const ReportFormat(this.labelKey, this.ending, this.mimeType);
-  final String labelKey;
+  const ReportFormat(this.ending, this.mimeType);
   final String ending;
   final String mimeType;
+}
+
+/// The report drawn as A4 pages (what the preview shows).
+Future<ReportPages> reportPages(ReportFile f) async {
+  final r = await f.pdf();
+  return renderReportPages(title: r.title, subtitle: r.subtitle, blocks: r.blocks, landscape: r.landscape);
 }
 
 /// The bytes of [f] in [format].
 Future<Uint8List> reportBytes(ReportFile f, ReportFormat format) async {
   if (format == ReportFormat.csv) return csvBytes(await f.rows());
-  final r = await f.pdf();
-  return buildReportPdf(title: r.title, subtitle: r.subtitle, blocks: r.blocks, landscape: r.landscape);
+  return pagesToPdf(await reportPages(f));
 }
 
-/// Lists the report files, each with "Save to phone" and "Share"; PDF unless the person picks
-/// a spreadsheet.
+/// Saves [bytes] where the person picks (the web downloads it). True when saved.
+Future<bool> saveReport(BuildContext context, Uint8List bytes, String name, ReportFormat format) async {
+  final saved = await FilePicker.saveFile(fileName: name, bytes: bytes, mimeType: format.mimeType);
+  // the web downloads straight away and reports nothing back
+  final ok = saved != null || kIsWeb;
+  if (ok && context.mounted) AppToast.success(context, context.tr('rep.dl.saved', {'name': name}));
+  return ok;
+}
+
+Future<void> shareReport(BuildContext context, Uint8List bytes, String name, ReportFormat format, String subject) =>
+    SharePlus.instance.share(
+      ShareParams(
+        files: [XFile.fromData(bytes, mimeType: format.mimeType, name: name)],
+        fileNameOverrides: [name],
+        subject: subject,
+      ),
+    );
+
+/// Lists the reports; tapping one opens it on A4 pages, where it can be downloaded,
+/// shared or closed.
 Future<void> showReportDownloads(BuildContext context, List<ReportFile> files) {
   return showMoreSheet<void>(
     context,
     title: context.tr('rep.dl.title'),
-    builder: (sheetContext) => _DownloadList(files: files),
+    builder: (sheetContext) => _ReportList(files: files),
   );
 }
 
-class _DownloadList extends StatefulWidget {
-  const _DownloadList({required this.files});
+class _ReportList extends StatelessWidget {
+  const _ReportList({required this.files});
   final List<ReportFile> files;
 
   @override
-  State<_DownloadList> createState() => _DownloadListState();
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(context.tr('rep.dl.tapToView'), style: context.text.bodySmall?.copyWith(color: p.muted)),
+        const SizedBox(height: 8),
+        for (final f in files)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(12)),
+              child: AppIcon(PhosphorIconsDuotone.filePdf, color: p.primary, size: 22),
+            ),
+            title: Text(context.tr(f.titleKey), style: context.text.titleSmall),
+            subtitle: Text(
+              context.tr(f.subtitleKey),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.bodySmall?.copyWith(color: p.muted),
+            ),
+            trailing: AppIcon(PhosphorIconsBold.caretRight, color: p.muted, size: 18),
+            onTap: () => Navigator.of(
+              context,
+              rootNavigator: true,
+            ).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => ReportPreviewScreen(file: f))),
+          ),
+      ],
+    );
+  }
 }
 
-class _DownloadListState extends State<_DownloadList> {
-  String? _busy;
-  ReportFormat _format = ReportFormat.pdf;
+/// A report on A4 pages, as it will print. Download (PDF), share, or close; the
+/// menu also saves it as a spreadsheet.
+class ReportPreviewScreen extends StatefulWidget {
+  const ReportPreviewScreen({super.key, required this.file});
+  final ReportFile file;
 
-  Future<void> _run(ReportFile f, {required bool share}) async {
+  @override
+  State<ReportPreviewScreen> createState() => _ReportPreviewScreenState();
+}
+
+enum _Act { download, share, csvSave, csvShare }
+
+class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
+  late Future<ReportPages> _pages = reportPages(widget.file);
+  Uint8List? _pdf;
+  _Act? _busy;
+
+  Future<void> _run(_Act act) async {
     if (_busy != null) return;
-    final format = _format;
-    final name = '${f.baseName}.${format.ending}';
-    setState(() => _busy = f.baseName);
+    setState(() => _busy = act);
     try {
-      final bytes = await reportBytes(f, format);
+      final csv = act == _Act.csvSave || act == _Act.csvShare;
+      final format = csv ? ReportFormat.csv : ReportFormat.pdf;
+      final bytes = csv ? await reportBytes(widget.file, format) : _pdf ??= await pagesToPdf(await _pages);
       if (!mounted) return;
-      if (share) {
-        await SharePlus.instance.share(
-          ShareParams(
-            files: [XFile.fromData(bytes, mimeType: format.mimeType, name: name)],
-            fileNameOverrides: [name],
-            subject: context.tr(f.titleKey),
-          ),
-        );
+      final name = '${widget.file.baseName}.${format.ending}';
+      if (act == _Act.share || act == _Act.csvShare) {
+        await shareReport(context, bytes, name, format, context.tr(widget.file.titleKey));
       } else {
-        final saved = await FilePicker.saveFile(fileName: name, bytes: bytes, mimeType: format.mimeType);
-        // the web downloads straight away and reports nothing back
-        if (mounted && (saved != null || kIsWeb)) {
-          AppToast.success(context, context.tr('rep.dl.saved', {'name': name}));
-        }
+        await saveReport(context, bytes, name, format);
       }
     } catch (e) {
       if (mounted) AppToast.error(context, e);
@@ -105,71 +160,127 @@ class _DownloadListState extends State<_DownloadList> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SegmentedTabs(
-          labels: [for (final f in ReportFormat.values) context.tr(f.labelKey)],
-          index: _format.index,
-          onChanged: (i) => setState(() => _format = ReportFormat.values[i]),
+    return Scaffold(
+      backgroundColor: p.surfaceAlt,
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: context.tr('rep.pv.close'),
+          onPressed: () => Navigator.of(context).pop(),
+          icon: AppIcon(PhosphorIconsBold.x, size: 22),
         ),
-        const SizedBox(height: 10),
-        Text(
-          context.tr(_format == ReportFormat.pdf ? 'rep.dl.helpPdf' : 'rep.dl.help'),
-          style: context.text.bodySmall?.copyWith(color: p.muted),
-        ),
-        const SizedBox(height: 10),
-        for (final f in widget.files)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(12)),
-                  child: AppIcon(
-                    _format == ReportFormat.pdf ? PhosphorIconsDuotone.filePdf : PhosphorIconsDuotone.fileCsv,
-                    color: p.primary,
-                    size: 22,
-                  ),
+        title: Text(context.tr(widget.file.titleKey)),
+        actions: [
+          PopupMenuButton<_Act>(
+            tooltip: context.tr('rep.pv.more'),
+            enabled: _busy == null,
+            onSelected: _run,
+            itemBuilder: (_) => [
+              PopupMenuItem(value: _Act.csvSave, child: Text(context.tr('rep.pv.csvSave'))),
+              PopupMenuItem(value: _Act.csvShare, child: Text(context.tr('rep.pv.csvShare'))),
+            ],
+          ),
+        ],
+      ),
+      body: FutureBuilder<ReportPages>(
+        future: _pages,
+        builder: (context, snap) {
+          if (snap.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(context.tr('rep.pv.failed'), textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: () => setState(() => _pages = reportPages(widget.file)),
+                      child: Text(context.tr('rep.pv.retry')),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(context.tr(f.titleKey), style: context.text.titleSmall),
-                      Text(
-                        context.tr(f.subtitleKey),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.bodySmall?.copyWith(color: p.muted),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_busy == f.baseName)
-                  const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4)),
-                  )
-                else ...[
-                  IconButton(
-                    tooltip: context.tr('rep.dl.save'),
-                    onPressed: _busy == null ? () => _run(f, share: false) : null,
-                    icon: AppIcon(PhosphorIconsBold.downloadSimple, color: p.primary, size: 22),
-                  ),
-                  IconButton(
-                    tooltip: context.tr('rep.dl.share'),
-                    onPressed: _busy == null ? () => _run(f, share: true) : null,
-                    icon: AppIcon(PhosphorIconsBold.shareNetwork, color: p.primary, size: 22),
-                  ),
+              ),
+            );
+          }
+          final pages = snap.data;
+          if (pages == null) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 14),
+                  Text(context.tr('rep.pv.preparing'), style: context.text.bodySmall),
                 ],
+              ),
+            );
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            itemCount: pages.images.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 16),
+            itemBuilder: (context, i) => Column(
+              children: [
+                // pinch to zoom into a page; the page keeps its A4 shape
+                InteractiveViewer(
+                  minScale: 1,
+                  maxScale: 4,
+                  child: AspectRatio(
+                    aspectRatio: pages.width / pages.height,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        boxShadow: [
+                          BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 12, offset: const Offset(0, 4)),
+                        ],
+                      ),
+                      child: Image.memory(
+                        pages.images[i],
+                        fit: BoxFit.fill,
+                        filterQuality: FilterQuality.medium,
+                        semanticLabel: context.tr('rep.pv.page', {'n': i + 1, 'total': pages.images.length}),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  context.tr('rep.pv.page', {'n': i + 1, 'total': pages.images.length}),
+                  style: context.text.labelSmall?.copyWith(color: p.muted),
+                ),
               ],
             ),
+          );
+        },
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy == null ? () => _run(_Act.share) : null,
+                  icon: _busy == _Act.share
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : AppIcon(PhosphorIconsBold.shareNetwork, size: 18),
+                  label: Text(context.tr('rep.dl.share')),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _busy == null ? () => _run(_Act.download) : null,
+                  icon: _busy == _Act.download
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : AppIcon(PhosphorIconsBold.downloadSimple, size: 18),
+                  label: Text(context.tr('rep.pv.download')),
+                ),
+              ),
+            ],
           ),
-      ],
+        ),
+      ),
     );
   }
 }

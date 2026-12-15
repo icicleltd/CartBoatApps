@@ -13,7 +13,9 @@ import 'package:cartboat/data/repositories/merchant_repository.dart';
 import 'package:cartboat/data/repositories/upload_repository.dart';
 import 'package:cartboat/features/merchant/stock/new_product_screen.dart';
 import 'package:cartboat/features/merchant/stock/product_edit_screen.dart';
+import 'package:cartboat/features/merchant/stock/stock_fields.dart';
 import 'package:cartboat/features/merchant/stock/stock_screen.dart';
+import 'package:cartboat/shared/widgets/image_upload_button.dart';
 import 'package:cartboat/state/stock_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -508,6 +510,42 @@ void main() {
     });
   });
 
+  testWidgets('a number field clears a default 0 when tapped, and puts it back if left empty', (tester) async {
+    final c = TextEditingController(text: '0');
+    final other = TextEditingController(text: '7');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              NumberField(controller: c, label: 'Inventory'),
+              NumberField(controller: other, label: 'Low alert'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.widgetWithText(TextField, 'Inventory'));
+    await tester.pump();
+    expect(c.text, isEmpty);
+    await tester.enterText(find.widgetWithText(TextField, 'Inventory'), '12');
+    await tester.tap(find.widgetWithText(TextField, 'Low alert'));
+    await tester.pump();
+    expect(c.text, '12');
+    expect(other.text, '7'); // a real number is left alone
+
+    await tester.tap(find.widgetWithText(TextField, 'Inventory'));
+    await tester.enterText(find.widgetWithText(TextField, 'Inventory'), '0');
+    await tester.tap(find.widgetWithText(TextField, 'Low alert'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextField, 'Inventory'));
+    await tester.pump();
+    expect(c.text, isEmpty);
+    await tester.tap(find.widgetWithText(TextField, 'Low alert'));
+    await tester.pump();
+    expect(c.text, '0');
+  });
+
   // ─────────────────────────────────────────── screens
 
   for (final scale in [1.0, 2.0]) {
@@ -515,9 +553,22 @@ void main() {
       testWidgets('the Stock tab lists products, counts the filters and narrows', (tester) async {
         final errors = <String>[];
         await _pump(tester, screen: const StockScreen(), scale: scale, errors: errors);
-        expect(find.text('Cotton Saree'), findsOneWidget);
-        expect(find.text('Bluetooth Speaker'), findsOneWidget);
-        expect(find.text('Silk Saree Red'), findsOneWidget);
+        final list = find.byType(Scrollable).first;
+        // the money is written out as a sum: selling total − buying total = profit
+        expect(find.text('Selling price total'), findsOneWidget);
+        expect(find.text('Buying price total'), findsOneWidget);
+        expect(find.text('Profit if all of it sells'), findsOneWidget);
+        for (final name in ['Cotton Saree', 'Bluetooth Speaker', 'Silk Saree Red']) {
+          await tester.drag(list, const Offset(0, 3000)); // back to the top
+          await tester.pump();
+          await tester.scrollUntilVisible(find.text(name), 250, scrollable: list);
+        }
+        // each product has the coloured per-variant table
+        expect(find.text('Shop sale today'), findsWidgets);
+        expect(find.text('Online today'), findsWidgets);
+        await tester.drag(list, const Offset(0, 3000));
+        await tester.pump();
+        await tester.scrollUntilVisible(find.textContaining('Low stock · 2'), 250, scrollable: list);
         expect(find.textContaining('Low stock · 2'), findsOneWidget);
 
         await tester.ensureVisible(find.textContaining('Low stock · 2'));
@@ -525,7 +576,10 @@ void main() {
         await tester.tap(find.textContaining('Low stock · 2'));
         await tester.pump();
         expect(find.text('Cotton Saree'), findsNothing);
-        expect(find.text('Bluetooth Speaker'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Bluetooth Speaker'), 250, scrollable: list);
+        await tester.drag(list, const Offset(0, 3000));
+        await tester.pump();
+        await tester.scrollUntilVisible(find.textContaining('Low stock · 2'), 250, scrollable: list);
 
         // the chip row scrolls sideways; bring "Sold out" into view
         await tester.drag(find.ancestor(of: find.textContaining('Low stock · 2'), matching: find.byType(Scrollable)).first, const Offset(-700, 0));
@@ -534,6 +588,19 @@ void main() {
         await tester.pump();
         expect(find.text('Nothing found'), findsOneWidget);
         await tester.pump(const Duration(seconds: 2));
+        expect(errors, isEmpty, reason: errors.join('\n'));
+      });
+
+      testWidgets('a new variant on an old product gets its own photo picker', (tester) async {
+        final errors = <String>[];
+        final silk = _byName(_products(), 'Silk Saree Red');
+        await _pump(tester, screen: ProductEditScreen(productId: silk.id), scale: scale, errors: errors);
+        await tester.scrollUntilVisible(find.text('Add a variant'), 300, scrollable: find.byType(Scrollable).first);
+        await tester.tap(find.text('Add a variant'));
+        await tester.pumpAndSettle();
+        // one photo per new variant (the API takes one)
+        expect(find.byWidgetPredicate((w) => w is PhotoStrip && w.max == 1, skipOffstage: false), findsOneWidget);
+        expect(find.textContaining('Without one, the product cover is used', skipOffstage: false), findsOneWidget);
         expect(errors, isEmpty, reason: errors.join('\n'));
       });
 

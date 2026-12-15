@@ -360,23 +360,19 @@ void main() {
 
   group('Reports', () {
     for (final scale in [1.0, 2.0]) {
-      testWidgets('business tab: sales, profit and stock together (${scale}x)', (tester) async {
+      testWidgets('profit & loss tab: money only, nothing from the other tabs (${scale}x)', (tester) async {
         final errors = <String>[];
         final repo = _FakeRepo();
         await _pump(tester, const ReportsScreen(), repo: repo, scale: scale, errors: errors);
-        expect(find.text('Business'), findsOneWidget);
-        expect(find.text('Sales amount'), findsOneWidget);
+        expect(find.text('Profit & loss'), findsOneWidget); // the tab
         expect(repo.salesRanges.single.days, 1);
-        await tester.scrollUntilVisible(find.text('Profit & loss'), 400, scrollable: find.byType(Scrollable).first);
         // profit takes the cost of the goods off, not just the expenses
-        await tester.scrollUntilVisible(find.text('Cost of goods'), 400, scrollable: find.byType(Scrollable).first);
-        await tester.scrollUntilVisible(find.text('Gross profit'), 400, scrollable: find.byType(Scrollable).first);
-        await tester.scrollUntilVisible(
-          find.text('Inventory right now'),
-          400,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(find.text('Units in inventory'), findsOneWidget);
+        final list = find.byType(Scrollable).first;
+        await tester.scrollUntilVisible(find.text('Cost of goods sold'), 300, scrollable: list);
+        await tester.scrollUntilVisible(find.text('Gross profit'), 300, scrollable: list);
+        // sale counts and inventory have their own tabs
+        expect(find.text('Number of sales'), findsNothing);
+        expect(find.text('Inventory right now'), findsNothing);
         expect(errors, isEmpty, reason: errors.join('\n'));
       });
 
@@ -429,22 +425,37 @@ void main() {
       });
     }
 
-    testWidgets('the download sheet offers four files', (tester) async {
+    testWidgets('a report opens on A4 pages, with download, share and close', (tester) async {
       await _pump(tester, const ReportsScreen(), repo: _FakeRepo());
       await tester.tap(find.byTooltip('Download report'));
       await tester.pumpAndSettle();
       for (final t in ['Business summary', 'Every sale', 'Sales by product', 'Inventory list']) {
         expect(find.text(t), findsOneWidget);
       }
-      // PDF unless the person picks a spreadsheet
-      expect(find.text('PDF'), findsOneWidget);
-      expect(find.text('Excel (CSV)'), findsOneWidget);
-      expect(find.textContaining('Ready to print'), findsOneWidget);
-      await tester.tap(find.text('Excel (CSV)'));
+      expect(find.textContaining('A4 pages'), findsOneWidget);
+
+      await tester.tap(find.text('Every sale'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Download PDF'), findsOneWidget);
+      expect(find.text('Share'), findsOneWidget);
+      // pages are drawn off the test clock
+      for (var i = 0; i < 20 && find.textContaining('Page 1 of').evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump();
+      }
+      expect(find.text('Page 1 of 1'), findsOneWidget);
+
+      // the spreadsheet is still there, in the menu
+      await tester.tap(find.byTooltip('More options'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Ready to print'), findsNothing);
-      expect(find.byTooltip('Save to phone'), findsNWidgets(4));
-      expect(find.byTooltip('Share'), findsNWidgets(4));
+      expect(find.text('Save as Excel (CSV)'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Download PDF'), findsNothing);
     });
 
     testWidgets('a failing report shows a retry, not a blank screen', (tester) async {
