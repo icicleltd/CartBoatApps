@@ -45,6 +45,8 @@ class MerchantMoreScreen extends ConsumerWidget {
     final shop = ref.watch(myShopProvider).value;
     final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
     final slug = shop?.shop.slug ?? user?.shopSlug;
+    // shop staff may not change categories or dropshipping
+    final owner = user?.role?.toLowerCase() == 'seller';
 
     Future<void> refresh() async {
       ref.invalidate(myShopProvider);
@@ -92,6 +94,13 @@ class MerchantMoreScreen extends ConsumerWidget {
                     subtitle: context.tr('m.more.coupons.sub'),
                     onTap: () => context.push(MPaths.coupons),
                   ),
+                  if (owner)
+                    MoreTile(
+                      icon: PhosphorIconsDuotone.truck,
+                      title: context.tr('m.ds.title'),
+                      subtitle: context.tr('m.ds.sub'),
+                      onTap: () => context.push(MPaths.dropship),
+                    ),
                 ],
               ),
               const SizedBox(height: 18),
@@ -103,6 +112,19 @@ class MerchantMoreScreen extends ConsumerWidget {
                     title: context.tr('m.more.shopProfile'),
                     subtitle: context.tr('m.more.shopProfile.sub'),
                     onTap: () => context.push(MPaths.shop),
+                  ),
+                  if (owner)
+                    MoreTile(
+                      icon: PhosphorIconsDuotone.squaresFour,
+                      title: context.tr('m.cat.title'),
+                      subtitle: context.tr('m.cat.sub'),
+                      onTap: () => context.push(MPaths.categories),
+                    ),
+                  MoreTile(
+                    icon: PhosphorIconsDuotone.qrCode,
+                    title: context.tr('m.qr.title'),
+                    subtitle: context.tr('m.qr.sub'),
+                    onTap: () => context.push(MPaths.qr),
                   ),
                   MoreTile(
                     icon: PhosphorIconsDuotone.printer,
@@ -221,7 +243,11 @@ class _ShopCard extends StatelessWidget {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                SizedBox(height: 92, width: double.infinity, child: ShopCover(name: name, banner: cover, decodeWidth: 720)),
+                SizedBox(
+                  height: 92,
+                  width: double.infinity,
+                  child: ShopCover(name: name, banner: cover, decodeWidth: 720),
+                ),
                 Positioned(
                   left: 16,
                   bottom: -34,
@@ -250,10 +276,7 @@ class _ShopCard extends StatelessWidget {
                       Pill(context.tr('m.more.open'), color: p.success, background: p.successSoft, dense: true),
                     ],
                   ),
-                  if (shop != null) ...[
-                    const SizedBox(height: 4),
-                    ShopRating(shop: shop!.shop),
-                  ],
+                  if (shop != null) ...[const SizedBox(height: 4), ShopRating(shop: shop!.shop)],
                   const SizedBox(height: 6),
                   if (user != null)
                     Text(

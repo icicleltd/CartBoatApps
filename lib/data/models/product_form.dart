@@ -9,10 +9,14 @@ class CategoryOption {
     required this.fullPath,
     this.depth = 0,
     this.hasChildren = false,
+    this.parentId,
+    this.image,
   });
 
   final String id;
   final String name;
+  final String? parentId;
+  final String? image;
 
   /// "Garments > Panjabi"
   final String fullPath;
@@ -25,6 +29,8 @@ class CategoryOption {
     fullPath: str(j['fullPath'], str(j['name'])).trim(),
     depth: intOf(j['depth']),
     hasChildren: boolOf(j['hasChildren']),
+    parentId: strOrNull(j['parentId']),
+    image: usableImageUrl(j['image']),
   );
 }
 

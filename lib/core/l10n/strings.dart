@@ -5,6 +5,7 @@ import 'strings_features.dart';
 import 'strings_gaps.dart';
 import 'strings_m_home.dart';
 import 'strings_m_more.dart';
+import 'strings_m_tools.dart';
 import 'strings_m_orders.dart';
 import 'strings_m_pos.dart';
 import 'strings_m_shopping.dart';
@@ -131,6 +132,7 @@ final Map<String, List<String>> kAllStrings = {
   ...kStringsMMore,
   ...kStringsMShopping,
   ...kStringsReport,
+  ...kStringsMTools,
 };
 
 /// Looks keys up for one language. Missing key/translation → English → the key.

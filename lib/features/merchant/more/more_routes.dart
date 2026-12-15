@@ -3,8 +3,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/app_router.dart' show rootNavigatorKey;
 import '../../../core/router/merchant_paths.dart';
 import 'accounts_screen.dart';
+import 'categories_screen.dart';
 import 'coupons_screen.dart';
 import 'customers_screen.dart';
+import 'dropship_screen.dart';
+import 'qr_screen.dart';
 import 'reports_screen.dart';
 import 'shop_profile_screen.dart';
 
@@ -29,6 +32,17 @@ List<RouteBase> merchantMoreRoutes() => <RouteBase>[
     path: MPaths.accounts,
     parentNavigatorKey: rootNavigatorKey,
     builder: (context, state) => const AccountsScreen(),
+  ),
+  GoRoute(
+    path: MPaths.categories,
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => const CategoriesScreen(),
+  ),
+  GoRoute(path: MPaths.qr, parentNavigatorKey: rootNavigatorKey, builder: (context, state) => const QrScreen()),
+  GoRoute(
+    path: MPaths.dropship,
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => const DropshipScreen(),
   ),
   GoRoute(
     path: MPaths.shop,

@@ -33,4 +33,7 @@ abstract final class MPaths {
   static const accounts = '/m/accounts';
   static const printer = '/m/printer';
   static const shop = '/m/shop';
+  static const categories = '/m/categories';
+  static const qr = '/m/qr';
+  static const dropship = '/m/dropship';
 }

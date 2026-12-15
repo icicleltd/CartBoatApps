@@ -353,6 +353,7 @@ void main() {
         theme: AppTheme.dark(),
         errors: errors,
       );
+      await tester.scrollUntilVisible(find.text('Printer & receipt'), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text('Printer & receipt'), findsOneWidget);
       expect(errors, isEmpty, reason: errors.join('\n'));
     });

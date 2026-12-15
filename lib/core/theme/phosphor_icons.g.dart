@@ -63,6 +63,7 @@ abstract final class PhosphorIconsBold {
   static const circleHalf = IconData(0xe18c, fontFamily: 'PhosphorBold');
   static const coins = IconData(0xe78e, fontFamily: 'PhosphorBold');
   static const copy = IconData(0xe1ca, fontFamily: 'PhosphorBold');
+  static const dotsThreeVertical = IconData(0xe208, fontFamily: 'PhosphorBold');
   static const downloadSimple = IconData(0xe20c, fontFamily: 'PhosphorBold');
   static const handCoins = IconData(0xea8c, fontFamily: 'PhosphorBold');
   static const lockSimple = IconData(0xe308, fontFamily: 'PhosphorBold');
@@ -168,6 +169,7 @@ abstract final class PhosphorIconsDuotone {
   static const gameController = IconData(0xe26f, fontFamily: 'PhosphorDuotone');
   static const globe = IconData(0xe289, fontFamily: 'PhosphorDuotone');
   static const handCoins = IconData(0xea8d, fontFamily: 'PhosphorDuotone');
+  static const handshake = IconData(0xe583, fontFamily: 'PhosphorDuotone');
   static const headphones = IconData(0xe2a7, fontFamily: 'PhosphorDuotone');
   static const heart = IconData(0xe2a9, fontFamily: 'PhosphorDuotone');
   static const heartbeat = IconData(0xe2ad, fontFamily: 'PhosphorDuotone');
@@ -191,6 +193,7 @@ abstract final class PhosphorIconsDuotone {
   static const pill = IconData(0xe701, fontFamily: 'PhosphorDuotone');
   static const printer = IconData(0xe3dd, fontFamily: 'PhosphorDuotone');
   static const puzzlePiece = IconData(0xe597, fontFamily: 'PhosphorDuotone');
+  static const qrCode = IconData(0xe3e7, fontFamily: 'PhosphorDuotone');
   static const receipt = IconData(0xe3f1, fontFamily: 'PhosphorDuotone');
   static const recycle = IconData(0xe75b, fontFamily: 'PhosphorDuotone');
   static const robot = IconData(0xe763, fontFamily: 'PhosphorDuotone');
@@ -202,6 +205,7 @@ abstract final class PhosphorIconsDuotone {
   static const sneaker = IconData(0xe80d, fontFamily: 'PhosphorDuotone');
   static const soccerBall = IconData(0xe717, fontFamily: 'PhosphorDuotone');
   static const sparkle = IconData(0xe6a3, fontFamily: 'PhosphorDuotone');
+  static const squaresFour = IconData(0xe465, fontFamily: 'PhosphorDuotone');
   static const stack = IconData(0xe467, fontFamily: 'PhosphorDuotone');
   static const storefront = IconData(0xe471, fontFamily: 'PhosphorDuotone');
   static const tShirt = IconData(0xe671, fontFamily: 'PhosphorDuotone');
@@ -260,6 +264,7 @@ const phosphorDuotoneSecondary = <int, IconData>{
   0xe26f: IconData(0xe26e, fontFamily: 'PhosphorDuotone'),
   0xe289: IconData(0xe288, fontFamily: 'PhosphorDuotone'),
   0xea8d: IconData(0xea8c, fontFamily: 'PhosphorDuotone'),
+  0xe583: IconData(0xe582, fontFamily: 'PhosphorDuotone'),
   0xe2a7: IconData(0xe2a6, fontFamily: 'PhosphorDuotone'),
   0xe2a9: IconData(0xe2a8, fontFamily: 'PhosphorDuotone'),
   0xe2ad: IconData(0xe2ac, fontFamily: 'PhosphorDuotone'),
@@ -283,6 +288,7 @@ const phosphorDuotoneSecondary = <int, IconData>{
   0xe701: IconData(0xe700, fontFamily: 'PhosphorDuotone'),
   0xe3dd: IconData(0xe3dc, fontFamily: 'PhosphorDuotone'),
   0xe597: IconData(0xe596, fontFamily: 'PhosphorDuotone'),
+  0xe3e7: IconData(0xe3e6, fontFamily: 'PhosphorDuotone'),
   0xe3f1: IconData(0xe3ec, fontFamily: 'PhosphorDuotone'),
   0xe75b: IconData(0xe75a, fontFamily: 'PhosphorDuotone'),
   0xe763: IconData(0xe762, fontFamily: 'PhosphorDuotone'),
@@ -294,6 +300,7 @@ const phosphorDuotoneSecondary = <int, IconData>{
   0xe80d: IconData(0xe80c, fontFamily: 'PhosphorDuotone'),
   0xe717: IconData(0xe716, fontFamily: 'PhosphorDuotone'),
   0xe6a3: IconData(0xe6a2, fontFamily: 'PhosphorDuotone'),
+  0xe465: IconData(0xe464, fontFamily: 'PhosphorDuotone'),
   0xe467: IconData(0xe466, fontFamily: 'PhosphorDuotone'),
   0xe471: IconData(0xe470, fontFamily: 'PhosphorDuotone'),
   0xe671: IconData(0xe670, fontFamily: 'PhosphorDuotone'),

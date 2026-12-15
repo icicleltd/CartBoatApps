@@ -18,16 +18,24 @@ class ReportFile {
     required this.titleKey,
     required this.subtitleKey,
     required this.baseName,
-    required this.pdf,
-    required this.rows,
-  });
+    this.pdf,
+    this.rows,
+    this.pages,
+  }) : assert(pdf != null || pages != null);
   final String titleKey;
   final String subtitleKey;
 
   /// The file name without its ending, e.g. `cartboat-sales-2026-12-01_to_2026-12-07`.
   final String baseName;
-  final Future<PdfReport> Function() pdf;
-  final Future<List<List<Object?>>> Function() rows;
+
+  /// A report laid out from text blocks...
+  final Future<PdfReport> Function()? pdf;
+
+  /// ...or pages drawn some other way (QR labels).
+  final Future<ReportPages> Function()? pages;
+
+  /// The same as a spreadsheet; none for sheets that only make sense printed.
+  final Future<List<List<Object?>>> Function()? rows;
 }
 
 /// The two kinds of file a report can be saved as.
@@ -42,13 +50,14 @@ enum ReportFormat {
 
 /// The report drawn as A4 pages (what the preview shows).
 Future<ReportPages> reportPages(ReportFile f) async {
-  final r = await f.pdf();
+  if (f.pages != null) return f.pages!();
+  final r = await f.pdf!();
   return renderReportPages(title: r.title, subtitle: r.subtitle, blocks: r.blocks, landscape: r.landscape);
 }
 
 /// The bytes of [f] in [format].
 Future<Uint8List> reportBytes(ReportFile f, ReportFormat format) async {
-  if (format == ReportFormat.csv) return csvBytes(await f.rows());
+  if (format == ReportFormat.csv) return csvBytes(await f.rows!());
   return pagesToPdf(await reportPages(f));
 }
 
@@ -170,15 +179,16 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
         ),
         title: Text(context.tr(widget.file.titleKey)),
         actions: [
-          PopupMenuButton<_Act>(
-            tooltip: context.tr('rep.pv.more'),
-            enabled: _busy == null,
-            onSelected: _run,
-            itemBuilder: (_) => [
-              PopupMenuItem(value: _Act.csvSave, child: Text(context.tr('rep.pv.csvSave'))),
-              PopupMenuItem(value: _Act.csvShare, child: Text(context.tr('rep.pv.csvShare'))),
-            ],
-          ),
+          if (widget.file.rows != null)
+            PopupMenuButton<_Act>(
+              tooltip: context.tr('rep.pv.more'),
+              enabled: _busy == null,
+              onSelected: _run,
+              itemBuilder: (_) => [
+                PopupMenuItem(value: _Act.csvSave, child: Text(context.tr('rep.pv.csvSave'))),
+                PopupMenuItem(value: _Act.csvShare, child: Text(context.tr('rep.pv.csvShare'))),
+              ],
+            ),
         ],
       ),
       body: FutureBuilder<ReportPages>(
@@ -231,7 +241,11 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         boxShadow: [
-                          BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 12, offset: const Offset(0, 4)),
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.12),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
                         ],
                       ),
                       child: Image.memory(

@@ -23,6 +23,7 @@ dependencies:
   image_picker: ^1.2.4
   intl: ^0.20.2
   pdf: ^3.13.1
+  barcode: ^2.2.9
   share_plus: ^13.3.1
   shared_preferences: ^2.5.6
   smooth_page_indicator: ^3.0.0
