@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1054370092579",
+    "project_id": "cartboat",
+    "storage_bucket": "cartboat.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1054370092579:android:f8e1048b995332117cc396",
+        "android_client_info": {
+          "package_name": "com.cartboat.cartboat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCe2YcdWSdlnoeXi9XtyjCWzwpcMg6xoqg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
