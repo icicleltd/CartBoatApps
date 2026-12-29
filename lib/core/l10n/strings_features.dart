@@ -261,6 +261,10 @@ const Map<String, List<String>> kStringsFeatures = {
   'f.only_left': ['Only {stock} left', 'মাত্র {stock}টি বাকি'],
   'f.open': ['Open {name}', '{name} খুলুন'],
   'f.open_2': ['Open', 'খোলা'],
+  'f.customer_messages_show_here': [
+    'When a customer sends your shop a message, it shows up here.',
+    'কোনো গ্রাহক আপনার দোকানে মেসেজ পাঠালে এখানে দেখা যাবে।',
+  ],
   'f.open_any_product_and_tap_chat': [
     'Open any product and tap "Chat with seller" to ask a question.',
     'যেকোনো পণ্য খুলে "বিক্রেতার সাথে চ্যাট করুন" ট্যাপ করে প্রশ্ন করুন।',

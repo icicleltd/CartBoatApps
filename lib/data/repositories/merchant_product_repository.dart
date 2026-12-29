@@ -117,6 +117,10 @@ class MerchantProductRepository {
     },
   );
 
+  /// Deletes the product with all its variants for good. Only the shop that made it
+  /// can; one with past orders or purchases is refused (409) and can only be hidden.
+  Future<void> deleteProduct(String productId) => _api.delete('/products/$productId');
+
   /// Saves a product-screen edit. Returns normally on success; throws [ApiException].
   Future<void> saveProduct(InventoryProduct product, ProductEditDraft draft) async {
     final kind = draft.kindFor(product);

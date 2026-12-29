@@ -37,7 +37,7 @@ class _VarForm {
     required String buying,
     required String selling,
     String discount = '',
-    String lowAlert = '5',
+    String lowAlert = '',
     String color = '',
     String size = '',
   }) : stock = TextEditingController(text: stock),
@@ -98,7 +98,7 @@ class _VarForm {
       sellingPrice: double.tryParse(selling.text.trim()) ?? 0,
       discountType: value > 0 ? (discountType ?? 'percentage') : null,
       discountValue: value,
-      lowStockAlert: int.tryParse(lowAlert.text.trim()) ?? 5,
+      lowStockAlert: int.tryParse(lowAlert.text.trim()) ?? 0,
       image: image,
       isActive: onSale,
     );
@@ -115,6 +115,7 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
   final List<_VarForm> _vars = [];
   bool _saving = false;
   bool _togglingActive = false;
+  bool _deleting = false;
 
   @override
   void dispose() {
@@ -213,6 +214,35 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
       if (mounted) AppToast.error(context, ApiException.from(e));
     } finally {
       if (mounted) setState(() => _togglingActive = false);
+    }
+  }
+
+  Future<void> _delete() async {
+    final p = _product!;
+    if (!await _confirm(
+      heading: 'm.stock.delete.title',
+      body: 'm.stock.delete.body',
+      action: 'm.stock.delete.action',
+      danger: true,
+    )) {
+      return;
+    }
+    setState(() => _deleting = true);
+    try {
+      await ref.read(merchantProductRepositoryProvider).deleteProduct(p.id);
+      if (!mounted) return;
+      refreshInventory(ref.invalidate);
+      AppToast.success(context, context.tr('m.stock.delete.done'));
+      context.pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _deleting = false);
+      final err = ApiException.from(e);
+      // sold or bought before: the record must stay, so it can only be hidden
+      AppToast.error(
+        context,
+        err.statusCode == 409 ? context.tr('m.stock.delete.hasHistory') : err,
+      );
     }
   }
 
@@ -346,6 +376,22 @@ class _ProductEditScreenState extends ConsumerState<ProductEditScreen> {
                       style: context.text.titleLarge,
                     ),
                   ),
+                  if (_deleting)
+                    const SizedBox(
+                      width: 42,
+                      height: 42,
+                      child: Padding(
+                        padding: EdgeInsets.all(11),
+                        child: CircularProgressIndicator(strokeWidth: 2.4),
+                      ),
+                    )
+                  else
+                    CircleIconButton(
+                      icon: PhosphorIconsRegular.trash,
+                      color: p.danger,
+                      tooltip: context.tr('m.stock.delete.action'),
+                      onTap: _saving ? null : _delete,
+                    ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -616,6 +662,7 @@ class _VariantCard extends StatelessWidget {
                 child: NumberField(
                   controller: form.lowAlert,
                   label: context.tr('m.stock.field.lowAlert'),
+                  hintText: context.tr('m.stock.field.lowAlertHint'),
                   onChanged: onChanged,
                 ),
               ),

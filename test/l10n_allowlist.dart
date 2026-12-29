@@ -18,6 +18,8 @@ const Set<String> kSameInBangla = {'"{term}"', 'SKU  {sku}', 'https://facebook.c
 /// user-visible text: font family names, the brand, comparison constants against
 /// server wording, regular expressions, HTTP headers and colour/brand-sheet names.
 const Set<String> kProseAllowlist = {
+  // server model name on a notification (relatedModel), never shown
+  'Inquiry',
   // the server replaces a moderated chat message's text with this marker; the app compares
   // against it and shows the translated 's.chat.removed' instead
   '[message removed]',

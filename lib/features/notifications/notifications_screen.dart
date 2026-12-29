@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:cartboat/core/router/routes.dart';
 import 'package:cartboat/core/theme/app_icons.dart';
 
@@ -42,6 +43,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   IconData _icon(AppNotification n) {
     final t = '${n.type ?? ''} ${n.title}'.toLowerCase();
+    if (t.contains('inquiry') || t.contains('message')) return PhosphorIconsDuotone.chatCircle;
     if (t.contains('order')) return PhosphorIconsDuotone.package;
     if (t.contains('ship') || t.contains('deliver')) return PhosphorIconsDuotone.truck;
     if (t.contains('pay')) return PhosphorIconsDuotone.wallet;
@@ -147,7 +149,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           final isRead = n.isRead || _read.contains(n.id);
           return Pressable(
                 scale: 0.99,
-                onTap: isRead ? null : () => _markRead([n.id]),
+                onTap: n.inquiryId != null
+                    ? () {
+                        if (!isRead) _markRead([n.id]);
+                        context.push(Paths.chat(n.inquiryId!));
+                      }
+                    : (isRead ? null : () => _markRead([n.id])),
                 semanticLabel: isRead
                     ? '${n.title}. ${n.message}'
                     : '${context.tr('notif.unread')}. ${n.title}. ${n.message}',

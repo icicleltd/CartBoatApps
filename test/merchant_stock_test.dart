@@ -12,6 +12,7 @@ import 'package:cartboat/data/repositories/merchant_product_repository.dart';
 import 'package:cartboat/data/repositories/merchant_repository.dart';
 import 'package:cartboat/data/repositories/upload_repository.dart';
 import 'package:cartboat/features/merchant/stock/new_product_screen.dart';
+import 'package:cartboat/features/merchant/stock/new_variant_card.dart';
 import 'package:cartboat/features/merchant/stock/product_edit_screen.dart';
 import 'package:cartboat/features/merchant/stock/stock_fields.dart';
 import 'package:cartboat/features/merchant/stock/stock_screen.dart';
@@ -98,6 +99,17 @@ class _FakeProducts implements MerchantProductRepository {
 
   @override
   Future<void> setImages(String productId, List<String> images) async {}
+
+  final deleted = <String>[];
+
+  /// The server refuses: the product has sales or purchases on record.
+  bool hasHistory = false;
+
+  @override
+  Future<void> deleteProduct(String productId) async {
+    if (hasHistory) throw ApiException('This product has order or purchase history', statusCode: 409);
+    deleted.add(productId);
+  }
 }
 
 class _FakePhotos implements PhotoSource {
@@ -546,6 +558,16 @@ void main() {
     expect(c.text, '0');
   });
 
+  test('the low-stock alert starts empty, and empty means no alert', () {
+    final f = NewVariantForm();
+    expect(f.lowAlert.text, isEmpty);
+    expect(f.toDraft().lowStockAlert, 0);
+    f.lowAlert.text = '3';
+    expect(f.toDraft().lowStockAlert, 3);
+    expect(NewVariantForm.like(f).lowAlert.text, '3'); // "add another variant" copies it
+    f.dispose();
+  });
+
   // ─────────────────────────────────────────── screens
 
   for (final scale in [1.0, 2.0]) {
@@ -601,6 +623,46 @@ void main() {
         // one photo per new variant (the API takes one)
         expect(find.byWidgetPredicate((w) => w is PhotoStrip && w.max == 1, skipOffstage: false), findsOneWidget);
         expect(find.textContaining('Without one, the product cover is used', skipOffstage: false), findsOneWidget);
+        expect(errors, isEmpty, reason: errors.join('\n'));
+      });
+
+      testWidgets('the product screen deletes the product after asking', (tester) async {
+        final errors = <String>[];
+        final silk = _byName(_products(), 'Silk Saree Red');
+        final router = await _pump(tester, screen: ProductEditScreen(productId: silk.id), scale: scale, errors: errors);
+        await tester.tap(find.byTooltip('Delete product'));
+        await tester.pumpAndSettle();
+        expect(find.text('Delete this product?'), findsOneWidget);
+        // say no first: nothing happens
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(products.deleted, isEmpty);
+
+        await tester.tap(find.byTooltip('Delete product'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete product'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(products.deleted, [silk.id]);
+        expect(router.state.uri.path, '/'); // back to the list
+        await tester.pump(const Duration(seconds: 4)); // toast timer
+        expect(errors, isEmpty, reason: errors.join('\n'));
+      });
+
+      testWidgets('a product with sales on record cannot be deleted and says how to hide it', (tester) async {
+        final errors = <String>[];
+        final silk = _byName(_products(), 'Silk Saree Red');
+        await _pump(tester, screen: ProductEditScreen(productId: silk.id), scale: scale, errors: errors);
+        products.hasHistory = true;
+        await tester.tap(find.byTooltip('Delete product'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete product'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.textContaining('cannot be deleted'), findsOneWidget);
+        expect(find.text('Delete this product?'), findsNothing);
+        expect(find.byTooltip('Delete product'), findsOneWidget); // still on the screen
+        await tester.pump(const Duration(seconds: 5)); // toast timer
         expect(errors, isEmpty, reason: errors.join('\n'));
       });
 

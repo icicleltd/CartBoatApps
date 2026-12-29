@@ -52,6 +52,7 @@ const Map<String, List<String>> kStringsGaps = {
   'g.fallback.support_request': ['Support request', 'সহায়তার অনুরোধ'],
   'g.fallback.support': ['Support', 'সহায়তা'],
   'g.fallback.shop': ['Shop', 'দোকান'],
+  'g.fallback.customer': ['Customer', 'গ্রাহক'],
   'g.fallback.friend': ['Friend', 'বন্ধু'],
   'g.fallback.shopper': ['CartBoat shopper', 'CartBoat ক্রেতা'],
   'g.fallback.order_placed': ['Order placed', 'অর্ডার হয়ে গেছে'],

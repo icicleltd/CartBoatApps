@@ -40,7 +40,9 @@ class NewVariantForm {
   final buying = TextEditingController();
   final discount = TextEditingController();
   final stock = TextEditingController(text: '0');
-  final lowAlert = TextEditingController(text: '5');
+
+  /// Empty by default: the seller sets their own number, or leaves it for no alert.
+  final lowAlert = TextEditingController();
   final amount = TextEditingController();
   List<String> photos = const [];
   bool preOwned = false;
@@ -59,7 +61,7 @@ class NewVariantForm {
     buyingPrice: double.tryParse(buying.text.trim()),
     discountPercent: double.tryParse(discount.text.trim()) ?? 0,
     stock: int.tryParse(stock.text.trim()) ?? 0,
-    lowStockAlert: int.tryParse(lowAlert.text.trim()) ?? 5,
+    lowStockAlert: int.tryParse(lowAlert.text.trim()) ?? 0,
     vendorId: vendor?.id,
     payStatus: payStatus,
     partialAmount: double.tryParse(amount.text.trim()),
@@ -290,6 +292,7 @@ class NewVariantCard extends StatelessWidget {
                         child: NumberField(
                           controller: form.lowAlert,
                           label: context.tr('m.stock.field.lowAlert'),
+                          hintText: context.tr('m.stock.field.lowAlertHint'),
                           errorText: err(VariantField.lowStock),
                           onChanged: onChanged,
                         ),

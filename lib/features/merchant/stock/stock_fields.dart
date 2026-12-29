@@ -18,6 +18,7 @@ class NumberField extends StatefulWidget {
     this.enabled = true,
     this.errorText,
     this.prefixText,
+    this.hintText,
   });
 
   final TextEditingController controller;
@@ -27,6 +28,7 @@ class NumberField extends StatefulWidget {
   final bool enabled;
   final String? errorText;
   final String? prefixText;
+  final String? hintText;
 
   @override
   State<NumberField> createState() => _NumberFieldState();
@@ -79,6 +81,7 @@ class _NumberFieldState extends State<NumberField> {
         errorText: widget.errorText,
         errorMaxLines: 2,
         prefixText: widget.prefixText,
+        hintText: widget.hintText,
       ),
     );
   }

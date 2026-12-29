@@ -12,6 +12,10 @@ abstract class ChatBackend {
   String get scope;
   String get id;
 
+  /// The sender role this person writes as in the thread (`customer` or `seller`),
+  /// used to tell own messages from the other side's in live updates.
+  String get myRole => 'customer';
+
   /// Loads the thread (reading it marks it read on the server). With [after]
   /// only newer messages come back, which keeps polling cheap.
   Future<ThreadSnapshot> load({String? after});
@@ -28,18 +32,19 @@ class ChatRepository {
 
   // ── Merchant chat (inquiry) ────────────────────────────────────────────────
 
-  /// Customer inbox. Page size is capped at 50 by the API.
-  Future<({List<InquirySummary> items, int unreadThreads})> inbox({int limit = 50}) async {
-    final res = await _api.get('/inquiry', query: {'limit': limit, 'box': 'sent'});
+  /// The inbox. [shop] = messages customers sent to my shop; otherwise the ones I
+  /// sent to shops. Page size is capped at 50 by the API.
+  Future<({List<InquirySummary> items, int unreadThreads})> inbox({int limit = 50, bool shop = false}) async {
+    final res = await _api.get('/inquiry', query: {'limit': limit, 'box': shop ? 'received' : 'sent'});
     return (
       items: asJsonList(res['data']).map(InquirySummary.fromJson).toList(),
       unreadThreads: intOf(asJson(res['meta'])['unreadThreads']),
     );
   }
 
-  Future<int> unreadChats() async {
+  Future<int> unreadChats({bool shop = false}) async {
     final res = await _api.get('/inquiry/unread-count');
-    return intOf(asJson(res['data'])['asCustomer']);
+    return intOf(asJson(res['data'])[shop ? 'asSeller' : 'asCustomer']);
   }
 
   /// Opens a chat about a product. Returns the new inquiry id.
@@ -114,26 +119,38 @@ class _InquiryBackend implements ChatBackend {
   @override
   String get scope => 'inquiry';
 
+  /// The server says which side I am on (a shop owner reading a customer's message
+  /// is the `seller`); known after the first load.
+  @override
+  String myRole = 'customer';
+
   @override
   Future<ThreadSnapshot> load({String? after}) async {
     final res = await _api.get('/inquiry/$id', query: {'after': after});
     final d = asJson(res['data']);
     final shop = asJson(d['shop']);
     final snap = asJson(d['productSnapshot']);
+    final side = strOrNull(d['mySide']);
+    if (side != null) myRole = side;
+    final asShop = myRole == 'seller';
     return ThreadSnapshot(
-      title: str(shop['name'], Strings.active.t('g.fallback.shop')),
+      // the shop sees the customer's name; the customer sees the shop's
+      title: asShop
+          ? str(d['customerName'], Strings.active.t('g.fallback.customer'))
+          : str(shop['name'], Strings.active.t('g.fallback.shop')),
       subtitle: strOrNull(d['subject']),
       status: str(d['status'], 'open'),
       image: usableImageUrl(snap['image']),
-      sellerId: strOrNull(pick(shop, ['_id', 'id', 'sellerId'])) ?? strOrNull(d['sellerId']),
-      messages: asJsonList(d['messages']).map((m) => ChatMessage.fromJson(m)).toList(),
+      // a shop cannot block itself
+      sellerId: asShop ? null : strOrNull(pick(shop, ['_id', 'id', 'sellerId'])) ?? strOrNull(d['sellerId']),
+      messages: asJsonList(d['messages']).map((m) => ChatMessage.fromJson(m, myRole: myRole)).toList(),
     );
   }
 
   @override
   Future<ChatMessage> send(String body) async {
     final res = await _api.post('/inquiry/$id/reply', body: {'body': body.trim(), 'attachments': const <Object>[]});
-    return ChatMessage.fromJson(asJson(asJson(res['data'])['message']), myRole: 'customer');
+    return ChatMessage.fromJson(asJson(asJson(res['data'])['message']), myRole: myRole);
   }
 
   // Reading a thread marks it read, so an empty incremental load is enough.
@@ -146,6 +163,9 @@ class _InquiryBackend implements ChatBackend {
 class _TicketBackend implements ChatBackend {
   _TicketBackend(this._api, this.id);
   final ApiClient _api;
+
+  @override
+  String get myRole => 'customer';
 
   @override
   final String id;

@@ -60,7 +60,9 @@ class MessagesScreen extends ConsumerWidget {
                                   child: EmptyState(
                                     icon: PhosphorIconsDuotone.envelopeOpen,
                                     title: context.tr('f.no_conversations_yet'),
-                                    message: context.tr('f.open_any_product_and_tap_chat'),
+                                    message: ref.watch(shopInboxProvider)
+                                        ? context.tr('f.customer_messages_show_here')
+                                        : context.tr('f.open_any_product_and_tap_chat'),
                                   ),
                                 ),
                               ],

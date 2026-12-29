@@ -8,6 +8,7 @@ import '../data/repositories/chat_repository.dart';
 import '../data/repositories/loyalty_repository.dart';
 import '../data/repositories/review_repository.dart';
 import 'auth_controller.dart';
+import 'shopping_mode.dart';
 
 // ── Rewards ───────────────────────────────────────────────────────────────────
 
@@ -41,11 +42,18 @@ final eligibleReviewsProvider = FutureProvider.autoDispose<List<EligiblePackage>
 
 // ── Messages & support (refresh themselves whenever the socket pushes) ───────
 
+/// A shop owner (not browsing as a shopper) reads the messages customers sent to
+/// the shop; everyone else reads the ones they sent to shops.
+final shopInboxProvider = Provider.autoDispose<bool>((ref) {
+  final user = ref.watch(currentUserProvider);
+  return user != null && user.isMerchant && !ref.watch(shoppingModeProvider);
+});
+
 final inboxProvider = FutureProvider.autoDispose<({List<InquirySummary> items, int unreadThreads})>((ref) {
-  ref.watch(currentUserProvider);
+  final shop = ref.watch(shopInboxProvider);
   ref.watch(socketEventsProvider);
   pollWhileSocketDown(ref);
-  return ref.watch(chatRepositoryProvider).inbox();
+  return ref.watch(chatRepositoryProvider).inbox(shop: shop);
 });
 
 final ticketsProvider = FutureProvider.autoDispose<({List<SupportTicket> items, int unreadTickets})>((ref) {
@@ -63,7 +71,7 @@ final unreadCountsProvider = FutureProvider.autoDispose<UnreadCounts>((ref) asyn
   pollWhileSocketDown(ref);
   final repo = ref.watch(chatRepositoryProvider);
   try {
-    final chats = await repo.unreadChats();
+    final chats = await repo.unreadChats(shop: ref.watch(shopInboxProvider));
     final tickets = (await repo.tickets(limit: 1)).unreadTickets;
     return UnreadCounts(chats: chats, tickets: tickets);
   } catch (_) {

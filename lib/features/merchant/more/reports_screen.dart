@@ -1012,8 +1012,17 @@ class _DailySalesCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(day(days.first.day), style: context.text.bodySmall),
-              Text(day(days.last.day), style: context.text.bodySmall),
+              // large text: the two dates shrink instead of running off the card
+              Flexible(child: Text(day(days.first.day), style: context.text.bodySmall, overflow: TextOverflow.ellipsis)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  day(days.last.day),
+                  style: context.text.bodySmall,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                ),
+              ),
             ],
           ),
           if (best.amount > 0) ...[

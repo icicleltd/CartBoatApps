@@ -9,6 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// In-memory thread that behaves like `GET /inquiry/:id?after=…`.
 class _FakeBackend implements ChatBackend {
+  @override
+  String get myRole => 'customer';
+
   final List<ChatMessage> server = [];
   final List<String?> afterCalls = [];
   int sent = 0;

@@ -260,6 +260,8 @@ class AppNotification {
     required this.isRead,
     this.type,
     this.createdAt,
+    this.relatedId,
+    this.relatedModel,
   });
 
   final String id;
@@ -269,6 +271,16 @@ class AppNotification {
   final String? type;
   final DateTime? createdAt;
 
+  /// What the notification is about (`relatedModel` "Inquiry" + its id, ...).
+  final String? relatedId;
+  final String? relatedModel;
+
+  /// The chat thread this notification opens, if it is about a message.
+  String? get inquiryId {
+    final isChat = relatedModel == 'Inquiry' || (type ?? '').startsWith('inquiry.');
+    return isChat && relatedId != null && relatedId!.isNotEmpty ? relatedId : null;
+  }
+
   factory AppNotification.fromJson(Json j) => AppNotification(
     id: str(pick(j, ['_id', 'id'])),
     title: str(pick(j, ['title', 'subject', 'type']), Strings.active.t('g.fallback.notification')),
@@ -276,5 +288,9 @@ class AppNotification {
     isRead: boolOf(pick(j, ['isRead', 'read', 'seen'])),
     type: strOrNull(j['type']),
     createdAt: dateOf(j['createdAt']),
+    relatedId:
+        strOrNull(j['relatedId'] is Map ? (j['relatedId'] as Map)['_id'] : j['relatedId']) ??
+        strOrNull(asJson(j['data'])['inquiryId']),
+    relatedModel: strOrNull(j['relatedModel']),
   );
 }

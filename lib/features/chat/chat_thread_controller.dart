@@ -118,7 +118,7 @@ class ChatThreadController extends ChangeNotifier {
     switch (e.name) {
       case 'inquiry:message' || 'support:message':
         if (!e.name.startsWith(backend.scope) || str(data[_idKey]) != backend.id) return;
-        final msg = ChatMessage.fromJson(asJson(data['message']));
+        final msg = ChatMessage.fromJson(asJson(data['message']), myRole: backend.myRole);
         final isNew = _merge([msg]);
         final status = strOrNull(data['status']);
         if (status != null) _setStatus(status);
